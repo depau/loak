@@ -2,25 +2,31 @@ package eu.depau.loak.domain.models.settings
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import dev.zt64.compose.pipette.HsvColor
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.theme_canopy
 import eu.depau.loak.generated.resources.theme_dynamic
+import eu.depau.loak.generated.resources.theme_eclipse
+import eu.depau.loak.generated.resources.theme_eye_gold
+import eu.depau.loak.generated.resources.theme_reef
 import eu.depau.loak.generated.resources.theme_seeded
+import eu.depau.loak.generated.resources.theme_sky
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.koinInject
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.domain.manager.PreferenceManager
 
 /**
- * Theme choices that the user can choose from
+ * Theme choices that the user can choose from. Saved by ordinal: append new ones, never reorder.
+ *
+ * @param seed the color the scheme is generated from, for Lo'ak's own themes
  */
-enum class Theme(val title: StringResource) {
+enum class Theme(val title: StringResource, val seed: Color? = null) {
 
 	/**
 	 * The app will be themed based on a "seed" colour.
@@ -32,9 +38,15 @@ enum class Theme(val title: StringResource) {
 
 	/**
 	 * The app follows the system's colors: Android's wallpaper, the desktop accent.
-	 * Where there are none, Lo'ak's default scheme.
+	 * Where there are none, [Reef].
 	 */
-	Dynamic(Res.string.theme_dynamic);
+	Dynamic(Res.string.theme_dynamic),
+
+	Reef(Res.string.theme_reef, Color(0xFF1E9E9A)),
+	Sky(Res.string.theme_sky, Color(0xFF3F7FD0)),
+	Canopy(Res.string.theme_canopy, Color(0xFF3E8E4E)),
+	EyeGold(Res.string.theme_eye_gold, Color(0xFFD9A520)),
+	Eclipse(Res.string.theme_eclipse, Color(0xFFC4577A));
 
 	@Composable
 	fun colorScheme(): ColorScheme {
@@ -48,23 +60,16 @@ enum class Theme(val title: StringResource) {
 				ThemeMode.Light -> false
 			}
 		}
-		return when (this) {
-			Dynamic -> platformContext.systemColorScheme(isDark) ?: remember(isDark) {
-				if (isDark)
-					darkColorScheme()
-				else expressiveLightColorScheme()
-			}
-
-			Seeded -> rememberDynamicColorScheme(
-				seedColor = HsvColor(
-					hue = preferenceManager.paletteAccentH,
-					saturation = 1f,
-					value = 1f
-				).toColor(),
-				isDark = isDark,
-				specVersion = ColorSpec.SpecVersion.SPEC_2025,
-				style = preferenceManager.paletteStyle
-			)
-		}
+		if (this == Dynamic) platformContext.systemColorScheme(isDark)?.let { return it }
+		return rememberDynamicColorScheme(
+			seedColor = (if (this == Dynamic) Reef else this).seed ?: HsvColor(
+				hue = preferenceManager.paletteAccentH,
+				saturation = 1f,
+				value = 1f
+			).toColor(),
+			isDark = isDark,
+			specVersion = ColorSpec.SpecVersion.SPEC_2025,
+			style = preferenceManager.paletteStyle
+		)
 	}
 }

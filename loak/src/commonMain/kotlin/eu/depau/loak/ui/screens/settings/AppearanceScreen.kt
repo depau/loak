@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -28,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.materialkolor.PaletteStyle
 import dev.zt64.compose.pipette.HsvColor
@@ -38,7 +38,6 @@ import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.domain.models.settings.ThemeMode
 import eu.depau.loak.generated.resources.Res
-import eu.depau.loak.generated.resources.option_accent_colour
 import eu.depau.loak.generated.resources.option_dynamic_theming
 import eu.depau.loak.generated.resources.option_enable_ratings
 import eu.depau.loak.generated.resources.option_match_accent
@@ -52,7 +51,6 @@ import eu.depau.loak.generated.resources.title_appearance
 import eu.depau.loak.generated.resources.title_colors
 import eu.depau.loak.generated.resources.title_library
 import eu.depau.loak.generated.resources.title_theme
-import eu.depau.loak.ui.components.common.SegmentedListItem
 import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.NestedTopBarDefaults
@@ -64,7 +62,6 @@ import eu.depau.loak.ui.screens.settings.components.SettingsToggleItem
 import eu.depau.loak.ui.util.escapeToDismiss
 import eu.depau.loak.ui.util.label
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -129,24 +126,27 @@ fun SettingsAppearanceScreen() {
 }
 
 /**
- * Follow the system's colors, where it has any (Android's wallpaper, the desktop accent), or
- * pick an accent; elsewhere only the picker.
+ * Follow the system's colors, where it has any (Android's wallpaper, the desktop accent), take
+ * one of Lo'ak's own themes, or pick an accent.
  */
 @Composable
 private fun ColorsGroup() {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val platformContext = LocalPlatformContext.current
 	val hasSystemColors = platformContext.systemColorScheme(isDark = false) != null
-	val seeded = preferenceManager.theme == Theme.Seeded
-	// the Android wallpaper scheme comes prebuilt; a desktop accent is seeded like a picked color
-	val styled = seeded || platformContext.platformType == PlatformType.Desktop
-	val rows = (if (hasSystemColors) 2 else 1) + (if (styled) 1 else 0)
+	// with no system colors to follow, Dynamic is Reef
+	val theme = preferenceManager.theme.takeIf { it != Theme.Dynamic || hasSystemColors } ?: Theme.Reef
+	val presets = Theme.entries.mapNotNull { preset -> preset.seed?.let { preset to it } }
+	// the Android wallpaper scheme comes prebuilt; every other one is seeded
+	val styled = theme != Theme.Dynamic || platformContext.platformType == PlatformType.Desktop
+	val first = if (hasSystemColors) 1 else 0
+	val rows = first + presets.size + 1 + (if (styled) 1 else 0)
 
 	SettingsGroup(title = { Text(stringResource(Res.string.title_colors)) }) {
 		if (hasSystemColors) {
 			val desktop = platformContext.platformType == PlatformType.Desktop
 			SettingsRadioItem(
-				selected = !seeded,
+				selected = theme == Theme.Dynamic,
 				onClick = { preferenceManager.theme = Theme.Dynamic },
 				content = {
 					Text(stringResource(
@@ -157,12 +157,19 @@ private fun ColorsGroup() {
 				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = rows)
 			)
 		}
+		presets.forEachIndexed { index, (preset, seed) ->
+			SettingsRadioItem(
+				selected = theme == preset,
+				onClick = { preferenceManager.theme = preset },
+				content = { Text(stringResource(preset.title)) },
+				trailingContent = { Swatch(seed) },
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = first + index, count = rows)
+			)
+		}
 		AccentPicker(
-			title = if (hasSystemColors) Res.string.option_pick_color else Res.string.option_accent_colour,
-			selected = seeded,
-			radio = hasSystemColors,
+			selected = theme == Theme.Seeded,
 			shapes = SegmentedListItemDefaults.segmentedShapes(
-				index = if (hasSystemColors) 1 else 0,
+				index = first + presets.size,
 				count = rows
 			)
 		)
@@ -179,30 +186,28 @@ private fun ColorsGroup() {
 	}
 }
 
+@Composable
+private fun Swatch(color: Color, modifier: Modifier = Modifier) {
+	Box(Modifier.size(40.dp).clip(CircleShape).background(color).then(modifier))
+}
+
 /** Picks the accent hue; picking one switches to the picked color. */
 @Composable
 private fun AccentPicker(
-	title: StringResource,
 	selected: Boolean,
-	radio: Boolean,
 	shapes: ListItemShapes
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	var expanded by remember { mutableStateOf(false) }
 	val swatch = @Composable {
 		Box {
-			Box(
-				Modifier
-					.clip(CircleShape)
-					.background(
-						HsvColor(
-							hue = preferenceManager.paletteAccentH,
-							saturation = 1f,
-							value = 1f
-						).toColor()
-					)
-					.size(40.dp)
-					.clickable { expanded = true }
+			Swatch(
+				HsvColor(
+					hue = preferenceManager.paletteAccentH,
+					saturation = 1f,
+					value = 1f
+				).toColor(),
+				Modifier.clickable { expanded = true }
 			)
 			// TODO: make a proper color picker sheet
 			DropdownMenu(
@@ -227,26 +232,14 @@ private fun AccentPicker(
 		}
 	}
 
-	if (radio) {
-		SegmentedListItem(
-			onClick = {
-				preferenceManager.theme = Theme.Seeded
-				expanded = true
-			},
-			selected = selected,
-			shapes = shapes,
-			leadingContent = {
-				RadioButton(selected = selected, onClick = null)
-			},
-			content = { Text(stringResource(title)) },
-			trailingContent = swatch
-		)
-	} else {
-		SegmentedListItem(
-			onClick = { expanded = true },
-			shapes = shapes,
-			content = { Text(stringResource(title)) },
-			trailingContent = swatch
-		)
-	}
+	SettingsRadioItem(
+		selected = selected,
+		onClick = {
+			preferenceManager.theme = Theme.Seeded
+			expanded = true
+		},
+		shapes = shapes,
+		content = { Text(stringResource(Res.string.option_pick_color)) },
+		trailingContent = swatch
+	)
 }
