@@ -9,9 +9,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
@@ -39,7 +42,7 @@ import kotlin.test.assertNotEquals
 /**
  * Where the system has no colors to follow (iOS, the web, Android before 12, a desktop with
  * no accent), the app wears Lo'ak's own Life theme, and the others and their color styles are
- * a tap away in Settings › Appearance.
+ * a tap away in Settings › Appearance. A theme comes in its own color style.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
 class AppearanceThemesTest {
@@ -55,11 +58,57 @@ class AppearanceThemesTest {
 		val preferences = PreferenceManager(Settings().apply { clear() }).apply {
 			themeMode = ThemeMode.Light
 		}
+		val primary = showAppearance(preferences)
+
+		waitForIdle()
+		val default = primary()
+		assertNotEquals(expressiveLightColorScheme().primary, default, "the stock Material purple")
+
+		onNodeWithText("Canopy").performClick()
+		waitForIdle()
+		assertEquals(Theme.Canopy, preferences.theme)
+		assertNotEquals(default, primary(), "picking a theme recolors the app")
+
+		onNodeWithText("Life").performClick()
+		waitForIdle()
+		assertEquals(default, primary(), "the default is Life")
+
+		onNodeWithText("Tonal Spot").performClick()
+		waitForIdle()
+		assertEquals(PaletteStyle.TonalSpot, preferences.paletteStyle(Theme.Life))
+		assertNotEquals(default, primary(), "picking a color style recolors the app")
+
+		onNodeWithText("Life").performClick()
+		waitForIdle()
+		assertEquals(default, primary(), "pressing a theme puts its own color style back")
+	}
+
+	/** A phone shows three of the nine styles: the row follows the selected one. */
+	@Test
+	fun theSelectedStyleIsScrolledIntoView() = runDesktopComposeUiTest(width = 412, height = 900) {
+		// Canopy's own style, Content, is the last of the row
+		val preferences = PreferenceManager(Settings().apply { clear() }).apply {
+			theme = Theme.Canopy
+		}
+		showAppearance(preferences)
+		waitForIdle()
+		onNodeWithText("Content").assertIsDisplayed()
+
+		onNodeWithText("Life").performClick()
+		waitForIdle()
+		onNodeWithText("Vibrant").assertIsDisplayed()
+
+		onNodeWithText("Eclipse").performClick()
+		waitForIdle()
+		onNodeWithText("Content").assertIsDisplayed()
+	}
+
+	/** Shows Appearance where the system has no colors; the result reads the app's primary. */
+	private fun ComposeUiTest.showAppearance(preferences: PreferenceManager): () -> Color {
 		startKoin {
 			allowOverride(true)
 			modules(module { single { preferences } })
 		}
-
 		var primary = Color.Unspecified
 		setContent {
 			val backStack = remember { NavBackStack<NavKey>(Screen.Settings.Root, Screen.Settings.Appearance) }
@@ -84,27 +133,6 @@ class AppearanceThemesTest {
 				}
 			}
 		}
-
-		waitForIdle()
-		val default = primary
-		assertNotEquals(expressiveLightColorScheme().primary, default, "the stock Material purple")
-
-		onNodeWithText("Canopy").performClick()
-		waitForIdle()
-		assertEquals(Theme.Canopy, preferences.theme)
-		assertNotEquals(default, primary, "picking a theme recolors the app")
-
-		onNodeWithText("Life").performClick()
-		waitForIdle()
-		assertEquals(default, primary, "the default is Life")
-
-		onNodeWithText("Tonal Spot").performClick()
-		waitForIdle()
-		assertEquals(PaletteStyle.TonalSpot, preferences.paletteStyle(Theme.Life))
-		assertNotEquals(default, primary, "picking a color style recolors the app")
-
-		onNodeWithText("Eclipse").performClick()
-		waitForIdle()
-		assertEquals(PaletteStyle.TonalSpot, preferences.paletteStyle(Theme.Eclipse), "a picked style stays")
+		return { primary }
 	}
 }

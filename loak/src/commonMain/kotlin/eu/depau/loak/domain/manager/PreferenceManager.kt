@@ -220,12 +220,18 @@ class PreferenceManager(
 	// a style saved by a version that had no per-theme styles was picked
 	private var paletteStylePicked by preference(settings.hasKey("paletteStyle"))
 
-	/** The color style in use: the user's pick, or [theme]'s own until they make one. */
+	/** The color style in use: the one picked since the theme was, or [theme]'s own. */
 	fun paletteStyle(theme: Theme) = if (paletteStylePicked) pickedPaletteStyle else theme.style
 
 	fun pickPaletteStyle(style: PaletteStyle) {
 		pickedPaletteStyle = style
 		paletteStylePicked = true
+	}
+
+	/** Wears [theme] in its own color style, forgetting a picked one. */
+	fun pickTheme(theme: Theme) {
+		this.theme = theme
+		paletteStylePicked = false
 	}
 
 	// Lo'ak's blue (#415F91)

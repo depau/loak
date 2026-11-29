@@ -169,7 +169,7 @@ private fun ColorsGroup() {
 				SwatchItem(
 					label = stringResource(if (desktop) Res.string.theme_accent else Res.string.theme_wallpaper),
 					selected = theme == Theme.Dynamic,
-					onClick = { preferenceManager.theme = Theme.Dynamic }
+					onClick = { preferenceManager.pickTheme(Theme.Dynamic) }
 				) { schemeSwatch(systemScheme) }
 			}
 			presets.forEach { (preset, seed) ->
@@ -178,7 +178,7 @@ private fun ColorsGroup() {
 				SwatchItem(
 					label = stringResource(preset.title),
 					selected = theme == preset,
-					onClick = { preferenceManager.theme = preset }
+					onClick = { preferenceManager.pickTheme(preset) }
 				) { schemeSwatch(scheme) }
 			}
 			AccentPicker(selected = theme == Theme.Seeded)
@@ -311,7 +311,7 @@ private fun AccentPicker(selected: Boolean) {
 			label = stringResource(Res.string.theme_custom),
 			selected = selected,
 			onClick = {
-				preferenceManager.theme = Theme.Seeded
+				preferenceManager.pickTheme(Theme.Seeded)
 				expanded = true
 			}
 		) {
