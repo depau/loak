@@ -420,6 +420,8 @@
 	<string name="notice_moved_to_end">Moved to the end of the queue.</string>
 	<string name="notice_removed_from_queue">Removed from queue.</string>
 	<string name="notice_queue_cleared">Queue cleared.</string>
+	<string name="notice_player_closed">Player closed.</string>
+	<string name="action_close_player">Close player</string>
 	<string name="notice_added_to_playlist">Added to %1$s.</string>
 	<string name="notice_saved_to_playlist">Saved to %1$s</string>
 	<string name="notice_already_in_playlist">Already in %1$s</string>

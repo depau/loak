@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import eu.depau.loak.ui.screens.nowPlaying.LocalPlayerSheet
 import eu.depau.loak.ui.screens.nowPlaying.playerPill
 import eu.depau.loak.ui.screens.nowPlaying.playerPillArt
@@ -42,6 +41,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +67,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import eu.depau.loak.ui.theme.ContinuousRoundedRectangle
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_close_player
 import eu.depau.loak.generated.resources.action_next_song
 import eu.depau.loak.generated.resources.action_previous_song
 import eu.depau.loak.generated.resources.action_star
@@ -152,11 +156,13 @@ fun MiniPlayer(
 
 	val playerSheet = LocalPlayerSheet.current
 	val onClick = { playerSheet.open() }
-	val drag = rememberDraggableState { playerSheet.dragBy(it) }
+	val barDrag = rememberPlayerBarDrag(player::dismissWithUndo)
+	val closeLabel = stringResource(Res.string.action_close_player)
 
 	val hasSong = song != null
 	val isRadio = song?.id?.startsWith("radio_") == true
 	val isInteractive = enabled && hasSong
+	LaunchedEffect(hasSong) { if (hasSong) barDrag.reset() }
 
 	AnimatedVisibility(
 		visible = hasSong,
@@ -192,6 +198,7 @@ fun MiniPlayer(
 						start = outerPadding,
 						end = outerPadding
 					)
+					.pulledDown(barDrag)
 			) {
 				ListItem(
 					modifier = Modifier
@@ -205,11 +212,16 @@ fun MiniPlayer(
 						// the open player grows out of here, following the finger
 						.playerPill(playerSheet, if (detached) 16.dp else 0.dp, NavigationBarDefaults.containerColor)
 						.draggable(
-							state = drag,
+							state = barDrag.state,
 							orientation = Orientation.Vertical,
 							enabled = isInteractive,
-							onDragStopped = { velocity -> playerSheet.settle(velocity) }
-						),
+							onDragStopped = { velocity -> barDrag.settle(velocity) }
+						)
+						.semantics {
+							if (isInteractive) customActions = listOf(
+								CustomAccessibilityAction(closeLabel) { player.dismissWithUndo(); true }
+							)
+						},
 					contentPadding = PaddingValues(
 						start = if (detached) 10.dp else 16.dp,
 						end = if (detached) 10.dp else 16.dp,

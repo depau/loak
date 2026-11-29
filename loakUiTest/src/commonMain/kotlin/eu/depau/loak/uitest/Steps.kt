@@ -3,6 +3,7 @@ package eu.depau.loak.uitest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -195,5 +196,22 @@ suspend fun ComposeUiTest.openPlayer(song: String) = click(
 	description("Now playing") or
 		(text(song) and hasClickAction() and !hasAnyAncestor(hasScrollToNodeAction()))
 )
+
+/**
+ * Closes the player: the wide player bar's button, or the mini player's accessibility action
+ * (its swipe down).
+ */
+suspend fun ComposeUiTest.closePlayer() {
+	val button = description("Close player") and hasClickAction()
+	val action = SemanticsMatcher("has the Close player action") { node ->
+		node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == "Close player" }
+	}
+	await({ "The player had no way to close it" }) { isShown(button) || isShown(action) }
+	if (isShown(button)) return click(button)
+	val close = waitFor(action).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+		.first { it.label == "Close player" }
+	runOnIdle { close.action() }
+	waitForIdle()
+}
 
 suspend fun ComposeUiTest.navigateUp() = click(description("Navigate up"))

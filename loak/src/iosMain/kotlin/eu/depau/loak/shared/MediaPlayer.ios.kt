@@ -582,6 +582,8 @@ class IOSMediaPlayerViewModel(
 
 			updateNowPlayingInfo(song)
 			updateIosPlaybackDetails(song.id)
+			// a queue brought back by Undo plays on if it was playing
+			if (!state.isPaused) resume()
 		}
 	}
 

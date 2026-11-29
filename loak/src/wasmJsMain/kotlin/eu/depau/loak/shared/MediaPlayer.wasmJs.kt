@@ -381,7 +381,7 @@ class WebMediaPlayerViewModel(
 	}
 
 	override fun syncPlayerWithState(state: PlayerUiState) {
-		// Called from the base class with the restored, paused state
+		// Called from the base class with the restored state: paused, unless brought back by Undo
 		val song = state.currentSong ?: return
 		val url = getSongUrl(song) ?: return
 
@@ -402,6 +402,7 @@ class WebMediaPlayerViewModel(
 		} finally {
 			isTransitioningBetweenTracks = false
 		}
+		if (!state.isPaused) resume()
 	}
 
 	private fun stopAudio() {

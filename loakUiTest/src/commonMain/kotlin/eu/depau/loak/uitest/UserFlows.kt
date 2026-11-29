@@ -126,6 +126,22 @@ abstract class UserFlows {
 	}
 
 	@Test
+	fun playerClosesAndUndoBringsItBack() = runApp {
+		logIn()
+		openTab("Library")
+		click("Albums")
+		click("First Light")
+		click("Low Tide")
+		// the title shows twice while the player is up, in the list and the player
+		val inPlayer = { onAllNodes(text("Low Tide")).fetchSemanticsNodes().size >= 2 }
+		await({ "Low Tide never reached the player" }) { inPlayer() }
+		closePlayer()
+		await({ "The player never closed" }) { !inPlayer() }
+		click("Undo")
+		await({ "Undo never brought the player back" }) { inPlayer() }
+	}
+
+	@Test
 	fun collectionsOpen() = runApp {
 		logIn()
 		openTab("Library")

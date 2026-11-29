@@ -693,7 +693,7 @@ class DesktopMediaPlayerViewModel(
 	}
 
 	override fun syncPlayerWithState(state: PlayerUiState) {
-		// State restored from the server: paused, no audio started.
+		// A restored state: no audio started, unless it was playing (a queue brought back by Undo).
 		swappedAwayJob?.cancel()
 		swappedAwayJob = null
 		// supersede any in-flight source start (see clearQueue)
@@ -701,7 +701,11 @@ class DesktopMediaPlayerViewModel(
 		isTransitioningBetweenTracks = false
 		streamFailed = false
 		stallDetector.reset()
-		viewModelScope.launch { rodio.clear() }
+		viewModelScope.launch {
+			rodio.clear()
+			val durationMs = state.currentSong?.duration?.inWholeMilliseconds ?: 0L
+			if (!state.isPaused) playAt(state.currentIndex, (durationMs * state.progress).toLong())
+		}
 	}
 
 	/**

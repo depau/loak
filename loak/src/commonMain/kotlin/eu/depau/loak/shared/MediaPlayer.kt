@@ -63,6 +63,8 @@ import eu.depau.loak.generated.resources.notice_no_server_queue
 import eu.depau.loak.generated.resources.notice_no_similar_songs
 import eu.depau.loak.generated.resources.notice_play_next
 import eu.depau.loak.generated.resources.notice_queue_cleared
+import eu.depau.loak.generated.resources.notice_player_closed
+import org.jetbrains.compose.resources.StringResource
 import eu.depau.loak.generated.resources.notice_sonic_path
 import eu.depau.loak.generated.resources.notice_queue_loaded
 import eu.depau.loak.generated.resources.notice_resume_from_device
@@ -460,19 +462,36 @@ abstract class MediaPlayerViewModel(
 		}
 	}
 
-	fun clearQueueWithUndo() {
+	fun clearQueueWithUndo() = emptyQueueWithUndo(Res.string.notice_queue_cleared, "queue_cleared")
+
+	/**
+	 * Closes the player: stops playback and empties the queue, as clearing it does, but the
+	 * server keeps the queue (the empty one is never pushed), so another device can pick it up.
+	 */
+	fun dismissWithUndo() =
+		emptyQueueWithUndo(Res.string.notice_player_closed, "player_dismissed", keepServerQueue = true)
+
+	private fun emptyQueueWithUndo(
+		message: StringResource,
+		breadcrumb: String,
+		keepServerQueue: Boolean = false
+	) {
 		val state = uiState.value
 		if (state.queue.isEmpty()) return
-		addSentryBreadcrumb("player", "queue_cleared")
+		addSentryBreadcrumb("player", breadcrumb)
+		this.keepServerQueue = keepServerQueue
 		clearQueue()
-		snackBarManager.notifyWithUndo(Res.string.notice_queue_cleared) {
+		snackBarManager.notifyWithUndo(message) {
 			if (uiState.value.queue.isNotEmpty()) return@notifyWithUndo
-			// same path as restoring the saved queue at startup: song, position and paused state
-			val restored = state.copy(isPaused = true)
+			// as it was: song, position, and playing if it was
+			val restored = state.copy(isLoading = false, isBuildingMix = false)
 			_uiState.value = restored
 			syncPlayerWithState(restored)
 		}
 	}
+
+	/** Set by [dismissWithUndo] until a queue comes back: no empty queue reaches the server. */
+	private var keepServerQueue = false
 
 	protected fun PlayerUiState.withRemoved(index: Int): PlayerUiState {
 		if (index !in queue.indices) return this
@@ -912,6 +931,9 @@ abstract class MediaPlayerViewModel(
 				}
 				.debounce(QUEUE_PUSH_DEBOUNCE)
 				.collect { state ->
+					// a closed player leaves the server its queue, for other devices to pick up
+					if (state.queue.isEmpty() && keepServerQueue) return@collect
+					keepServerQueue = false
 					// the right moment to push: the change is real, and this device owns it (it
 					// either made the change or took the server queue over); a fresh device on
 					// first interaction never pushes until it accepts what the server had

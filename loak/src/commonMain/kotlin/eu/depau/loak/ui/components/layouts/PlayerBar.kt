@@ -112,6 +112,12 @@ import eu.depau.loak.ui.components.common.PlayPauseIcon
 import eu.depau.loak.ui.components.common.ToggleHaptic
 import eu.depau.loak.ui.util.Haptic
 import eu.depau.loak.ui.util.rememberHaptics
+import androidx.compose.animation.AnimatedVisibility
+import eu.depau.loak.domain.manager.PreferenceManager
+import eu.depau.loak.generated.resources.action_close_player
+import eu.depau.loak.icons.outlined.Close
+import eu.depau.loak.ui.components.common.SwipeAction
+import eu.depau.loak.ui.components.common.SwipeActions
 
 /** Room for "00:00 / 00:00" plus its padding and the gaps between the bar's buttons. */
 private val TimeWidth = 112.dp
@@ -126,6 +132,7 @@ private val InlineVolumeExtraWidth = 96.dp
 @Composable
 fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 	val player = koinInject<MediaPlayerViewModel>()
+	val preferenceManager = koinInject<PreferenceManager>()
 	val playerState by player.uiState.collectAsState()
 	val song = playerState.currentSong
 	val nowPlayingViewModel = koinViewModel<NowPlayingViewModel> { parametersOf(player) }
@@ -149,203 +156,229 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 	}
 	val playerSheet = LocalPlayerSheet.current
 	val openPlayer = { playerSheet.open() }
-	val drag = rememberDraggableState { playerSheet.dragBy(it) }
+	val barDrag = rememberPlayerBarDrag(player::dismissWithUndo)
+	val closeLabel = stringResource(Res.string.action_close_player)
 	val shape = ContinuousRoundedRectangle(28.dp)
+	LaunchedEffect(song != null) { if (song != null) barDrag.reset() }
 
-	Box(
-		modifier = modifier
-			.windowInsetsPadding(WindowInsets.navigationBars)
-			.fillMaxWidth()
-	) {
-		Surface(
+	// as the mini player: no song, no bar, so closing the player puts it away
+	AnimatedVisibility(visible = song != null, modifier = modifier) {
+		// swipes and their trackpad version (two fingers, see TrackpadTouch) skip, as on the
+		// mini player, and pulling the bar down closes the player
+		SwipeActions(
+			start = SwipeAction(
+				Icons.Filled.SkipPrevious,
+				stringResource(Res.string.action_previous_song),
+				player::previous
+			),
+			end = SwipeAction(
+				Icons.Filled.SkipNext,
+				stringResource(Res.string.action_next_song),
+				player::next
+			),
 			modifier = Modifier
-				.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-				.fillMaxWidth()
-				.height(80.dp)
-				// the open player grows out of the bar, following the finger
-				.playerPill(playerSheet, 28.dp, NavigationBarDefaults.containerColor)
-				.draggable(
-					state = drag,
-					orientation = Orientation.Vertical,
-					enabled = interactive,
-					onDragStopped = { velocity -> playerSheet.settle(velocity) }
-				),
-			shape = shape,
-			color = NavigationBarDefaults.containerColor,
-			shadowElevation = 6.dp
+				.windowInsetsPadding(WindowInsets.navigationBars)
+				.fillMaxWidth(),
+			enabled = interactive && preferenceManager.swipeToSkip,
+			trigger = 56.dp,
+			background = false
 		) {
-		Box {
-			Row(
-				modifier = Modifier.fillMaxHeight().padding(start = 12.dp, end = 12.dp),
-				verticalAlignment = Alignment.CenterVertically
-			) {
-				// song
-				Row(
+			Box(Modifier.pulledDown(barDrag)) {
+				Surface(
 					modifier = Modifier
-						.weight(1f)
-						.clip(ContinuousRoundedRectangle(12.dp))
-						.clickable(enabled = interactive, onClick = openPlayer),
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.spacedBy(12.dp)
+						.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+						.fillMaxWidth()
+						.height(80.dp)
+						// the open player grows out of the bar, following the finger
+						.playerPill(playerSheet, 28.dp, NavigationBarDefaults.containerColor)
+						.draggable(
+							state = barDrag.state,
+							orientation = Orientation.Vertical,
+							enabled = interactive,
+							onDragStopped = { velocity -> barDrag.settle(velocity) }
+						),
+					shape = shape,
+					color = NavigationBarDefaults.containerColor,
+					shadowElevation = 6.dp
 				) {
-					Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-						AsyncImage(
-							model = model,
-							imageLoader = imageLoader,
-							contentDescription = null,
-							contentScale = ContentScale.Crop,
-							modifier = Modifier
-								.playerPillArt(playerSheet)
-								.size(56.dp)
-								.clip(ContinuousRoundedRectangle(8.dp))
-								.background(MaterialTheme.colorScheme.surfaceVariant)
-						)
-						if (song?.coverArtId.isNullOrEmpty()) {
-							Icon(
-								Icons.Filled.Note,
-								contentDescription = null,
-								tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
-							)
-						}
-					}
-					Column(Modifier.weight(1f, fill = false)) {
-						MarqueeText(song?.title ?: stringResource(Res.string.info_not_playing))
-						(song?.let { pickedUpFromLabel() } ?: song?.artistName)?.let {
-							Text(
-								it,
-								style = MaterialTheme.typography.bodyMedium,
-								color = MaterialTheme.colorScheme.onSurfaceVariant,
-								maxLines = 1,
-								overflow = TextOverflow.Ellipsis
-							)
-						}
-					}
-					IconButton(
-						onClick = {
-							haptics.toggle(!songIsStarred)
-							nowPlayingViewModel.starSong(!songIsStarred)
-						},
-						enabled = interactive && !isRadio
-					) {
-						Icon(
-							if (songIsStarred) Icons.Filled.Star else Icons.Outlined.Star,
-							stringResource(Res.string.action_star)
-						)
-					}
-				}
-
-				// transport
-				Row(
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.spacedBy(4.dp)
-				) {
-					IconToggleButton(
-						checked = playerState.isShuffleEnabled,
-						onCheckedChange = { haptics.toggle(it); player.toggleShuffle() },
-						enabled = interactive
-					) {
-						Icon(
-							if (playerState.isShuffleEnabled) Icons.Filled.ShuffleOn else Icons.Outlined.Shuffle,
-							stringResource(Res.string.action_shuffle)
-						)
-					}
-					IconButton(onClick = { player.previous() }, enabled = interactive) {
-						Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song))
-					}
-					FilledIconButton(
-						onClick = {
-							haptics.toggle(playerState.isPaused)
-							if (playerState.isPaused) player.resume() else player.pause()
-						},
-						enabled = interactive,
-						modifier = Modifier.size(56.dp)
-					) {
-						PlayPauseIcon(playerState)
-					}
-					IconButton(onClick = { player.next() }, enabled = interactive) {
-						Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song))
-					}
-					IconToggleButton(
-						checked = playerState.repeatMode != 0,
-						onCheckedChange = { player.toggleRepeat() },
-						enabled = interactive
-					) {
-						Icon(
-							when (playerState.repeatMode) {
-								1 -> Icons.Filled.RepeatOneOn
-								2 -> Icons.Filled.RepeatOn
-								else -> Icons.Outlined.Repeat
-							},
-							stringResource(Res.string.action_repeat)
-						)
-					}
-				}
-
-				// time and panels
-				BoxWithConstraints(Modifier.weight(1f)) {
-					// what fits, given the room: the open-player button always stays; the volume
-					// slider collapses into a button first, then the time goes
-					val buttons = 48.dp * (1 + (if (player.volume != null) 1 else 0))
-					val showTime = maxWidth >= buttons + TimeWidth
-					val roomy = maxWidth >= buttons + TimeWidth + InlineVolumeExtraWidth
 					Row(
-						modifier = Modifier.fillMaxWidth(),
-						verticalAlignment = Alignment.CenterVertically,
-						horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+						modifier = Modifier.fillMaxHeight().padding(start = 12.dp, end = 12.dp),
+						verticalAlignment = Alignment.CenterVertically
 					) {
-						if (showTime && song != null && !isRadio) {
-							Text(
-								"${(song.duration * playerState.progress.toDouble()).toHoursMinutesSeconds()} / " +
-									song.duration.toHoursMinutesSeconds(),
-								style = MaterialTheme.typography.bodySmall,
-								color = MaterialTheme.colorScheme.onSurfaceVariant,
-								maxLines = 1,
-								modifier = Modifier.padding(end = 8.dp)
-							)
-						}
-						// only where the app owns the volume (web); elsewhere the device's keys do
-						player.volume?.let { volumeFlow ->
-							val volume by volumeFlow.collectAsState()
-							if (roomy) {
-								Icon(
-									Icons.Outlined.VolumeUp,
+						// song
+						Row(
+							modifier = Modifier
+								.weight(1f)
+								.clip(ContinuousRoundedRectangle(12.dp))
+								.clickable(enabled = interactive, onClick = openPlayer),
+							verticalAlignment = Alignment.CenterVertically,
+							horizontalArrangement = Arrangement.spacedBy(12.dp)
+						) {
+							Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+								AsyncImage(
+									model = model,
+									imageLoader = imageLoader,
 									contentDescription = null,
-									tint = MaterialTheme.colorScheme.onSurfaceVariant
-								)
-								Slider(
-									value = volume,
-									onValueChange = player::setVolume,
+									contentScale = ContentScale.Crop,
 									modifier = Modifier
-										.width(112.dp)
-										.semantics { contentDescription = volumeLabel }
+										.playerPillArt(playerSheet)
+										.size(56.dp)
+										.clip(ContinuousRoundedRectangle(8.dp))
+										.background(MaterialTheme.colorScheme.surfaceVariant)
 								)
-							} else {
-								VolumePopupButton(volume, player::setVolume, volumeLabel)
+								if (song?.coverArtId.isNullOrEmpty()) {
+									Icon(
+										Icons.Filled.Note,
+										contentDescription = null,
+										tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+									)
+								}
+							}
+							Column(Modifier.weight(1f, fill = false)) {
+								MarqueeText(song?.title ?: stringResource(Res.string.info_not_playing))
+								(song?.let { pickedUpFromLabel() } ?: song?.artistName)?.let {
+									Text(
+										it,
+										style = MaterialTheme.typography.bodyMedium,
+										color = MaterialTheme.colorScheme.onSurfaceVariant,
+										maxLines = 1,
+										overflow = TextOverflow.Ellipsis
+									)
+								}
+							}
+							IconButton(
+								onClick = {
+									haptics.toggle(!songIsStarred)
+									nowPlayingViewModel.starSong(!songIsStarred)
+								},
+								enabled = interactive && !isRadio
+							) {
+								Icon(
+									if (songIsStarred) Icons.Filled.Star else Icons.Outlined.Star,
+									stringResource(Res.string.action_star)
+								)
 							}
 						}
-						IconButton(onClick = openPlayer, enabled = interactive) {
-							Icon(
-								Icons.Outlined.KeyboardArrowDown,
-								stringResource(Res.string.title_now_playing),
-								modifier = Modifier.rotate(180f)
-							)
+
+						// transport
+						Row(
+							verticalAlignment = Alignment.CenterVertically,
+							horizontalArrangement = Arrangement.spacedBy(4.dp)
+						) {
+							IconToggleButton(
+								checked = playerState.isShuffleEnabled,
+								onCheckedChange = { haptics.toggle(it); player.toggleShuffle() },
+								enabled = interactive
+							) {
+								Icon(
+									if (playerState.isShuffleEnabled) Icons.Filled.ShuffleOn else Icons.Outlined.Shuffle,
+									stringResource(Res.string.action_shuffle)
+								)
+							}
+							IconButton(onClick = { player.previous() }, enabled = interactive) {
+								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song))
+							}
+							FilledIconButton(
+								onClick = {
+									haptics.toggle(playerState.isPaused)
+									if (playerState.isPaused) player.resume() else player.pause()
+								},
+								enabled = interactive,
+								modifier = Modifier.size(56.dp)
+							) {
+								PlayPauseIcon(playerState)
+							}
+							IconButton(onClick = { player.next() }, enabled = interactive) {
+								Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song))
+							}
+							IconToggleButton(
+								checked = playerState.repeatMode != 0,
+								onCheckedChange = { player.toggleRepeat() },
+								enabled = interactive
+							) {
+								Icon(
+									when (playerState.repeatMode) {
+										1 -> Icons.Filled.RepeatOneOn
+										2 -> Icons.Filled.RepeatOn
+										else -> Icons.Outlined.Repeat
+									},
+									stringResource(Res.string.action_repeat)
+								)
+							}
+						}
+
+						// time and panels
+						BoxWithConstraints(Modifier.weight(1f)) {
+							// what fits, given the room: the close and open-player buttons always
+							// stay; the volume slider collapses into a button first, then the time goes
+							val buttons = 48.dp * (2 + (if (player.volume != null) 1 else 0))
+							val showTime = maxWidth >= buttons + TimeWidth
+							val roomy = maxWidth >= buttons + TimeWidth + InlineVolumeExtraWidth
+							Row(
+								modifier = Modifier.fillMaxWidth(),
+								verticalAlignment = Alignment.CenterVertically,
+								horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+							) {
+								if (showTime && song != null && !isRadio) {
+									Text(
+										"${(song.duration * playerState.progress.toDouble()).toHoursMinutesSeconds()} / " +
+											song.duration.toHoursMinutesSeconds(),
+										style = MaterialTheme.typography.bodySmall,
+										color = MaterialTheme.colorScheme.onSurfaceVariant,
+										maxLines = 1,
+										modifier = Modifier.padding(end = 8.dp)
+									)
+								}
+								// only where the app owns the volume (web); elsewhere the device's keys do
+								player.volume?.let { volumeFlow ->
+									val volume by volumeFlow.collectAsState()
+									if (roomy) {
+										Icon(
+											Icons.Outlined.VolumeUp,
+											contentDescription = null,
+											tint = MaterialTheme.colorScheme.onSurfaceVariant
+										)
+										Slider(
+											value = volume,
+											onValueChange = player::setVolume,
+											modifier = Modifier
+												.width(112.dp)
+												.semantics { contentDescription = volumeLabel }
+										)
+									} else {
+										VolumePopupButton(volume, player::setVolume, volumeLabel)
+									}
+								}
+								IconButton(
+									onClick = { haptics(Haptic.Confirm); player.dismissWithUndo() },
+									enabled = interactive
+								) {
+									Icon(Icons.Outlined.Close, closeLabel)
+								}
+								IconButton(onClick = openPlayer, enabled = interactive) {
+									Icon(
+										Icons.Outlined.KeyboardArrowDown,
+										stringResource(Res.string.title_now_playing),
+										modifier = Modifier.rotate(180f)
+									)
+								}
+							}
 						}
 					}
 				}
-			}
+
+				PlayerBarBottomStrip(
+					progress = song?.let { playerState.progress },
+					onSeek = player::seek,
+					enabled = interactive,
+					label = stringResource(Res.string.info_progress),
+					modifier = Modifier
+						.align(Alignment.BottomStart)
+						.fillMaxWidth()
+						.height(32.dp)
+				)
 			}
 		}
-
-		PlayerBarBottomStrip(
-			progress = song?.let { playerState.progress },
-			onSeek = player::seek,
-			enabled = interactive,
-			label = stringResource(Res.string.info_progress),
-			modifier = Modifier
-				.align(Alignment.BottomStart)
-				.fillMaxWidth()
-				.height(32.dp)
-		)
 	}
 }
 
