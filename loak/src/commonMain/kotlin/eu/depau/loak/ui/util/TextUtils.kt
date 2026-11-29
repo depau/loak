@@ -13,6 +13,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.sp
@@ -63,17 +64,18 @@ val InlineExplicitIconLarge = persistentMapOf(
 fun AnnotatedString.Builder.appendBulletPoint()
 	= append(" • ")
 
+/** [artists], each a link calling [onClick] with its id; plain names without [onClick]. */
 fun AnnotatedString.Builder.appendArtists(
 	artists: List<DomainSongArtist>,
-	onClick: (artistId: String) -> Unit,
+	onClick: ((artistId: String) -> Unit)?,
 	linkStyles: TextLinkStyles = TextLinkStyles()
 ) {
-	val listener = LinkInteractionListener { annotation ->
-		val artistId = (annotation as LinkAnnotation.Clickable).tag
-		onClick(artistId)
+	val listener = onClick?.let {
+		LinkInteractionListener { annotation -> it((annotation as LinkAnnotation.Clickable).tag) }
 	}
 	artists.forEachIndexed { index, artist ->
-		withLink(
+		if (listener == null) append(artist.name)
+		else withLink(
 			link = LinkAnnotation.Clickable(
 				linkInteractionListener = listener,
 				tag = artist.id,
@@ -88,10 +90,15 @@ fun AnnotatedString.Builder.appendArtists(
 	}
 }
 
+/**
+ * "Album • year • artists". Links only with [onClickArtist] (the artists, the External
+ * marker's explanation) and [onClickAlbum]: a row that acts on a tap gets plain text, since a
+ * link in it would take the taps meant for the row.
+ */
 @Composable
 fun buildSongInfoString(
 	song: DomainSong,
-	onClickArtist: (artistId: String) -> Unit,
+	onClickArtist: ((artistId: String) -> Unit)? = null,
 	showExternal: Boolean = true,
 	showAlbum: Boolean = true,
 	showYear: Boolean = true,
@@ -105,7 +112,10 @@ fun buildSongInfoString(
 
 	return buildAnnotatedString {
 		if ((song.isExternal || song.id.startsWith("ext-")) && showExternal) {
-			withLink(
+			val label = stringResource(Res.string.info_external_song)
+			val style = SpanStyle(color = MaterialTheme.colorScheme.warning)
+			if (onClickArtist == null) withStyle(style) { append(label) }
+			else withLink(
 				link = LinkAnnotation.Clickable(
 					linkInteractionListener = LinkInteractionListener {
 						scope.launch {
@@ -114,15 +124,10 @@ fun buildSongInfoString(
 						}
 					},
 					tag = "external",
-					styles = TextLinkStyles(
-						style = SpanStyle(
-							color = MaterialTheme.colorScheme.warning,
-							textDecoration = TextDecoration.Underline
-						)
-					)
+					styles = TextLinkStyles(style = style.copy(textDecoration = TextDecoration.Underline))
 				)
 			) {
-				append(stringResource(Res.string.info_external_song))
+				append(label)
 			}
 			appendBulletPoint()
 		}

@@ -34,7 +34,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.depau.loak.data.database.entities.DownloadEntity
 import eu.depau.loak.data.database.entities.DownloadStatus
-import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.models.DomainExplicitStatus
 import eu.depau.loak.domain.models.DomainSong
@@ -48,7 +47,6 @@ import eu.depau.loak.icons.outlined.Lock
 import eu.depau.loak.icons.outlined.Offline
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.sheets.SongActionsSheet
-import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.util.InlineExplicitIcon
 import eu.depau.loak.ui.util.buildSongInfoString
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,14 +127,13 @@ private fun SongRowContent(
 	val preferenceManager = koinInject<PreferenceManager>()
 	val player = koinInject<MediaPlayerViewModel>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
-	val backStack = LocalNavStack.current
 
 	ListItem(
 		modifier = modifier
 			.width(400.dp)
 			.alpha(if (isExplicit) .5f else 1f)
 			.unavailable(maybeUnavailable)
-			// over the artist links too, which take the press before the row's own detectors
+			// long-press (and right click) like every row, over its text too
 			.withLongClick(!isExplicit, onLongClick, null)
 			.clickable(enabled = !isExplicit, onClick = playOrExplain(song.id, onClick)),
 		headlineContent = {
@@ -153,12 +150,7 @@ private fun SongRowContent(
 			)
 		},
 		supportingContent = {
-			MarqueeText(
-				buildSongInfoString(
-					song = song,
-					onClickArtist = { backStack.add(Screen.ArtistDetail(it)) }
-				)
-			)
+			MarqueeText(buildSongInfoString(song))
 		},
 		leadingContent = {
 			CoverArt(

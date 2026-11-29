@@ -33,7 +33,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.depau.loak.data.database.entities.DownloadEntity
 import eu.depau.loak.data.database.entities.DownloadStatus
-import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.models.DomainExplicitStatus
 import eu.depau.loak.domain.models.DomainSong
@@ -53,7 +52,6 @@ import eu.depau.loak.ui.components.common.playOrExplain
 import eu.depau.loak.ui.components.common.unavailable
 import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
 import eu.depau.loak.ui.components.common.Waveform
-import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.util.InlineExplicitIcon
 import eu.depau.loak.ui.util.buildSongInfoString
 import eu.depau.loak.util.toHoursMinutesSeconds
@@ -101,8 +99,6 @@ fun CollectionDetailScreenSongRow(
 	val isExplicit = song.explicitStatus == DomainExplicitStatus.Explicit
 		&& preferenceManager.explicitContentPlayback != ExplicitContentPlayback.Allowed
 	val maybeUnavailable = !LocalAvailability.current.song(song.id)
-
-	val backStack = LocalNavStack.current
 
 	SongSwipeBox(
 		onAddToQueue = onAddToQueue,
@@ -153,12 +149,7 @@ fun CollectionDetailScreenSongRow(
 						inlineContent = InlineExplicitIcon
 					)
 					MarqueeText(
-						text = buildSongInfoString(
-							song = song,
-							onClickArtist = { backStack.add(Screen.ArtistDetail(it)) },
-							showYear = false,
-							showAlbum = false
-						),
+						text = buildSongInfoString(song, showYear = false, showAlbum = false),
 						style = MaterialTheme.typography.bodySmall
 					)
 				}

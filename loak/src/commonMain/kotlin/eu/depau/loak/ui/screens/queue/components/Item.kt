@@ -146,10 +146,7 @@ fun QueueScreenItem(
 				shapes = itemShape,
 				verticalAlignment = Alignment.CenterVertically,
 				content = { MarqueeText(song.title) },
-				// plain text: links in it would take taps meant for the row (which plays)
-				supportingContent = {
-					MarqueeText(buildSongInfoString(song = song, onClickArtist = {}).text)
-				},
+				supportingContent = { MarqueeText(buildSongInfoString(song)) },
 				leadingContent = {
 					CoverArt(
 						modifier = Modifier.size(48.dp),
