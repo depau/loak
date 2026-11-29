@@ -15,8 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.depau.loak.ui.util.longPressOverChildren
 import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import eu.depau.loak.ui.util.Haptic
+import eu.depau.loak.ui.util.rememberHaptics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -256,10 +256,10 @@ internal fun Modifier.withLongClick(
 	label: String?
 ): Modifier {
 	if (!enabled || onLongClick == null) return this
-	val haptic = LocalHapticFeedback.current
+	val haptics = rememberHaptics()
 	return semantics { onLongClick(label) { onLongClick(); true } }
 		.longPressOverChildren {
-			haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+			haptics(Haptic.LongPress)
 			onLongClick()
 		}
 }

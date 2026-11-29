@@ -142,6 +142,8 @@ import eu.depau.loak.ui.util.buildSongInfoString
 import eu.depau.loak.ui.util.label
 import eu.depau.loak.ui.util.rememberColorSchemeFromCoverArt
 import eu.depau.loak.ui.theme.SmallCoverArtShape
+import eu.depau.loak.ui.components.common.ToggleHaptic
+import eu.depau.loak.ui.util.rememberHaptics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -453,6 +455,8 @@ fun SongSheet(
 				if (showSleepTimer || showShuffleRepeat || showPlaybackSpeed) {
 					val shuffle = playerState.isShuffleEnabled
 					val repeat = playerState.repeatMode
+					val haptics = rememberHaptics()
+					ToggleHaptic(on = repeat != 0, state = repeat)
 					Text(
 						stringResource(Res.string.title_playback),
 						style = MaterialTheme.typography.labelLarge,
@@ -487,7 +491,7 @@ fun SongSheet(
 								null,
 								if (shuffle) Icons.Filled.ShuffleOn else Icons.Outlined.Shuffle,
 								checked = shuffle,
-								onClick = { player.toggleShuffle() }
+								onClick = { haptics.toggle(!shuffle); player.toggleShuffle() }
 							) else null,
 							if (showShuffleRepeat) PlaybackTile(
 								stringResource(

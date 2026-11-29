@@ -17,6 +17,7 @@ import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.filled.Star
 import eu.depau.loak.icons.outlined.Star
 import eu.depau.loak.shared.MediaPlayerViewModel
+import eu.depau.loak.ui.util.rememberHaptics
 
 @Composable
 fun NowPlayingStarButton(
@@ -25,8 +26,10 @@ fun NowPlayingStarButton(
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
+	val haptics = rememberHaptics()
 	IconButton(
 		onClick = {
+			haptics.toggle(!songIsStarred)
 			onSetSongIsStarred(!songIsStarred)
 		},
 		colors = IconButtonDefaults.filledTonalIconButtonColors(),

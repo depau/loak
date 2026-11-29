@@ -10,6 +10,9 @@
 	<!-- needed for the equaliser feature, for some reason -->
 	<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+	<!-- the refresh haptic, a vibration pattern rather than a stock haptic -->
+	<uses-permission android:name="android.permission.VIBRATE" />
+
 	<!-- needed for widgets (glance automatically adds these but just putting this here to be explicit) -->
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

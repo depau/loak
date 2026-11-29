@@ -64,7 +64,8 @@ import kotlinx.coroutines.launch
  *
  * @param lazyListState the [LazyListState] whose items are being dragged.
  * @param canMove whether the item at the first index may move to the second one.
- * @param onMove the callback that is triggered when an item is moved.
+ * @param onMove the callback that is triggered when an item is moved. Picking a row up, each
+ * move and putting it down play their haptics.
  */
 @Composable
 fun rememberDraggableListState(
@@ -73,12 +74,14 @@ fun rememberDraggableListState(
 	onMove: (Int, Int) -> Unit
 ): DraggableListState {
 	val scope = rememberCoroutineScope()
+	val haptics = rememberHaptics()
 	val state = remember(lazyListState) {
 		DraggableListState(
 			listState = lazyListState,
 			canMove = canMove,
 			onMove = onMove,
-			scope = scope
+			scope = scope,
+			haptics = haptics
 		)
 	}
 	// Edge autoscroll runs per frame, not per pointer event: a mouse sends events at its own
@@ -119,7 +122,8 @@ class DraggableListState internal constructor(
 	val listState: LazyListState,
 	private val scope: CoroutineScope,
 	private val canMove: (Int, Int) -> Boolean,
-	private val onMove: (Int, Int) -> Unit
+	private val onMove: (Int, Int) -> Unit,
+	private val haptics: Haptics
 ) {
 	var draggingItemIndex by mutableStateOf<Int?>(null)
 		private set
@@ -183,11 +187,13 @@ class DraggableListState internal constructor(
 			draggingItemIndex = it.index
 			draggingItemKey = it.key
 			draggingItemInitialOffset = it.offset
+			haptics(Haptic.Lift)
 		}
 	}
 
 	internal fun onDragInterrupted() {
 		if (draggingItemIndex != null) {
+			haptics(Haptic.Drop)
 			previousIndexOfDraggedItem = draggingItemIndex
 			val startOffset = draggingItemOffset
 			scope.launch {
@@ -226,6 +232,7 @@ class DraggableListState internal constructor(
 			val keepViewport = draggingItem.index == firstVisibleIndex ||
 				targetItem.index == firstVisibleIndex
 			onMove(draggingItem.index, targetItem.index)
+			haptics(Haptic.Tick)
 			draggingItemIndex = targetItem.index
 			if (keepViewport) {
 				// The move invalidates the current layout. Queue the override for its remeasure,

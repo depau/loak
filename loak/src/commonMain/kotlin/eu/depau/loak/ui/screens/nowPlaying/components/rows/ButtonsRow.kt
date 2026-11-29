@@ -34,8 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import eu.depau.loak.ui.components.common.ToggleHaptic
+import eu.depau.loak.ui.util.rememberHaptics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
@@ -80,13 +80,9 @@ fun NowPlayingButtonsRow() {
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val scale = remember { Animatable(1f) }
 	val enabled = playerState.currentSong != null
-	val haptic = LocalHapticFeedback.current
-
-	val hapticType = if (playerState.isPaused) {
-		HapticFeedbackType.ToggleOn
-	} else {
-		HapticFeedbackType.ToggleOff
-	}
+	val haptics = rememberHaptics()
+	// a cycle (off, all, one): the click can't tell which comes next, the state can
+	ToggleHaptic(on = playerState.repeatMode != 0, state = playerState.repeatMode)
 
 	val repeatStateDescription = stringResource(when (playerState.repeatMode) {
 		1 -> Res.string.info_repeat_one
@@ -127,6 +123,7 @@ fun NowPlayingButtonsRow() {
 					toggleableState = ToggleableState(playerState.isShuffleEnabled)
 				},
 			onClick = {
+				haptics.toggle(!playerState.isShuffleEnabled)
 				player.toggleShuffle()
 			},
 			enabled = enabled,
@@ -161,7 +158,7 @@ fun NowPlayingButtonsRow() {
 				.indication(interactionSource, ripple(color = Color.Black)),
 			colors = IconButtonDefaults.filledIconButtonColors(),
 			onClick = {
-				haptic.performHapticFeedback(hapticType)
+				haptics.toggle(playerState.isPaused)
 				player.togglePlay()
 			},
 			enabled = enabled,

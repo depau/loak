@@ -53,9 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -111,6 +109,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 import eu.depau.loak.ui.components.common.PlayPauseIcon
+import eu.depau.loak.ui.components.common.ToggleHaptic
+import eu.depau.loak.ui.util.Haptic
+import eu.depau.loak.ui.util.rememberHaptics
 
 /** Room for "00:00 / 00:00" plus its padding and the gaps between the bar's buttons. */
 private val TimeWidth = 112.dp
@@ -133,6 +134,9 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 	val volumeLabel = stringResource(Res.string.action_volume)
 	val isRadio = song?.id?.startsWith("radio_") == true
 	val interactive = enabled && song != null
+	val haptics = rememberHaptics()
+	// a cycle whose next state the click can't tell
+	ToggleHaptic(on = playerState.repeatMode != 0, state = playerState.repeatMode)
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val imageLoader = koinInject<ImageLoader>()
@@ -217,7 +221,10 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 						}
 					}
 					IconButton(
-						onClick = { nowPlayingViewModel.starSong(!songIsStarred) },
+						onClick = {
+							haptics.toggle(!songIsStarred)
+							nowPlayingViewModel.starSong(!songIsStarred)
+						},
 						enabled = interactive && !isRadio
 					) {
 						Icon(
@@ -234,7 +241,7 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 				) {
 					IconToggleButton(
 						checked = playerState.isShuffleEnabled,
-						onCheckedChange = { player.toggleShuffle() },
+						onCheckedChange = { haptics.toggle(it); player.toggleShuffle() },
 						enabled = interactive
 					) {
 						Icon(
@@ -246,7 +253,10 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 						Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song))
 					}
 					FilledIconButton(
-						onClick = { if (playerState.isPaused) player.resume() else player.pause() },
+						onClick = {
+							haptics.toggle(playerState.isPaused)
+							if (playerState.isPaused) player.resume() else player.pause()
+						},
 						enabled = interactive,
 						modifier = Modifier.size(56.dp)
 					) {
@@ -386,7 +396,7 @@ private fun PlayerBarProgress(
 	modifier: Modifier = Modifier
 ) {
 	val mouseInUse = LocalMouseInUse.current
-	val haptics = LocalHapticFeedback.current
+	val haptics = rememberHaptics()
 	val hover = remember { MutableInteractionSource() }
 	val hovered by hover.collectIsHoveredAsState()
 	var dragging by remember { mutableStateOf(false) }
@@ -414,11 +424,11 @@ private fun PlayerBarProgress(
 				if (enabled) detectDragGestures(
 					onDragStart = {
 						dragging = true
-						haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+						haptics(Haptic.Arm)
 					},
 					onDragEnd = {
 						dragging = false
-						haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+						haptics(Haptic.Drop)
 					},
 					onDragCancel = { dragging = false }
 				) { change, _ ->

@@ -27,8 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import eu.depau.loak.ui.util.Haptic
+import eu.depau.loak.ui.util.rememberHaptics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +44,7 @@ import eu.depau.loak.generated.resources.info_no_queue
 import eu.depau.loak.generated.resources.option_auto_fill_queue
 import eu.depau.loak.generated.resources.subtitle_auto_fill_queue
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Switch
+import eu.depau.loak.ui.components.common.Switch
 import androidx.compose.ui.semantics.Role
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -128,7 +128,7 @@ fun QueueScreen() {
 		val id = queue[index].id
 		songQueueKey(id, (0 until index).count { queue[it].id == id })
 	}
-	val haptic = LocalHapticFeedback.current
+	val haptics = rememberHaptics()
 	// one list: the queue, the Autoplay row at the queue's size, then the Autoplay songs.
 	// Autoplay songs can move into the queue (onto the row: its end); queue songs stay in it.
 	// Read at each move: the state is remembered with the first lambdas
@@ -145,7 +145,6 @@ fun QueueScreen() {
 			to <= size -> player.queueAutoplay(song, to)
 			else -> currentAutoplay.getOrNull(to - size - 1)?.let { player.moveAutoplay(song, it) }
 		}
-		haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 	}
 
 	// follow the playing song, not its index: reordering around it shifts the index, and
@@ -255,7 +254,7 @@ fun QueueScreen() {
 							onLoadFromServer = player::loadQueueFromServer,
 							onSaveToPlaylist = { savingQueue = true },
 							onClear = {
-								haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+								haptics(Haptic.Confirm)
 								player.clearQueueWithUndo()
 							}
 						)
@@ -350,7 +349,6 @@ fun QueueScreen() {
 						onRemoveFromQueue = if (inQueue) ({ player.removeFromQueueWithUndo(index) }) else null,
 						onPlayNext = { player.playNextSingle(song) },
 						onRemove = {
-							haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 							if (inQueue) player.removeFromQueueWithUndo(index)
 							else player.removeFromAutoplay(song)
 						}

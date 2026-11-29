@@ -17,7 +17,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import eu.depau.loak.ui.components.common.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,8 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.domain.models.settings.NavbarConfig
@@ -54,7 +52,6 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun TabsScreen() {
-	val haptic = LocalHapticFeedback.current
 	val viewModel = koinViewModel<NavtabsViewModel>()
 	val state by viewModel.state.collectAsState()
 	val config = (state as? UiState.Success)?.data ?: return
@@ -63,7 +60,6 @@ fun TabsScreen() {
 	val draggable = rememberDraggableListState { from, to ->
 		// the list's first two items are the preview and the heading
 		viewModel.move(from - 2, to - 2)
-		haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 	}
 
 	Scaffold(

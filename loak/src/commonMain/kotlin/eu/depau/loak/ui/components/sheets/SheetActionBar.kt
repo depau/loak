@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import eu.depau.loak.ui.util.rememberHaptics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ class SheetAction(
 fun SheetActionBar(actions: List<SheetAction>, modifier: Modifier = Modifier) {
 	if (actions.isEmpty()) return
 	val height = if (LocalPlatformContext.current.isExpanded()) 44.dp else 56.dp
+	val haptics = rememberHaptics()
 	Row(
 		modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
 		horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
@@ -95,7 +97,10 @@ fun SheetActionBar(actions: List<SheetAction>, modifier: Modifier = Modifier) {
 				TooltipBox(action.label) {
 					ToggleButton(
 						checked = action.checked == true,
-						onCheckedChange = { action.onClick() },
+						onCheckedChange = { on ->
+							if (action.checked != null) haptics.toggle(on)
+							action.onClick()
+						},
 						enabled = action.enabled,
 						shapes = shapes,
 						contentPadding = PaddingValues(0.dp),

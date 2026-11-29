@@ -51,11 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -89,6 +87,8 @@ import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.screens.nowPlaying.viewmodels.NowPlayingViewModel
 import eu.depau.loak.ui.screens.settings.viewmodels.NavtabsViewModel
 import coil3.compose.LocalPlatformContext as LocalCoilPlatformContext
+import eu.depau.loak.ui.util.Haptic
+import eu.depau.loak.ui.util.rememberHaptics
 import eu.depau.loak.ui.components.common.PlayPauseIcon
 
 /**
@@ -113,7 +113,7 @@ fun MiniPlayer(
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
 	val preferenceManager = koinInject<PreferenceManager>()
-	val haptics = LocalHapticFeedback.current
+	val haptics = rememberHaptics()
 	val navBarPadding = miniPlayerNavBarPadding()
 
 	val playerState by player.uiState.collectAsState()
@@ -223,10 +223,8 @@ fun MiniPlayer(
 					onClick = {
 						onClick()
 					},
-					onLongClick = {
-						haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-						onClick()
-					},
+					// the long-press haptic is the list item's own
+					onLongClick = onClick,
 					leadingContent = {
 						Box(contentAlignment = Alignment.Center) {
 							AsyncImage(
@@ -274,6 +272,7 @@ fun MiniPlayer(
 							val colors = IconButtonDefaults.iconButtonVibrantColors()
 							IconButton(
 								onClick = {
+									haptics.toggle(playerState.isPaused)
 									if (playerState.isPaused) {
 										player.resume()
 									} else {
@@ -287,7 +286,10 @@ fun MiniPlayer(
 							}
 							// skipping is a swipe on the player, so the second button stars the song
 							IconButton(
-								onClick = { nowPlayingViewModel.starSong(!songIsStarred) },
+								onClick = {
+									haptics.toggle(!songIsStarred)
+									nowPlayingViewModel.starSong(!songIsStarred)
+								},
 								enabled = isInteractive && !isRadio,
 								colors = colors
 							) {
@@ -355,11 +357,11 @@ fun MiniPlayer(
 										detectDragGestures(
 											onDragStart = {
 												dragging = true
-												haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+												haptics(Haptic.Arm)
 											},
 											onDragEnd = {
 												dragging = false
-												haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+												haptics(Haptic.Drop)
 											}
 										) { change, _ ->
 											player.seek(

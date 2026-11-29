@@ -33,6 +33,9 @@ import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Refresh
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
+import androidx.compose.runtime.snapshotFlow
+import eu.depau.loak.ui.util.Haptic
+import eu.depau.loak.ui.util.rememberHaptics
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox as M3PullToRefreshBox
 
@@ -99,6 +102,29 @@ fun PullToRefreshBox(
 			onDispose { slot.refresh = null }
 		}
 		SideEffect { slot.isRefreshing = isRefreshing }
+	}
+	val haptics = rememberHaptics()
+	val refreshing by rememberUpdatedState(isRefreshing)
+	LaunchedEffect(state) {
+		var wasPast = false
+		var wasRefreshing = refreshing
+		// whether letting go now would refresh: a pull past the trigger, not yet let go
+		var armed = false
+		snapshotFlow { (state.distanceFraction >= 1f) to refreshing }.collect { (past, now) ->
+			if (now && !wasRefreshing) armed = false
+			if (!now && wasRefreshing) haptics(Haptic.Refreshed)
+			// the indicator going back after a refresh is no pull
+			if (!now && past && !wasPast) {
+				armed = true
+				haptics(Haptic.Arm)
+			}
+			if (!past && wasPast && armed) {
+				armed = false
+				haptics(Haptic.Disarm)
+			}
+			wasPast = past
+			wasRefreshing = now
+		}
 	}
 	// A mouse can't pull (and scrolling up with the wheel would trigger it); the top bar's
 	// refresh button and F5 still work. Touch devices stay pull-to-refresh.

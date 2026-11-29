@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Checkbox
+import eu.depau.loak.ui.components.common.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,8 +26,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import eu.depau.loak.ui.theme.ContinuousCapsule
 import eu.depau.loak.generated.resources.Res
@@ -59,13 +57,9 @@ fun LyricsPrioritySheet(
 
 	val viewModel = koinViewModel<LyricsPriorityViewModel>()
 
-	val haptic = LocalHapticFeedback.current
 	val state by viewModel.state.collectAsState()
 
-	val draggableState = rememberDraggableListState { from, to ->
-		viewModel.move(from, to)
-		haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-	}
+	val draggableState = rememberDraggableListState { from, to -> viewModel.move(from, to) }
 
 	ModalBottomSheet(
 		onDismissRequest = onDismissRequest,

@@ -23,12 +23,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalHapticFeedback
+import eu.depau.loak.ui.util.Haptic
+import eu.depau.loak.ui.util.rememberHaptics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -44,7 +44,7 @@ fun AlphabeticalScroller(
 	state: LazyGridState,
 	headers: ImmutableList<Pair<String, Int>>
 ) {
-	val haptic = LocalHapticFeedback.current
+	val haptics = rememberHaptics()
 	val scope = rememberCoroutineScope()
 	val offsets = remember { mutableStateMapOf<Int, Float>() }
 
@@ -56,7 +56,7 @@ fun AlphabeticalScroller(
 		val newIndex = closestEntry.key
 		if (newIndex != lastSelectedIndex) {
 			lastSelectedIndex = newIndex
-			haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+			haptics(Haptic.Tick)
 			scope.launch {
 				state.scrollToItem(headers[newIndex].second)
 			}
