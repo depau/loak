@@ -26,11 +26,11 @@ MARK = (
 	"M53.20 48.28A12.00 12.00 0 1 1 77.20 48.28A12.00 12.00 0 1 1 53.20 48.28Z"
 )
 
-# The Reef theme (Theme.Reef): its primary in the light scheme and in the dark one.
-REEF = "#1B6A67"
-REEF_DARK = "#9BD0CD"
-# the glyph on a Reef tile: Reef's primary container
-REEF_LIGHT = "#A8EFEB"
+# The Life theme in Vibrant (Theme.Life): the tile is its primary; the glyph on it its secondary
+# container; the glyph on iOS' own dark tile its primary in the dark scheme.
+TILE = "#005CAB"
+GLYPH = "#C2D1FF"
+GLYPH_DARK = "#79B0FF"
 WHITE = "#FFFFFF"
 
 
@@ -94,14 +94,14 @@ def main() -> None:
 	# Android: adaptive icon (the foreground is also the themed icon), status bar and car
 	# icon, splash screen, and the raster launcher icons of Android 7
 	res = "loakApp/src/main/res"
-	write(f"{res}/drawable/ic_launcher_foreground.xml", vector(108, REEF_LIGHT, fit(108, 0.46)))
-	write(f"{res}/drawable/ic_launcher_background.xml", vector(108, REEF, "M0,0h108v108h-108z"))
+	write(f"{res}/drawable/ic_launcher_foreground.xml", vector(108, GLYPH, fit(108, 0.46)))
+	write(f"{res}/drawable/ic_launcher_background.xml", vector(108, TILE, "M0,0h108v108h-108z"))
 	write(f"{res}/drawable/ic_loak.xml", vector(24, WHITE, fit(24, 0.92)))
 	write(f"{res}/drawable/splash.xml", vector(512, "?android:textColorPrimary", fit(512, 0.4)))
-	write(f"{res}/mipmap-xxhdpi/ic_launcher.webp", convert(png(svg(REEF_LIGHT, 0.56, REEF, 40, 150), 144), "webp:-"))
+	write(f"{res}/mipmap-xxhdpi/ic_launcher.webp", convert(png(svg(GLYPH, 0.56, TILE, 40, 150), 144), "webp:-"))
 	write(
 		f"{res}/mipmap-xxhdpi/ic_launcher_round.webp",
-		convert(png(svg(REEF_LIGHT, 0.56, REEF, 24, 488), 144), "webp:-"),
+		convert(png(svg(GLYPH, 0.56, TILE, 24, 488), 144), "webp:-"),
 	)
 
 	# the in-app brand icon (Icons.Brand.Loak)
@@ -111,19 +111,19 @@ def main() -> None:
 	write(
 		"iosApp/iosApp/AppIcon.icon/Assets/Vector.svg",
 		f'<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" xmlns="http://www.w3.org/2000/svg">\n'
-		f'<path d="{MARK}" fill="{REEF_LIGHT}"/>\n</svg>\n',
+		f'<path d="{MARK}" fill="{GLYPH}"/>\n</svg>\n',
 	)
 	ios = "iosApp/iosApp/Assets.xcassets/AppIcon.appiconset"
 	opaque = ("-alpha", "off", "-define", "png:color-type=2", "png:-")
-	write(f"{ios}/light.png", convert(png(svg(REEF_LIGHT, 0.62, REEF), 1024), *opaque))
-	write(f"{ios}/dark.png", png(svg(REEF_DARK, 0.62), 1024))
+	write(f"{ios}/light.png", convert(png(svg(GLYPH, 0.62, TILE), 1024), *opaque))
+	write(f"{ios}/dark.png", png(svg(GLYPH_DARK, 0.62), 1024))
 	write(f"{ios}/tinted.png", convert(png(svg(WHITE, 0.62, "#000000"), 1024), *opaque))
 
 	# stores: Play and the sideloading source want the full square
-	write("fastlane/metadata/android/en-US/images/icon.png", png(svg(REEF_LIGHT, 0.62, REEF), 256))
+	write("fastlane/metadata/android/en-US/images/icon.png", png(svg(GLYPH, 0.62, TILE), 256))
 
 	# desktop: a macOS-shaped tile for the window, the Linux launchers and Flatpak
-	tile = svg(REEF_LIGHT, 0.5, REEF, 100, 185)
+	tile = svg(GLYPH, 0.5, TILE, 100, 185)
 	for path, px in (
 		("loakDesktop/icons/loak.png", 256),
 		("loakDesktop/src/desktopMain/resources/icons/loak.png", 256),
@@ -144,7 +144,7 @@ def main() -> None:
 	write(
 		"loakDesktop/icons/loak.ico",
 		convert(
-			png(svg(REEF_LIGHT, 0.64, REEF, 0, 220), 256),
+			png(svg(GLYPH, 0.64, TILE, 0, 220), 256),
 			"-define", "icon:auto-resize=256,128,64,48,32,16", "ico:-",
 		),
 	)
