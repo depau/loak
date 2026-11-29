@@ -148,15 +148,11 @@ fun QueueScreen() {
 	}
 
 	// follow the playing song, not its index: reordering around it shifts the index, and
-	// scrolling then would pull the dragged row off-screen mid-drag
+	// scrolling then would pull the dragged row off-screen mid-drag. A request, applied at the
+	// next measure: scrolling at once remeasures the list from this effect, which crashed the
+	// Compose runtime when the list had just grown (the floating Up next sheet settling)
 	LaunchedEffect(playerState.currentSong?.id) {
-		runCatching {
-			if (queue.isNotEmpty()) {
-				draggableState.listState.scrollToItem(
-					playerState.currentIndex.coerceAtLeast(0)
-				)
-			}
-		}
+		if (queue.isNotEmpty()) draggableState.listState.requestScrollToItem(playerState.currentIndex.coerceAtLeast(0))
 	}
 
 	val preferenceManager = koinInject<PreferenceManager>()
