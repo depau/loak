@@ -1,7 +1,11 @@
+@file:OptIn(ExperimentalCoilApi::class)
+
 package eu.depau.loak.di
 
 import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
+import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
@@ -26,9 +30,12 @@ fun initializeSingletonImageLoader(
 		.components {
 			add(coverArtInterceptor)
 			// ponytail: getStaticImageLoader's (blend background) traffic isn't counted
-			add(KtorNetworkFetcherFactory(httpClient = {
-				LoakHttpClient { install(networkStatsManager.ktorPlugin) }
-			}))
+			add(KtorNetworkFetcherFactory(
+				httpClient = {
+					LoakHttpClient { install(networkStatsManager.ktorPlugin) }
+				},
+				concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() },
+			))
 		}
 		.crossfade(true)
 	getImageDiskCache()?.let { builder.diskCache(it) }
@@ -48,7 +55,7 @@ fun getStaticImageLoader(
 		.serviceLoaderEnabled(false)
 		.components {
 			add(coverArtInterceptor)
-			add(KtorNetworkFetcherFactory())
+			add(KtorNetworkFetcherFactory(concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() }))
 		}
 		.crossfade(true)
 	getImageDiskCache()?.let { builder.diskCache(it) }
