@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
+import eu.depau.loak.di.LocalCoveredByPlayer
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -67,8 +68,9 @@ private fun Marquee(
 	val scrollState = rememberScrollState()
 	val edgeWidthPx = with(LocalDensity.current) { edgeWidth.toPx() }
 
-	LaunchedEffect(scrollState.maxValue) {
-		if (scrollState.maxValue == 0) return@LaunchedEffect
+	val covered = LocalCoveredByPlayer.current
+	LaunchedEffect(scrollState.maxValue, covered) {
+		if (covered || scrollState.maxValue == 0) return@LaunchedEffect
 
 		repeat(MARQUEE_CYCLES) {
 			delay(1.seconds)

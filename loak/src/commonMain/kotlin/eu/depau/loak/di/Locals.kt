@@ -49,6 +49,12 @@ val LocalQueuePaneOpen = staticCompositionLocalOf<MutableState<Boolean>> {
 }
 
 /**
+ * The open player covers this part of the app: what's under it stops animating (a marquee
+ * otherwise scrolls for half a minute, a playing song's bars for ever, all of it unseen).
+ */
+val LocalCoveredByPlayer = compositionLocalOf { false }
+
+/**
  * A mouse or trackpad pointer is in use: always on desktop and web, on touch platforms
  * once one has moved over the app. Shows mouse-only affordances, like the refresh button.
  */

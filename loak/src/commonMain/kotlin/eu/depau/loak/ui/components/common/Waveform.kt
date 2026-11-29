@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import eu.depau.loak.di.LocalCoveredByPlayer
 
 @Composable
 fun Waveform(
@@ -28,7 +29,7 @@ fun Waveform(
 	isPlaying: Boolean
 ) {
 	val transition = rememberInfiniteTransition()
-	val limit by animateFloatAsState(if (isPlaying) 1f else .2f)
+	val limit by animateFloatAsState(if (isPlaying && !LocalCoveredByPlayer.current) 1f else .2f)
 	Row(
 		modifier = modifier.height(18.dp),
 		horizontalArrangement = Arrangement.spacedBy(2.dp),

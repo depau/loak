@@ -60,6 +60,8 @@ import androidx.compose.ui.focus.focusTarget
 import eu.depau.loak.ui.screens.queue.QueuePane
 import eu.depau.loak.di.isExpanded
 import eu.depau.loak.di.LocalQueuePaneOpen
+import eu.depau.loak.di.LocalCoveredByPlayer
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.AnimatedVisibility
@@ -369,6 +371,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 	val actions = AppActions(backStack, backInput, forwardHistory, mediaPlayer, inApp, feedback)
 	val playerScope = rememberCoroutineScope()
 	val playerSheet = remember(backStack) { PlayerSheetState(playerScope, backStack, queuePaneOpen) }
+	val appCovered = remember(playerSheet) { derivedStateOf { playerSheet.coversApp } }
 	platform(actions)
 	var mouseInUse by remember {
 		mutableStateOf(platformContext.platformType.let { it == PlatformType.Desktop || it == PlatformType.Web })
@@ -410,6 +413,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 			LocalQueuePaneOpen provides queuePaneOpen,
 			LocalMouseInUse provides mouseInUse,
 			LocalPlayerSheet provides playerSheet,
+			LocalCoveredByPlayer provides appCovered.value,
 			LocalRootFocus provides rootFocus,
 			LocalAvailability provides availability(),
 			LocalFeedback provides feedback

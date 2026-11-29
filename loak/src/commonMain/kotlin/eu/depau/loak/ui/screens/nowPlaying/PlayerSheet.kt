@@ -55,6 +55,7 @@ import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import eu.depau.loak.di.LocalNavStack
+import eu.depau.loak.di.LocalCoveredByPlayer
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Note
 import eu.depau.loak.icons.outlined.Radio
@@ -152,6 +153,9 @@ class PlayerSheetState(
 
 	/** Whether the player is drawn at all; the mini player hides its cover meanwhile. */
 	val isVisible get() = expand > 0f
+
+	/** The player fills the window, square and still: nothing of the app behind it shows. */
+	val coversApp get() = fraction >= 1f && squeeze == 0f
 
 	val isOpen get() = target == 1f
 
@@ -420,7 +424,11 @@ fun PlayerLayer(state: PlayerSheetState) {
 
 		LoakTheme(rememberColorSchemeForCurrentSong()) {
 			// no Surface draws the player, so nothing else sets its text and icon colour
-			CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+			CompositionLocalProvider(
+				LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+				// the player isn't under itself
+				LocalCoveredByPlayer provides false
+			) {
 			val surface = MaterialTheme.colorScheme.surface
 			val from = state.pillColor.takeIf { it != Color.Unspecified } ?: appSurface
 			Box(
