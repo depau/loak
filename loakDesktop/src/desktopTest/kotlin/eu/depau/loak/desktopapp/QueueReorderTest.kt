@@ -25,7 +25,6 @@ import eu.depau.loak.uitest.logIn
 import eu.depau.loak.uitest.openPlayer
 import eu.depau.loak.uitest.openTab
 import eu.depau.loak.uitest.pauseIfPlaying
-import eu.depau.loak.uitest.showQueuePane
 import eu.depau.loak.uitest.tab
 import eu.depau.loak.uitest.waitFor
 import eu.depau.loak.uitest.waitForText
@@ -161,7 +160,6 @@ abstract class QueueReorderTest(private val width: Int, private val height: Int)
 		withContext(Dispatchers.Main) { koin.get<MediaPlayerViewModel>().playNow(queue, PLAYING) }
 		openPlayer(queue[PLAYING].title)
 		pauseIfPlaying()
-		showQueuePane()
 		click(tab("Up next")) // the phone's sheet, or the wide player's side pane
 		waitFor(description("Reorder"))
 		// the queue scrolls to the playing song once it's laid out

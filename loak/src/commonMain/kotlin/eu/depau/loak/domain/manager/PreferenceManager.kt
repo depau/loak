@@ -33,8 +33,8 @@ class PreferenceManager(
     var queueInfoType by (preference(QueueInfoType.Full))
 	var nowPlayingBackgroundStyle by preference(NowPlayingBackgroundStyle.Dynamic)
 	var swipeToSkip by preference(true)
-	/** The queue side pane on wide windows, kept across launches. */
-	var queuePaneOpen by preference(false)
+	/** The queue side pane on wide windows and beside the player, kept across launches. */
+	var queuePaneOpen by preference(true)
 	var coverArtQuality by preference(CoverArtQuality.High)
 	var enableRatings by preference(false)
 	var lyricsAutoscroll by preference(true)
