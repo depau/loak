@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -153,6 +154,10 @@ fun MiniPlayer(
 	val shape = ContinuousRoundedRectangle(
 		if (detached) 16.dp else 0.dp
 	)
+	// attached, it merges with the navigation bar
+	val containerColor = if (detached) {
+		MaterialTheme.colorScheme.surfaceContainerHigh
+	} else NavigationBarDefaults.containerColor
 
 	val playerSheet = LocalPlayerSheet.current
 	val onClick = { playerSheet.open() }
@@ -210,7 +215,7 @@ fun MiniPlayer(
 							)
 						)
 						// the open player grows out of here, following the finger
-						.playerPill(playerSheet, if (detached) 16.dp else 0.dp, NavigationBarDefaults.containerColor)
+						.playerPill(playerSheet, if (detached) 16.dp else 0.dp, containerColor)
 						.draggable(
 							state = barDrag.state,
 							orientation = Orientation.Vertical,
@@ -231,9 +236,7 @@ fun MiniPlayer(
 						windowInsets.asPaddingValues()
 					else PaddingValues(),
 					verticalAlignment = Alignment.CenterVertically,
-					colors = ListItemDefaults.colors(
-						containerColor = NavigationBarDefaults.containerColor
-					),
+					colors = ListItemDefaults.colors(containerColor = containerColor),
 					shapes = ListItemDefaults.shapes(
 						shape = shape,
 						selectedShape = shape,
@@ -289,10 +292,10 @@ fun MiniPlayer(
 						Row(
 							horizontalArrangement = Arrangement.spacedBy(
 								if (detached) 8.dp else 12.dp
-							)
+							),
+							verticalAlignment = Alignment.CenterVertically
 						) {
-							val colors = IconButtonDefaults.iconButtonVibrantColors()
-							IconButton(
+							FilledIconButton(
 								onClick = {
 									haptics.toggle(playerState.isPaused)
 									if (playerState.isPaused) {
@@ -302,7 +305,7 @@ fun MiniPlayer(
 									}
 								},
 								enabled = isInteractive,
-								colors = colors
+								modifier = Modifier.size(48.dp)
 							) {
 								PlayPauseIcon(playerState, Modifier.size(iconSize), animated = true)
 							}
@@ -313,7 +316,7 @@ fun MiniPlayer(
 									nowPlayingViewModel.starSong(!songIsStarred)
 								},
 								enabled = isInteractive && !isRadio,
-								colors = colors
+								colors = IconButtonDefaults.iconButtonVibrantColors()
 							) {
 								Icon(
 									imageVector = if (songIsStarred) Icons.Filled.Star else Icons.Outlined.Star,
