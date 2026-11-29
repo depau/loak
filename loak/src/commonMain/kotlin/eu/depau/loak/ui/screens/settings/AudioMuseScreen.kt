@@ -350,7 +350,7 @@ fun AudioMuseConnectScreen() {
 				error = null
 				scope.launch {
 					// like the music server, it usually sits on a private address
-					if (!permissionManager.requestLocalNetworkPermission()) {
+					if (!permissionManager.requestLocalNetworkPermission(address.text.toString())) {
 						error = localNetworkNeeded
 						busy = false
 						return@launch

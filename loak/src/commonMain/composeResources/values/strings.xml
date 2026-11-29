@@ -54,6 +54,7 @@
 	<string name="subtitle_offline_mode_toggle">Play only downloaded and cached music</string>
 	<string name="subtitle_dynamic_theming">Tint each page with its artwork's colors</string>
 	<string name="subtitle_local_network_denied">You need to grant Lo'ak access to your local network in order for your server to be reachable.</string>
+	<string name="subtitle_local_network_denied_web">Chrome blocked access to your local network. Click the site icon in the address bar, open Site settings, set Local network to Allow, then reload this page.</string>
 	<string name="subtitle_equaliser">Tune &amp; enhance audio</string>
 	<string name="subtitle_equaliser_disabled">Not available while battery saver playback is on</string>
 	<string name="subtitle_configure_lyric_providers">Choose and order where lyrics come from</string>

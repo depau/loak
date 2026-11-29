@@ -183,6 +183,7 @@ import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_open_settings
 import eu.depau.loak.generated.resources.notice_local_network_denied
 import eu.depau.loak.generated.resources.subtitle_local_network_denied
+import eu.depau.loak.generated.resources.subtitle_local_network_denied_web
 import eu.depau.loak.ui.screens.settings.SettingsSoundScreen
 import eu.depau.loak.ui.screens.settings.TabsScreen
 import eu.depau.loak.ui.screens.settings.SettingsAboutScreen
@@ -352,10 +353,9 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 	LaunchedEffect(Unit) { runCatching { rootFocus.requestFocus() } }
 
 	// On a restored (already-logged-in) session the login screen never shows, so the
-	// ACCESS_LOCAL_NETWORK prompt it triggers is skipped. Android 16+ requires that
-	// permission to reach LAN hosts, so when the configured server is on a private
-	// address ask for it on startup instead. The login path still handles the
-	// fresh-login case on its own.
+	// ACCESS_LOCAL_NETWORK / Chrome Local Network Access prompt it triggers is skipped.
+	// Android 16+ and Chrome need that permission to reach LAN hosts; check on startup
+	// when the configured server is local. The login path handles fresh logins on its own.
 	val permissionManager = koinInject<PermissionManager>()
 	var localNetworkDenied by rememberSaveable { mutableStateOf(false) }
 	// features this user was never shown and hasn't set up: show them once
@@ -366,10 +366,11 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 		if (new.isNotEmpty()) backStack.add(Screen.WhatsNew(new.map { it.id }))
 	}
 	LaunchedEffect(Unit) {
-		if (platformContext.platformType != PlatformType.Android) return@LaunchedEffect
 		if (!isLoggedIn) return@LaunchedEffect
-		if (!isPrivateHost(instanceHost(sessionManager.instanceUrl))) return@LaunchedEffect
-		if (!permissionManager.requestLocalNetworkPermission()) {
+		val platform = platformContext.platformType
+		if (platform != PlatformType.Android && platform != PlatformType.Web) return@LaunchedEffect
+		if (platform == PlatformType.Android && !isPrivateHost(instanceHost(sessionManager.instanceUrl))) return@LaunchedEffect
+		if (!permissionManager.requestLocalNetworkPermission(sessionManager.instanceUrl)) {
 			localNetworkDenied = true
 		}
 	}
@@ -615,9 +616,18 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 							onDismissRequest = { localNetworkDenied = false },
 							icon = { Icon(Icons.Outlined.Error, null) },
 							title = { Text(stringResource(Res.string.notice_local_network_denied)) },
-							content = { Text(stringResource(Res.string.subtitle_local_network_denied)) },
+							content = {
+								Text(
+									stringResource(
+										if (platformContext.platformType == PlatformType.Web)
+											Res.string.subtitle_local_network_denied_web
+										else
+											Res.string.subtitle_local_network_denied
+									)
+								)
+							},
 							buttons = {
-								DialogButton(
+								if (platformContext.platformType != PlatformType.Web) DialogButton(
 									onClick = {
 										localNetworkDenied = false
 										permissionManager.openPermissionsSettings()

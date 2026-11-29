@@ -40,6 +40,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import eu.depau.loak.di.LocalNavStack
+import eu.depau.loak.di.LocalPlatformContext
+import eu.depau.loak.di.PlatformType
 import eu.depau.loak.domain.manager.LoginManager
 import eu.depau.loak.domain.manager.NavidromeManager
 import eu.depau.loak.domain.manager.PermissionManager
@@ -60,6 +62,7 @@ import eu.depau.loak.generated.resources.notice_local_network_denied
 import eu.depau.loak.generated.resources.option_crash_reporting
 import eu.depau.loak.generated.resources.subtitle_crash_reporting
 import eu.depau.loak.generated.resources.subtitle_local_network_denied
+import eu.depau.loak.generated.resources.subtitle_local_network_denied_web
 import eu.depau.loak.generated.resources.title_advanced
 import eu.depau.loak.generated.resources.title_connect_server
 import eu.depau.loak.generated.resources.title_youre_connected
@@ -113,7 +116,7 @@ fun LoginScreenContent() {
 	var localNetworkDenied by rememberSaveable { mutableStateOf(false) }
 	val login: () -> Unit = {
 		loginScope.launch {
-			if (!permissionManager.requestLocalNetworkPermission()) {
+			if (!permissionManager.requestLocalNetworkPermission(viewModel.instanceState.text.toString())) {
 				localNetworkDenied = true
 				return@launch
 			}
@@ -185,13 +188,21 @@ fun LoginScreenContent() {
 	}
 
 	if (localNetworkDenied) {
+		val isWeb = LocalPlatformContext.current.platformType == PlatformType.Web
 		FormDialog(
 			onDismissRequest = { localNetworkDenied = false },
 			icon = { Icon(Icons.Outlined.Error, null) },
 			title = { Text(stringResource(Res.string.notice_local_network_denied)) },
-			content = { Text(stringResource(Res.string.subtitle_local_network_denied)) },
+			content = {
+				Text(
+					stringResource(
+						if (isWeb) Res.string.subtitle_local_network_denied_web
+						else Res.string.subtitle_local_network_denied
+					)
+				)
+			},
 			buttons = {
-				DialogButton(
+				if (!isWeb) DialogButton(
 					onClick = {
 						localNetworkDenied = false
 						permissionManager.openPermissionsSettings()

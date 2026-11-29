@@ -121,7 +121,7 @@ private fun ColumnScope.LidarrConnectForm(
 			scope.launch {
 				try {
 					// like the music server, it usually sits on a private address
-					if (!permissionManager.requestLocalNetworkPermission()) error = localNetworkNeeded
+					if (!permissionManager.requestLocalNetworkPermission(address.text.toString())) error = localNetworkNeeded
 					else {
 						manager.connect(address.text.toString(), apiKey.text.toString())
 						onConnected()
