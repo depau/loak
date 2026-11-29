@@ -345,7 +345,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 	}
 	val actions = AppActions(backStack, backInput, forwardHistory, mediaPlayer, inApp)
 	val playerScope = rememberCoroutineScope()
-	val playerSheet = remember(backStack) { PlayerSheetState(playerScope, backStack) }
+	val playerSheet = remember(backStack) { PlayerSheetState(playerScope, backStack, queuePaneOpen) }
 	platform(actions)
 	var mouseInUse by remember {
 		mutableStateOf(platformContext.platformType.let { it == PlatformType.Desktop || it == PlatformType.Web })

@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.screens.nowPlaying
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -57,6 +59,7 @@ import eu.depau.loak.ui.screens.nowPlaying.components.rows.LocalCompactTransport
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.depau.loak.domain.manager.PreferenceManager
@@ -118,10 +121,12 @@ fun NowPlayingScreen() {
 		val chrome = LocalWindowChrome.current
 		playerSheet.sheetEnabled = layout != PlayerPaneLayout.Beside
 		playerSheet.floating = layout == PlayerPaneLayout.Floating
-		val paneShown = layout == PlayerPaneLayout.Beside && !playerSheet.queueHidden
+		val paneShown = layout == PlayerPaneLayout.Beside && playerSheet.paneOpen
+		// the room the side pane takes: the cover and controls widen as it slides out
+		val paneSpace by animateDpAsState(if (paneShown) paneWidth + 16.dp else 0.dp)
 		// the toolbar is the player's title bar: on top when it has a sheet below (and on
 		// desktop, where it moves the window and holds its controls)
-		WindowChromeHost(paneOpen = paneShown) {
+		WindowChromeHost(paneOpen = paneSpace > 0.dp) {
 			Box(Modifier.fillMaxSize()) {
 				SheetScaffold(
 					toolbarPosition = if (chrome != null || layout != PlayerPaneLayout.Beside) ToolbarPosition.Top else ToolbarPosition.Bottom,
@@ -129,7 +134,7 @@ fun NowPlayingScreen() {
 						SheetToolbar(
 							modifier = Modifier
 								// the side pane runs up to the window top, next to the toolbar
-								.then(if (paneShown) Modifier.padding(end = paneWidth + 16.dp) else Modifier)
+								.padding(end = paneSpace)
 								.then(if (chrome != null) Modifier.height(chrome.barHeight) else Modifier),
 							// slim: on top, every dp of it comes out of the cover
 							verticalPadding = if (chrome != null) 0.dp else 8.dp,
@@ -177,7 +182,7 @@ fun NowPlayingScreen() {
 									.fillMaxSize()
 									.padding(contentPadding)
 									.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-									.padding(end = if (paneShown) paneWidth + 16.dp else 0.dp, bottom = 16.dp),
+									.padding(end = paneSpace, bottom = 16.dp),
 								songIsStarred = songIsStarred,
 								onSetSongIsStarred = { viewModel.starSong(it) }
 							)
@@ -192,7 +197,7 @@ fun NowPlayingScreen() {
 						}
 					}
 				}
-				if (paneShown) {
+				if (paneSpace > 0.dp) {
 					// Windows: flush in the corner, under the caption buttons
 					val docked = chrome?.controlsInCorner == true
 					NowPlayingSidePane(
@@ -200,6 +205,7 @@ fun NowPlayingScreen() {
 						docked = docked,
 						modifier = Modifier
 							.align(Alignment.TopEnd)
+							.offset { IntOffset((paneWidth + 16.dp - paneSpace).roundToPx(), 0) }
 							.windowInsetsPadding(WindowInsets.systemBars)
 							.then(
 								if (docked) Modifier
@@ -237,7 +243,7 @@ private fun playerPaneLayout(width: Dp, height: Dp) = when {
 private fun QueueToggle(floating: Boolean) {
 	val sheet = LocalPlayerSheet.current
 	// the floating sheet counts as hidden once it's down to its tabs, however it got there
-	val shown by remember(floating) { derivedStateOf { if (floating) sheet.queue > 0f else !sheet.queueHidden } }
+	val shown by remember(floating) { derivedStateOf { if (floating) sheet.queue > 0f else sheet.paneOpen } }
 	val label = stringResource(if (shown) Res.string.action_hide_queue else Res.string.action_show_queue)
 	TooltipBox(label) {
 		TopBarButton(onClick = { if (shown) sheet.hideQueue() else sheet.showSheet(sheet.lyricsTab) }) {

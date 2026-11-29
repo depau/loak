@@ -184,6 +184,7 @@ abstract class UserFlows {
 		openPlayer("Morning Static")
 		// the songs last 10 s: keep this one on (without an audio output it never starts)
 		if (playbackProgress() != null) pauseIfPlaying()
+		showQueuePane()
 		click(tab("Lyrics"))
 		waitForText("First line of the test lyrics")
 		click(tab("Up next"))

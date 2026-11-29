@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -78,7 +79,14 @@ import org.koin.compose.koinInject
  * and removing it from anywhere else (navigating away from the player) closes it.
  */
 @Stable
-class PlayerSheetState(private val scope: CoroutineScope, private val backStack: NavBackStack<NavKey>) {
+class PlayerSheetState(
+	private val scope: CoroutineScope,
+	private val backStack: NavBackStack<NavKey>,
+	paneOpen: MutableState<Boolean>
+) {
+	/** The side pane shows: the main window's queue pane state, so the two always agree. */
+	var paneOpen by paneOpen
+
 	/** 0 = mini player, 1 = open. */
 	var expand by mutableFloatStateOf(0f)
 		private set
@@ -120,7 +128,7 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 	var sheetEnabled = false
 	var floating = false
 	var splitAvailable = false
-	/** The user hid the side pane, or lowered the floating sheet to its tabs. */
+	/** The user lowered the floating sheet to its tabs. */
 	var queueHidden by mutableStateOf(false)
 		private set
 	/** Where the sheet sits when nothing raises it: the floating sheet at the split, otherwise peeking. */
@@ -183,14 +191,22 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 	/** Shows the sheet or the side pane: the floating sheet at least at the split, the others raised. */
 	fun showSheet(lyrics: Boolean) {
 		lyricsTab = lyrics
+		if (!sheetEnabled) {
+			paneOpen = true
+			return
+		}
 		queueHidden = false
-		if (sheetEnabled) runQueue(if (restQueue > 0f) maxOf(queue, restQueue) else 1f, 0f)
+		runQueue(if (restQueue > 0f) maxOf(queue, restQueue) else 1f, 0f)
 	}
 
 	/** Hides the side pane, or lowers the sheet to its tabs. */
 	fun hideQueue() {
+		if (!sheetEnabled) {
+			paneOpen = false
+			return
+		}
 		queueHidden = true
-		if (sheetEnabled) runQueue(0f, 0f)
+		runQueue(0f, 0f)
 	}
 
 	fun hideSheet() = runQueue(restQueue, 0f)

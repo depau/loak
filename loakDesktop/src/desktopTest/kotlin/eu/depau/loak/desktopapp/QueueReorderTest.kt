@@ -10,8 +10,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import eu.depau.loak.domain.manager.PreferenceManager
@@ -23,6 +25,7 @@ import eu.depau.loak.uitest.logIn
 import eu.depau.loak.uitest.openPlayer
 import eu.depau.loak.uitest.openTab
 import eu.depau.loak.uitest.pauseIfPlaying
+import eu.depau.loak.uitest.showQueuePane
 import eu.depau.loak.uitest.tab
 import eu.depau.loak.uitest.waitFor
 import eu.depau.loak.uitest.waitForText
@@ -63,7 +66,10 @@ abstract class QueueReorderTest(private val width: Int, private val height: Int)
 	@Test
 	fun intoTheFirstVisibleRow() = drag(row = 1, moves = List(30) { -2f })
 
-	private val queueList = hasScrollToNodeAction() and hasAnyDescendant(description("Reorder"))
+	// the player's, not the main window's queue pane (titled "Queue") open behind the wide
+	// player: the two share their open state
+	private val queueList = hasScrollToNodeAction() and hasAnyDescendant(description("Reorder")) and
+		!hasAnyAncestor(hasAnyChild(hasText("Queue")))
 
 	/** The queue's rows, titled "Qnn …" by their place in the queue as built. */
 	private val queueTitle = SemanticsMatcher("a queue row's title") { node ->
@@ -90,7 +96,7 @@ abstract class QueueReorderTest(private val width: Int, private val height: Int)
 			val (heldNumber, heldTop) = start[row]
 			// one row and the gap after it
 			val pitch = start.zipWithNext { a, b -> b.second - a.second }.groupingBy { it }.eachCount().maxBy { it.value }.key
-			val handle = onAllNodes(description("Reorder")).fetchSemanticsNodes().map { it.boundsInRoot }
+			val handle = onAllNodes(description("Reorder") and hasAnyAncestor(queueList)).fetchSemanticsNodes().map { it.boundsInRoot }
 				.first { heldTop + pitch / 2 in it.top..it.bottom }
 			var pointer = handle.center
 			val problems = mutableListOf<String>()
@@ -155,6 +161,7 @@ abstract class QueueReorderTest(private val width: Int, private val height: Int)
 		withContext(Dispatchers.Main) { koin.get<MediaPlayerViewModel>().playNow(queue, PLAYING) }
 		openPlayer(queue[PLAYING].title)
 		pauseIfPlaying()
+		showQueuePane()
 		click(tab("Up next")) // the phone's sheet, or the wide player's side pane
 		waitFor(description("Reorder"))
 		// the queue scrolls to the playing song once it's laid out

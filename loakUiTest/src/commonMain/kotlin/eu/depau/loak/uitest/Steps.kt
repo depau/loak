@@ -198,6 +198,15 @@ suspend fun ComposeUiTest.openPlayer(song: String) = click(
 )
 
 /**
+ * Opens the queue pane where there's one: the wide player's side pane follows the main
+ * window's queue pane, which a fresh install keeps closed.
+ */
+suspend fun ComposeUiTest.showQueuePane() {
+	val show = description("Show queue")
+	if (isShown(show)) click(show)
+}
+
+/**
  * Closes the player: the wide player bar's button, or the mini player's accessibility action
  * (its swipe down).
  */
