@@ -51,18 +51,9 @@ import eu.depau.loak.ui.components.sheets.SongActionsSheet
 import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.util.InlineExplicitIcon
 import eu.depau.loak.ui.util.buildSongInfoString
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import kotlinx.coroutines.launch
 import eu.depau.loak.generated.resources.action_add_to_queue
 import eu.depau.loak.generated.resources.action_play_next
 import eu.depau.loak.icons.outlined.Queue
@@ -258,46 +249,12 @@ fun SongSwipeBox(
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true,
 	shape: Shape = MaterialTheme.shapes.extraSmall,
-	content: @Composable RowScope.(direction: SwipeToDismissBoxValue) -> Unit
-) {
-	val dismissState = rememberSwipeToDismissBoxState()
-	val scope = rememberCoroutineScope()
-	SwipeToDismissBox(
-		modifier = modifier,
-		state = dismissState,
-		gesturesEnabled = enabled,
-		onDismiss = {
-			if (it == SwipeToDismissBoxValue.StartToEnd) onAddToQueue()
-			if (it == SwipeToDismissBoxValue.EndToStart) onPlayNext()
-			scope.launch { dismissState.reset() }
-		},
-		backgroundContent = {
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.clip(shape)
-					.background(MaterialTheme.colorScheme.primaryContainer)
-					.padding(horizontal = 20.dp)
-			) {
-				when (dismissState.dismissDirection) {
-					SwipeToDismissBoxValue.StartToEnd -> Icon(
-						imageVector = Icons.Outlined.Queue,
-						contentDescription = stringResource(Res.string.action_add_to_queue),
-						tint = MaterialTheme.colorScheme.onPrimaryContainer,
-						modifier = Modifier.align(Alignment.CenterStart)
-					)
-
-					SwipeToDismissBoxValue.EndToStart -> Icon(
-						imageVector = Icons.Outlined.QueuePlayNext,
-						contentDescription = stringResource(Res.string.action_play_next),
-						tint = MaterialTheme.colorScheme.onPrimaryContainer,
-						modifier = Modifier.align(Alignment.CenterEnd)
-					)
-
-					else -> {}
-				}
-			}
-		},
-		content = { content(dismissState.dismissDirection) }
-	)
-}
+	content: @Composable (direction: SwipeToDismissBoxValue) -> Unit
+) = SwipeActions(
+	start = SwipeAction(Icons.Outlined.Queue, stringResource(Res.string.action_add_to_queue), onAddToQueue),
+	end = SwipeAction(Icons.Outlined.QueuePlayNext, stringResource(Res.string.action_play_next), onPlayNext),
+	modifier = modifier,
+	enabled = enabled,
+	shape = shape,
+	content = content
+)

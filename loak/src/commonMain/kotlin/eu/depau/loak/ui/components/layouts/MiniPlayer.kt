@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +78,8 @@ import eu.depau.loak.domain.models.settings.MiniPlayerStyle
 import eu.depau.loak.domain.models.settings.NavbarConfig
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.filled.Note
+import eu.depau.loak.icons.filled.SkipNext
+import eu.depau.loak.icons.filled.SkipPrevious
 import eu.depau.loak.icons.filled.Star
 import eu.depau.loak.icons.outlined.Radio
 import eu.depau.loak.icons.outlined.Star
@@ -90,6 +93,8 @@ import coil3.compose.LocalPlatformContext as LocalCoilPlatformContext
 import eu.depau.loak.ui.util.Haptic
 import eu.depau.loak.ui.util.rememberHaptics
 import eu.depau.loak.ui.components.common.PlayPauseIcon
+import eu.depau.loak.ui.components.common.SwipeAction
+import eu.depau.loak.ui.components.common.SwipeActions
 
 /**
  * Room the mini player keeps for the system navigation bar: none while the bottom bar pads it,
@@ -157,31 +162,36 @@ fun MiniPlayer(
 		visible = hasSong,
 		modifier = modifier
 	) {
-		Swiper(
-			onSwipeLeft = {
-				if (isInteractive) player.next()
-			},
-			onSwipeRight = {
-				if (isInteractive) player.previous()
-			},
-			swipeLeftAccessibilityLabel = stringResource(Res.string.action_previous_song),
-			swipeRightAccessibilityLabel = stringResource(Res.string.action_next_song),
+		SwipeActions(
+			start = SwipeAction(
+				Icons.Filled.SkipPrevious,
+				stringResource(Res.string.action_previous_song),
+				player::previous
+			),
+			end = SwipeAction(
+				Icons.Filled.SkipNext,
+				stringResource(Res.string.action_next_song),
+				player::next
+			),
 			modifier = modifier.then(
 				if (detached) {
 					Modifier.windowInsetsPadding(windowInsets)
 				} else Modifier
 			),
-			enabled = isInteractive
+			enabled = isInteractive && preferenceManager.swipeToSkip,
+			trigger = 56.dp,
+			// the bar floats over the screen: only the action's icon takes the colour
+			background = false
 		) {
 			Box(
 				modifier = Modifier
+					.wrapContentWidth()
 					.widthIn(max = if (detached) 600.dp else Dp.Unspecified)
 					.padding(
 						bottom = if (detached) outerPadding + navBarPadding else 0.dp,
 						start = outerPadding,
 						end = outerPadding
 					)
-					.align(Alignment.Center)
 			) {
 				ListItem(
 					modifier = Modifier
