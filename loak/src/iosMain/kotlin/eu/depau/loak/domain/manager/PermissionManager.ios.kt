@@ -4,7 +4,7 @@ actual class PermissionManager {
 	actual fun openPermissionsSettings() {
 		//UIApplication.sharedApplication.openURL(NSURL(string = UIApplicationOpenSettingsURLString))
 	}
-	actual suspend fun requestLocalNetworkPermission(_instanceUrl: String): Boolean {
+	actual suspend fun requestLocalNetworkPermission(instanceUrl: String): Boolean {
 		// it's annoying to trigger this dialogue on iOS
 		return true
 	}

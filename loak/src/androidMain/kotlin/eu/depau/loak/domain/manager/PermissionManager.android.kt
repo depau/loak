@@ -53,7 +53,7 @@ actual class PermissionManager(
 		activity.startActivity(intent)
 	}
 
-	actual suspend fun requestLocalNetworkPermission(_instanceUrl: String): Boolean {
+	actual suspend fun requestLocalNetworkPermission(instanceUrl: String): Boolean {
 		if (Build.VERSION.SDK_INT < 37) {
 			// this permission is only needed on android 17
 			return true
