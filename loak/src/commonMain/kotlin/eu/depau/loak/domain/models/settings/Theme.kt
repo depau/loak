@@ -3,7 +3,6 @@ package eu.depau.loak.domain.models.settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
@@ -51,15 +50,8 @@ enum class Theme(val title: StringResource, val seed: Color? = null) {
 	@Composable
 	fun colorScheme(): ColorScheme {
 		val platformContext = LocalPlatformContext.current
-		val inDarkTheme = isSystemInDarkTheme()
 		val preferenceManager = koinInject<PreferenceManager>()
-		val isDark = remember(preferenceManager.themeMode, inDarkTheme) {
-			when (preferenceManager.themeMode) {
-				ThemeMode.System -> inDarkTheme
-				ThemeMode.Dark -> true
-				ThemeMode.Light -> false
-			}
-		}
+		val isDark = preferenceManager.themeMode.isDark()
 		if (this == Dynamic) platformContext.systemColorScheme(isDark)?.let { return it }
 		return rememberDynamicColorScheme(
 			seedColor = (if (this == Dynamic) Reef else this).seed ?: HsvColor(
@@ -72,4 +64,12 @@ enum class Theme(val title: StringResource, val seed: Color? = null) {
 			style = preferenceManager.paletteStyle
 		)
 	}
+}
+
+/** Whether the app is dark under this mode: what it says, or what the system says. */
+@Composable
+fun ThemeMode.isDark(): Boolean = when (this) {
+	ThemeMode.System -> isSystemInDarkTheme()
+	ThemeMode.Dark -> true
+	ThemeMode.Light -> false
 }

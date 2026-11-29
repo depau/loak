@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.materialkolor.PaletteStyle
 import com.russhwolf.settings.Settings
 import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.di.LocalPlatformContext
@@ -37,8 +38,8 @@ import kotlin.test.assertNotEquals
 
 /**
  * Where the system has no colors to follow (iOS, the web, Android before 12, a desktop with
- * no accent), the app wears Lo'ak's own Reef theme, and the others are a tap away in
- * Settings › Appearance.
+ * no accent), the app wears Lo'ak's own Reef theme, and the others and their color styles are
+ * a tap away in Settings › Appearance.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
 class AppearanceThemesTest {
@@ -54,6 +55,7 @@ class AppearanceThemesTest {
 		val preferences = PreferenceManager(Settings()).apply {
 			theme = Theme.Dynamic
 			themeMode = ThemeMode.Light
+			paletteStyle = PaletteStyle.TonalSpot
 		}
 		startKoin {
 			allowOverride(true)
@@ -97,5 +99,10 @@ class AppearanceThemesTest {
 		onNodeWithText("Reef").performClick()
 		waitForIdle()
 		assertEquals(default, primary, "the default is Reef")
+
+		onNodeWithText("Vibrant").performClick()
+		waitForIdle()
+		assertEquals(PaletteStyle.Vibrant, preferences.paletteStyle)
+		assertNotEquals(default, primary, "picking a color style recolors the app")
 	}
 }

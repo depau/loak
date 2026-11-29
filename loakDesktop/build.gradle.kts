@@ -80,6 +80,7 @@ kotlin {
 				implementation(libs.kotlinx.serialization.json)
 				implementation(libs.androidx.navigation3.ui)
 				implementation(libs.multiplatformSettings)
+				implementation(libs.materialKolor) // the palette styles the Appearance tests pick
 			}
 		}
 	}

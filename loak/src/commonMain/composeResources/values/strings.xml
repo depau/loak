@@ -198,6 +198,9 @@
 	<string name="theme_canopy">Canopy</string>
 	<string name="theme_eye_gold">Eye gold</string>
 	<string name="theme_eclipse">Eclipse</string>
+	<string name="theme_wallpaper">Wallpaper</string>
+	<string name="theme_accent">Accent</string>
+	<string name="theme_custom">Custom</string>
 
 	<string name="theme_mode_system">System</string>
 	<string name="theme_mode_dark">Dark</string>
@@ -1014,10 +1017,7 @@
 	<string name="subtitle_settings_about">Version, updates, crash reports</string>
 	<string name="title_theme">Theme</string>
 	<string name="title_colors">Colors</string>
-	<string name="option_match_wallpaper">Match your wallpaper</string>
-	<string name="option_match_accent">Match your accent color</string>
-	<string name="subtitle_match_system">Follows the system's colors</string>
-	<string name="option_pick_color">Pick a color</string>
+	<string name="option_color_theme">Color theme</string>
 	<string name="subtitle_swipe_to_skip">On the artwork and on the mini player</string>
 	<string name="option_show_audio_format">Show audio format</string>
 	<string name="subtitle_show_audio_format">Format and bitrate under the progress bar</string>
