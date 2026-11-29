@@ -216,7 +216,18 @@ class PreferenceManager(
 	var theme by preference(Theme.Dynamic)
 	var themeMode by preference(ThemeMode.System)
 	var dynamicTheming by preference(true)
-	var paletteStyle by preference(PaletteStyle.TonalSpot)
+	private var pickedPaletteStyle by preference("paletteStyle", PaletteStyle.TonalSpot)
+	// a style saved by a version that had no per-theme styles was picked
+	private var paletteStylePicked by preference(settings.hasKey("paletteStyle"))
+
+	/** The color style in use: the user's pick, or [theme]'s own until they make one. */
+	fun paletteStyle(theme: Theme) = if (paletteStylePicked) pickedPaletteStyle else theme.style
+
+	fun pickPaletteStyle(style: PaletteStyle) {
+		pickedPaletteStyle = style
+		paletteStylePicked = true
+	}
+
 	// Lo'ak's blue (#415F91)
 	var paletteAccentH by preference(218f)
 

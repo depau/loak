@@ -151,9 +151,11 @@ private fun ColorsGroup() {
 	val desktop = platformContext.platformType == PlatformType.Desktop
 	val isDark = preferenceManager.themeMode.isDark()
 	val systemScheme = platformContext.systemColorScheme(isDark)
-	// with no system colors to follow, Dynamic is Reef
-	val theme = preferenceManager.theme.takeIf { it != Theme.Dynamic || systemScheme != null } ?: Theme.Reef
-	val presets = Theme.entries.mapNotNull { preset -> preset.seed?.let { preset to it } }
+	// with no system colors to follow, Dynamic is Life
+	val theme = preferenceManager.theme.takeIf { it != Theme.Dynamic || systemScheme != null } ?: Theme.Life
+	// Lo'ak's main theme first
+	val presets = Theme.entries.sortedByDescending { it == Theme.Life }
+		.mapNotNull { preset -> preset.seed?.let { preset to it } }
 	// the Android wallpaper scheme comes prebuilt; every other one is seeded
 	val styled = theme != Theme.Dynamic || desktop
 
@@ -171,8 +173,8 @@ private fun ColorsGroup() {
 				) { schemeSwatch(systemScheme) }
 			}
 			presets.forEach { (preset, seed) ->
-				// one style for all, so the row tells the themes apart (Monochrome would grey them all)
-				val scheme = swatchScheme(seed, isDark, PaletteStyle.TonalSpot)
+				// each in its own style, so the row tells the themes apart whatever style is picked
+				val scheme = swatchScheme(seed, isDark, preset.style)
 				SwatchItem(
 					label = stringResource(preset.title),
 					selected = theme == preset,
@@ -190,12 +192,13 @@ private fun ColorsGroup() {
 				MaterialTheme.colorScheme.primary
 			}
 			SwatchRow(label = stringResource(Res.string.option_palette_style), index = 1, count = 2) {
+				val picked = preferenceManager.paletteStyle(theme)
 				PaletteStyle.entries.forEach { style ->
 					val scheme = swatchScheme(seed, isDark, style)
 					SwatchItem(
 						label = style.label(),
-						selected = preferenceManager.paletteStyle == style,
-						onClick = { preferenceManager.paletteStyle = style }
+						selected = picked == style,
+						onClick = { preferenceManager.pickPaletteStyle(style) }
 					) { schemeSwatch(scheme) }
 				}
 			}

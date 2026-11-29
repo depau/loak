@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import dev.zt64.compose.pipette.HsvColor
@@ -12,9 +13,9 @@ import eu.depau.loak.generated.resources.theme_canopy
 import eu.depau.loak.generated.resources.theme_dynamic
 import eu.depau.loak.generated.resources.theme_eclipse
 import eu.depau.loak.generated.resources.theme_eye_gold
+import eu.depau.loak.generated.resources.theme_life
 import eu.depau.loak.generated.resources.theme_reef
 import eu.depau.loak.generated.resources.theme_seeded
-import eu.depau.loak.generated.resources.theme_sky
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.koinInject
 import eu.depau.loak.di.LocalPlatformContext
@@ -24,8 +25,14 @@ import eu.depau.loak.domain.manager.PreferenceManager
  * Theme choices that the user can choose from. Saved by ordinal: append new ones, never reorder.
  *
  * @param seed the color the scheme is generated from, for Lo'ak's own themes
+ * @param style the color style it wears until the user picks one: Content, which stays close
+ *   to the seed, or Vibrant for the two themes that take it best
  */
-enum class Theme(val title: StringResource, val seed: Color? = null) {
+enum class Theme(
+	val title: StringResource,
+	val seed: Color? = null,
+	val style: PaletteStyle = PaletteStyle.Content
+) {
 
 	/**
 	 * The app will be themed based on a "seed" colour.
@@ -37,12 +44,12 @@ enum class Theme(val title: StringResource, val seed: Color? = null) {
 
 	/**
 	 * The app follows the system's colors: Android's wallpaper, the desktop accent.
-	 * Where there are none, [Reef].
+	 * Where there are none, [Life].
 	 */
 	Dynamic(Res.string.theme_dynamic),
 
-	Reef(Res.string.theme_reef, Color(0xFF1E9E9A)),
-	Sky(Res.string.theme_sky, Color(0xFF3F7FD0)),
+	Reef(Res.string.theme_reef, Color(0xFF1E9E9A), PaletteStyle.Vibrant),
+	Life(Res.string.theme_life, Color(0xFF3F7FD0), PaletteStyle.Vibrant),
 	Canopy(Res.string.theme_canopy, Color(0xFF3E8E4E)),
 	EyeGold(Res.string.theme_eye_gold, Color(0xFFD9A520)),
 	Eclipse(Res.string.theme_eclipse, Color(0xFFC4577A));
@@ -53,15 +60,16 @@ enum class Theme(val title: StringResource, val seed: Color? = null) {
 		val preferenceManager = koinInject<PreferenceManager>()
 		val isDark = preferenceManager.themeMode.isDark()
 		if (this == Dynamic) platformContext.systemColorScheme(isDark)?.let { return it }
+		val theme = if (this == Dynamic) Life else this
 		return rememberDynamicColorScheme(
-			seedColor = (if (this == Dynamic) Reef else this).seed ?: HsvColor(
+			seedColor = theme.seed ?: HsvColor(
 				hue = preferenceManager.paletteAccentH,
 				saturation = 1f,
 				value = 1f
 			).toColor(),
 			isDark = isDark,
 			specVersion = ColorSpec.SpecVersion.SPEC_2025,
-			style = preferenceManager.paletteStyle
+			style = preferenceManager.paletteStyle(theme)
 		)
 	}
 }

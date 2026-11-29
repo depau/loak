@@ -10,6 +10,7 @@ import com.materialkolor.rememberDynamicColorScheme
 import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.systemcolor.systemAccentColor
 import eu.depau.loak.domain.manager.PreferenceManager
+import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.util.systemDeviceName
 import org.koin.compose.koinInject
 
@@ -49,7 +50,7 @@ actual fun rememberPlatformContext(): PlatformContext {
 				return rememberDynamicColorScheme(
 					seedColor = accentColor,
 					isDark = isDark,
-					style = koinInject<PreferenceManager>().paletteStyle,
+					style = koinInject<PreferenceManager>().paletteStyle(Theme.Dynamic),
 					specVersion = ColorSpec.SpecVersion.SPEC_2025
 				)
 			}

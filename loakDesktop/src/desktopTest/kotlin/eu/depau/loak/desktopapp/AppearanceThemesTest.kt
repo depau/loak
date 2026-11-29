@@ -38,7 +38,7 @@ import kotlin.test.assertNotEquals
 
 /**
  * Where the system has no colors to follow (iOS, the web, Android before 12, a desktop with
- * no accent), the app wears Lo'ak's own Reef theme, and the others and their color styles are
+ * no accent), the app wears Lo'ak's own Life theme, and the others and their color styles are
  * a tap away in Settings › Appearance.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
@@ -50,12 +50,10 @@ class AppearanceThemesTest {
 	}
 
 	@Test
-	fun withoutSystemColorsTheDefaultIsReefAndThemesCanBePicked() = runComposeUiTest {
+	fun withoutSystemColorsTheDefaultIsLifeAndThemesCanBePicked() = runComposeUiTest {
 		// Settings() is shared by the tests of a run
-		val preferences = PreferenceManager(Settings()).apply {
-			theme = Theme.Dynamic
+		val preferences = PreferenceManager(Settings().apply { clear() }).apply {
 			themeMode = ThemeMode.Light
-			paletteStyle = PaletteStyle.TonalSpot
 		}
 		startKoin {
 			allowOverride(true)
@@ -96,13 +94,17 @@ class AppearanceThemesTest {
 		assertEquals(Theme.Canopy, preferences.theme)
 		assertNotEquals(default, primary, "picking a theme recolors the app")
 
-		onNodeWithText("Reef").performClick()
+		onNodeWithText("Life").performClick()
 		waitForIdle()
-		assertEquals(default, primary, "the default is Reef")
+		assertEquals(default, primary, "the default is Life")
 
-		onNodeWithText("Vibrant").performClick()
+		onNodeWithText("Tonal Spot").performClick()
 		waitForIdle()
-		assertEquals(PaletteStyle.Vibrant, preferences.paletteStyle)
+		assertEquals(PaletteStyle.TonalSpot, preferences.paletteStyle(Theme.Life))
 		assertNotEquals(default, primary, "picking a color style recolors the app")
+
+		onNodeWithText("Eclipse").performClick()
+		waitForIdle()
+		assertEquals(PaletteStyle.TonalSpot, preferences.paletteStyle(Theme.Eclipse), "a picked style stays")
 	}
 }
