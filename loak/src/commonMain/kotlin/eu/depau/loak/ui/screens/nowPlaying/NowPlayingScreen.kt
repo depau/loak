@@ -40,10 +40,14 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -60,16 +64,21 @@ import eu.depau.loak.domain.models.DomainSong
 import eu.depau.loak.domain.models.settings.NowPlayingBackgroundStyle
 import eu.depau.loak.domain.models.settings.ToolbarPosition
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_hide_queue
 import eu.depau.loak.generated.resources.action_lyrics
 import eu.depau.loak.generated.resources.action_navigate_back
+import eu.depau.loak.generated.resources.action_show_queue
 import eu.depau.loak.generated.resources.title_now_playing
 import eu.depau.loak.generated.resources.title_up_next
 import eu.depau.loak.icons.Icons
+import eu.depau.loak.icons.filled.RightPanel
 import eu.depau.loak.icons.outlined.KeyboardArrowDown
+import eu.depau.loak.icons.outlined.RightPanel
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.common.BlendBackground
 import eu.depau.loak.ui.components.common.CoverArt
 import eu.depau.loak.ui.components.common.MarqueeText
+import eu.depau.loak.ui.components.common.TooltipBox
 import eu.depau.loak.ui.components.layouts.SheetScaffold
 import eu.depau.loak.ui.components.layouts.TopBarButton
 import eu.depau.loak.ui.components.toolbars.SheetToolbar
@@ -107,21 +116,20 @@ fun NowPlayingScreen() {
 		val layout = playerPaneLayout(maxWidth, maxHeight)
 		val paneWidth = (maxWidth * .42f).coerceIn(300.dp, 520.dp)
 		val chrome = LocalWindowChrome.current
-		playerSheet.sheetEnabled = layout == PlayerPaneLayout.Sheet
+		playerSheet.sheetEnabled = layout != PlayerPaneLayout.Beside
+		playerSheet.floating = layout == PlayerPaneLayout.Floating
+		val paneShown = layout == PlayerPaneLayout.Beside && !playerSheet.queueHidden
 		// the toolbar is the player's title bar: on top when it has a sheet below (and on
 		// desktop, where it moves the window and holds its controls)
-		WindowChromeHost(paneOpen = layout == PlayerPaneLayout.Beside) {
+		WindowChromeHost(paneOpen = paneShown) {
 			Box(Modifier.fillMaxSize()) {
 				SheetScaffold(
-					toolbarPosition = if (chrome != null || layout == PlayerPaneLayout.Sheet) ToolbarPosition.Top else ToolbarPosition.Bottom,
+					toolbarPosition = if (chrome != null || layout != PlayerPaneLayout.Beside) ToolbarPosition.Top else ToolbarPosition.Bottom,
 					toolbar = { windowInsets ->
 						SheetToolbar(
 							modifier = Modifier
 								// the side pane runs up to the window top, next to the toolbar
-								.then(
-									if (layout == PlayerPaneLayout.Beside) Modifier.padding(end = paneWidth + 16.dp)
-									else Modifier
-								)
+								.then(if (paneShown) Modifier.padding(end = paneWidth + 16.dp) else Modifier)
 								.then(if (chrome != null) Modifier.height(chrome.barHeight) else Modifier),
 							// slim: on top, every dp of it comes out of the cover
 							verticalPadding = if (chrome != null) 0.dp else 8.dp,
@@ -137,7 +145,8 @@ fun NowPlayingScreen() {
 										)
 									}
 								)
-							}
+							},
+							actions = { if (layout != PlayerPaneLayout.Sheet) QueueToggle(layout == PlayerPaneLayout.Floating) }
 						)
 					}
 				) { contentPadding ->
@@ -168,21 +177,22 @@ fun NowPlayingScreen() {
 									.fillMaxSize()
 									.padding(contentPadding)
 									.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-									.padding(end = paneWidth + 16.dp, bottom = 16.dp),
+									.padding(end = if (paneShown) paneWidth + 16.dp else 0.dp, bottom = 16.dp),
 								songIsStarred = songIsStarred,
 								onSetSongIsStarred = { viewModel.starSong(it) }
 							)
 
-							PlayerPaneLayout.Sheet -> PlayerWithSheet(
+							else -> PlayerWithSheet(
 								contentPadding = contentPadding,
 								song = song,
 								songIsStarred = songIsStarred,
-								onSetSongIsStarred = { viewModel.starSong(it) }
+								onSetSongIsStarred = { viewModel.starSong(it) },
+								floating = layout == PlayerPaneLayout.Floating
 							)
 						}
 					}
 				}
-				if (layout == PlayerPaneLayout.Beside) {
+				if (paneShown) {
 					// Windows: flush in the corner, under the caption buttons
 					val docked = chrome?.controlsInCorner == true
 					NowPlayingSidePane(
@@ -204,16 +214,41 @@ fun NowPlayingScreen() {
 	}
 }
 
-/** Where Up next and Lyrics go: a pane beside the player, or a sheet under it. */
-private enum class PlayerPaneLayout { Beside, Sheet }
+/**
+ * Where Up next and Lyrics go: a pane beside the player, a sheet under it (phones), or a sheet
+ * floating over its lower third (large portrait screens).
+ */
+private enum class PlayerPaneLayout { Beside, Sheet, Floating }
 
 /**
- * A pane beside the cover and controls when the window is wide, or a wide landscape phone
- * (which would otherwise get a sheet with a few rows visible); otherwise a sheet under them.
+ * A pane beside the cover and controls when the window is landscape and wide, or so wide that
+ * a sheet would be a waste, or a wide landscape phone (which would otherwise get a sheet with
+ * a few rows visible). Otherwise a sheet under them, floating where the screen is large.
  */
 private fun playerPaneLayout(width: Dp, height: Dp) = when {
-	width >= 840.dp || (width >= 640.dp && width > height * 1.5f) -> PlayerPaneLayout.Beside
+	(width >= 840.dp && width >= height) || width >= 1200.dp || (width >= 640.dp && width > height * 1.5f) ->
+		PlayerPaneLayout.Beside
+	width >= 600.dp -> PlayerPaneLayout.Floating
 	else -> PlayerPaneLayout.Sheet
+}
+
+/** Hides or shows the side pane, or the floating sheet. */
+@Composable
+private fun QueueToggle(floating: Boolean) {
+	val sheet = LocalPlayerSheet.current
+	// the floating sheet counts as hidden once it's down to its tabs, however it got there
+	val shown by remember(floating) { derivedStateOf { if (floating) sheet.queue > 0f else !sheet.queueHidden } }
+	val label = stringResource(if (shown) Res.string.action_hide_queue else Res.string.action_show_queue)
+	TooltipBox(label) {
+		TopBarButton(onClick = { if (shown) sheet.hideQueue() else sheet.showSheet(sheet.lyricsTab) }) {
+			Icon(
+				if (shown) Icons.Filled.RightPanel else Icons.Outlined.RightPanel,
+				label,
+				// the panel along the bottom
+				if (floating) Modifier.rotate(90f) else Modifier
+			)
+		}
+	}
 }
 
 /** Height of the peeking tabs and of the collapsed player's row over the raised sheet. */
@@ -227,16 +262,19 @@ private val SplitPlayerHeight = 560.dp
 private fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
 
 /**
- * Phones and small windows: the cover and controls, with the Up next / Lyrics sheet peeking
- * under them. Dragging up raises the sheet: first to a split (the player shrinks above it,
- * when there's room), then over the player, which collapses into a row under the toolbar.
+ * Phones and portrait windows: the cover and controls, with the Up next / Lyrics sheet peeking
+ * under them (or, [floating], resting at the split). Dragging up raises the sheet: first to a
+ * split (the player shrinks above it, when there's room), then over the player, which
+ * collapses into a row under the toolbar.
  */
 @Composable
 private fun PlayerWithSheet(
 	contentPadding: PaddingValues,
 	song: DomainSong?,
 	songIsStarred: Boolean,
-	onSetSongIsStarred: (Boolean) -> Unit
+	onSetSongIsStarred: (Boolean) -> Unit,
+	/** Large portrait screens: the sheet keeps clear of the screen's edges and rests at the split. */
+	floating: Boolean
 ) {
 	val sheet = LocalPlayerSheet.current
 	val density = LocalDensity.current
@@ -247,18 +285,23 @@ private fun PlayerWithSheet(
 		val mw = maxWidth
 		val mh = maxHeight
 		val peekHeight = if (short) ShortPeekHeight else PeekHeight
-		val (top, peek, header, splitMin) = with(density) {
+		val (top, peekPx, header, splitMin, margin) = with(density) {
 			listOf(
 				contentPadding.calculateTopPadding().toPx(),
-				peekHeight.toPx() + WindowInsets.navigationBars.getBottom(this),
+				peekHeight.toPx(),
 				HeaderHeight.toPx(),
-				SplitPlayerHeight.toPx()
+				SplitPlayerHeight.toPx(),
+				if (floating) 16.dp.toPx() else 0f
 			)
 		}
-		val peekTop = h - peek
+		val navBottom = WindowInsets.navigationBars.getBottom(density).toFloat()
+		// the docked sheet runs under the navigation bar, the floating one stops above it
+		val bottom = if (floating) h - margin - navBottom else h
+		val peekTop = bottom - peekPx - if (floating) 0f else navBottom
 		val raisedTop = top + header
-		// a split only where the queue still gets a good part of the screen
-		val splitTop = maxOf(top + splitMin, h * .55f)
+		// a split only where the queue still gets a good part of the screen: the floating
+		// sheet's lower third, otherwise up to almost half
+		val splitTop = maxOf(top + splitMin, if (floating) bottom - h / 3f else h * .55f)
 		sheet.splitAvailable = peekTop - splitTop > h * .15f && h - splitTop >= h * .3f
 		sheet.queueTravel = peekTop - raisedTop
 		val sheetTop = { q: Float ->
@@ -266,6 +309,7 @@ private fun PlayerWithSheet(
 			else if (q <= .5f) peekTop + (splitTop - peekTop) * (q * 2f)
 			else splitTop + (raisedTop - splitTop) * (q * 2f - 1f)
 		}
+		LaunchedEffect(floating && sheet.splitAvailable) { sheet.toRest() }
 
 		// the player shrinks continuously into the split, then collapses into the row: the
 		// hero's own layout walks it there, so this only fades it out once it has arrived
@@ -304,22 +348,35 @@ private fun PlayerWithSheet(
 			modifier = Modifier
 				.layout { measurable, constraints ->
 					val y = sheetTop(sheet.queueFraction)
+					val x = margin.toInt()
 					val placeable = measurable.measure(
 						Constraints.fixed(
-							constraints.maxWidth.coerceAtLeast(0),
-							(h - y).toInt().coerceAtLeast(0)
+							(constraints.maxWidth - 2 * x).coerceAtLeast(0),
+							(bottom - y).toInt().coerceAtLeast(0)
 						)
 					)
-					layout(constraints.maxWidth.coerceAtLeast(0), constraints.maxHeight.coerceAtLeast(0)) { placeable.place(0, y.toInt()) }
+					layout(constraints.maxWidth.coerceAtLeast(0), constraints.maxHeight.coerceAtLeast(0)) { placeable.place(x, y.toInt()) }
 				}
 				.nestedScroll(sheet.sheetScroll),
-			shape = ContinuousRoundedRectangle(topStart = 28.dp, topEnd = 28.dp),
+			shape = if (floating) ContinuousRoundedRectangle(28.dp)
+			else ContinuousRoundedRectangle(topStart = 28.dp, topEnd = 28.dp),
 			// the same translucent surfaceContainer the side pane uses, so the Up next /
 			// Lyrics sheet and the wide-window pane read as the same surface
 			color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .72f)
 		) {
 			Column {
-				Box(Modifier.fillMaxWidth().height(peekHeight)) {
+				// the floating sheet's handle moves only the sheet: down on the player itself
+				// closes it, as the sheet rests raised
+				val handleDrag = rememberDraggableState { sheet.dragQueue(it) }
+				Box(
+					Modifier.fillMaxWidth().height(peekHeight).then(
+						if (floating) Modifier.draggable(
+							state = handleDrag,
+							orientation = Orientation.Vertical,
+							onDragStopped = { velocity -> sheet.settleQueue(velocity) }
+						) else Modifier
+					)
+				) {
 					// grabber
 					Box(
 						Modifier

@@ -113,9 +113,18 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 	var lyricsTab by mutableStateOf(false)
 	/** The lyrics, full screen. */
 	var karaoke by mutableStateOf(false)
-	/** Set by the player's layout: whether there's a sheet, a split stop, and how far the sheet travels. */
+	/**
+	 * Set by the player's layout: whether there's a sheet, whether it floats (and so rests at
+	 * the split), a split stop, and how far the sheet travels.
+	 */
 	var sheetEnabled = false
+	var floating = false
 	var splitAvailable = false
+	/** The user hid the side pane, or lowered the floating sheet to its tabs. */
+	var queueHidden by mutableStateOf(false)
+		private set
+	/** Where the sheet sits when nothing raises it: the floating sheet at the split, otherwise peeking. */
+	val restQueue get() = if (floating && splitAvailable && !queueHidden) .5f else 0f
 	var queueTravel = 1000f
 	// state: [queueFraction] only reads [scrub] once this is set, so the layout must see it flip
 	private var backOnQueue by mutableStateOf(false)
@@ -145,7 +154,7 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 	 * closes the player. The first movement decides which, for the whole drag.
 	 */
 	fun dragPlayer(deltaPx: Float) {
-		val onQueue = dragOnQueue ?: (sheetEnabled && expand >= 1f && (queue > 0f || deltaPx < 0f)).also { dragOnQueue = it }
+		val onQueue = dragOnQueue ?: (sheetEnabled && expand >= 1f && (queue > restQueue || deltaPx < 0f)).also { dragOnQueue = it }
 		if (onQueue) dragQueue(deltaPx) else dragBy(deltaPx)
 	}
 
@@ -167,15 +176,33 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 			velocityPx > FlingVelocity -> stops.lastOrNull { it < queue - .01f } ?: 0f
 			else -> stops.minBy { abs(it - queue) }
 		}
+		if (floating) queueHidden = to == 0f
 		runQueue(to, velocityPx)
 	}
 
+	/** Shows the sheet or the side pane: the floating sheet at least at the split, the others raised. */
 	fun showSheet(lyrics: Boolean) {
 		lyricsTab = lyrics
-		if (sheetEnabled) runQueue(1f, 0f)
+		queueHidden = false
+		if (sheetEnabled) runQueue(if (restQueue > 0f) maxOf(queue, restQueue) else 1f, 0f)
 	}
 
-	fun hideSheet() = runQueue(0f, 0f)
+	/** Hides the side pane, or lowers the sheet to its tabs. */
+	fun hideQueue() {
+		queueHidden = true
+		if (sheetEnabled) runQueue(0f, 0f)
+	}
+
+	fun hideSheet() = runQueue(restQueue, 0f)
+
+	/** Puts the sheet at a new rest the layout gives it: at once while the player opens. */
+	internal fun toRest() {
+		if (queue >= 1f) return
+		if (expand < 1f) {
+			queueJob?.cancel()
+			queue = restQueue
+		} else runQueue(restQueue, 0f)
+	}
 
 	private fun runQueue(to: Float, velocityPx: Float) {
 		queueJob?.cancel()
@@ -243,9 +270,9 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 		if (t != target) run(t, 0f)
 	}
 
-	/** Back closes the sheet first, then the player. */
+	/** Back lowers the sheet to its rest first, then closes the player. */
 	internal fun backProgress(progress: Float, fromRight: Boolean) {
-		if (scrub == 0f) backOnQueue = queue > 0f
+		if (scrub == 0f) backOnQueue = queue > restQueue
 		scrub = progress
 		if (!backOnQueue) squeeze = progress
 		backFromRight = fromRight
@@ -253,7 +280,7 @@ class PlayerSheetState(private val scope: CoroutineScope, private val backStack:
 
 	/** The back gesture let go: carry on from where it left the sheet or the player. */
 	internal fun backCompleted() {
-		if (backOnQueue || (scrub == 0f && queue > 0f)) {
+		if (backOnQueue || (scrub == 0f && queue > restQueue)) {
 			queue = queueFraction
 			scrub = 0f
 			backOnQueue = false
