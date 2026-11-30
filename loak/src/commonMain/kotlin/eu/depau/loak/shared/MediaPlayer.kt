@@ -9,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -656,11 +659,11 @@ abstract class MediaPlayerViewModel(
 	}
 
 	/** Songs the server finds similar to a few of [songs], interleaved. */
-	private suspend fun similarTo(songs: List<DomainSong>): List<DomainSong> {
-		// ponytail: 3 random seeds, one call each; more seeds would cost more calls
+	private suspend fun similarTo(songs: List<DomainSong>): List<DomainSong> = coroutineScope {
+		// ponytail: 3 random seeds, one call each, at once: the server takes seconds per call
 		val lists = songs.distinctBy { it.id }.shuffled().take(3)
-			.map { songRepository.getSimilarSongs(it.id, count = 20) }
-		return (0 until (lists.maxOfOrNull { it.size } ?: 0))
+			.map { async { songRepository.getSimilarSongs(it.id, count = 20) } }.awaitAll()
+		(0 until (lists.maxOfOrNull { it.size } ?: 0))
 			.flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
 			.distinctBy { it.id }
 	}
