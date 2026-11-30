@@ -19,6 +19,7 @@ fun LoakTheme(
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val accentSeed = LocalGenreAccent.current?.color
+	ThemeProbe.recomposed(colorScheme != null, accentSeed)
 	// A screen that brings its own scheme keeps it as it is: animating a scheme that is derived
 	// from the live theme (cover-art theming reads MaterialTheme.colorScheme.primary) would chase
 	// its own tail, and the app never stops recomposing.
@@ -26,6 +27,7 @@ fun LoakTheme(
 		preferenceManager.theme.colorScheme(accentSeed),
 		animationSpec = { tween(450) }
 	)
+	ThemeProbe.scheme(scheme, colorScheme == null)
 	val motionScheme = remember { MotionScheme.expressive() }
 	val shapes = Shapes(
 		extraSmall = ContinuousRoundedRectangle(ShapeDefaults.ExtraSmall.topStart),
@@ -44,4 +46,30 @@ fun LoakTheme(
 		shapes = shapes,
 		content = content
 	)
+}
+
+/** DIAGNOSTIC (temporary): counts LoakTheme recompositions and scheme churn to logcat. */
+internal object ThemeProbe {
+	private var count = 0
+	private var lastAppScheme = 0
+	private var lastAccent: Any? = null
+	private var lastCallerProvided = false
+
+	fun recomposed(callerProvided: Boolean, accent: Any?) {
+		count++
+		if (callerProvided != lastCallerProvided || accent != lastAccent) {
+			println("LOAKPROBE accent=$accent caller=$callerProvided at $count")
+			lastAccent = accent
+			lastCallerProvided = callerProvided
+		}
+		if (count % 120 == 0) println("LOAKPROBE recompositions=$count accent=$accent caller=$callerProvided")
+	}
+
+	fun scheme(scheme: androidx.compose.material3.ColorScheme, appLevel: Boolean) {
+		val hash = scheme.hashCode()
+		if (appLevel && hash != lastAppScheme) {
+			lastAppScheme = hash
+			println("LOAKPROBE app scheme -> $hash")
+		}
+	}
 }

@@ -29,7 +29,11 @@ fun GenreTint(genre: String?) {
 	val accent = LocalGenreAccent.current ?: return
 	val color = genre?.let(::genreColor)
 	DisposableEffect(accent, color) {
+		println("LOAKPROBE tint start genre=$genre color=$color")
 		val release = color?.let(accent::push)
-		onDispose { release?.invoke() }
+		onDispose {
+			println("LOAKPROBE tint end genre=$genre")
+			release?.invoke()
+		}
 	}
 }

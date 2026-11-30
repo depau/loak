@@ -56,6 +56,7 @@ fun GenreDetailScreen(
 	genreName: String
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
+	println("LOAKPROBE genre screen compose $genreName")
 	GenreTint(genreName)
 
 	val viewModel = koinViewModel<HomeViewModel>(

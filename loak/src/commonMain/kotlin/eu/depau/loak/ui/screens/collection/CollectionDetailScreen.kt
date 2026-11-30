@@ -197,6 +197,7 @@ fun CollectionDetailScreen(
 			}
 		}
 	}
+	println("LOAKPROBE collection screen compose dynamic=${preferenceManager.dynamicTheming}")
 	val colorScheme = if (preferenceManager.dynamicTheming) {
 		rememberColorSchemeFromCoverArt(
 			coverArtId = collection?.coverArtId,
