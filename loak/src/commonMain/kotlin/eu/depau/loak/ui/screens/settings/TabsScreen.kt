@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,8 +58,11 @@ fun TabsScreen() {
 	val config = (state as? UiState.Success)?.data ?: return
 	val visible = config.tabs.count { it.visible }
 	val full = visible >= NavbarConfig.MAX_VISIBLE
-	val draggable = rememberDraggableListState { from, to ->
-		// the list's first two items are the preview and the heading
+	val tabCount by rememberUpdatedState(config.tabs.size)
+	// the list's first two items are the preview and the heading, its last one Library
+	val draggable = rememberDraggableListState(
+		canMove = { _, to -> to - 2 in 0..<tabCount }
+	) { from, to ->
 		viewModel.move(from - 2, to - 2)
 	}
 

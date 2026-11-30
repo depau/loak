@@ -135,8 +135,12 @@ class DraggableListState internal constructor(
 	var isHandlePressed by mutableStateOf(false)
 		internal set
 
-	/** Found by key: until the list lays out a move, [draggingItemIndex] is another item's. */
-	private var draggingItemKey: Any? = null
+	/**
+	 * The dragged row, by key: [draggingItemIndex] counts the list's other items too (headers),
+	 * and until the list lays out a move it is another item's.
+	 */
+	var draggingItemKey by mutableStateOf<Any?>(null)
+		private set
 
 	private class HeldViewport(val index: Int, val offset: Int, val key: Any?, val at: Int) {
 		var frames = 0
@@ -172,18 +176,14 @@ class DraggableListState internal constructor(
 			listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
 		}
 
-	var previousIndexOfDraggedItem by mutableStateOf<Int?>(null)
+	var previousKeyOfDraggedItem by mutableStateOf<Any?>(null)
 		private set
 
 	var previousItemOffset = Animatable(0f)
 		private set
 
-	internal fun onDragStart(index: Int) = onDragStart { it.index == index }
-
-	internal fun onDragStart(key: Any) = onDragStart { it.key == key }
-
-	private fun onDragStart(predicate: (LazyListItemInfo) -> Boolean) {
-		listState.layoutInfo.visibleItemsInfo.find(predicate)?.also {
+	internal fun onDragStart(key: Any) {
+		listState.layoutInfo.visibleItemsInfo.find { it.key == key }?.also {
 			draggingItemIndex = it.index
 			draggingItemKey = it.key
 			draggingItemInitialOffset = it.offset
@@ -194,7 +194,7 @@ class DraggableListState internal constructor(
 	internal fun onDragInterrupted() {
 		if (draggingItemIndex != null) {
 			haptics(Haptic.Drop)
-			previousIndexOfDraggedItem = draggingItemIndex
+			previousKeyOfDraggedItem = draggingItemKey
 			val startOffset = draggingItemOffset
 			scope.launch {
 				previousItemOffset.snapTo(startOffset)
@@ -202,7 +202,7 @@ class DraggableListState internal constructor(
 					0f,
 					spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f)
 				)
-				previousIndexOfDraggedItem = null
+				previousKeyOfDraggedItem = null
 			}
 		}
 		draggingItemDraggedDelta = 0f
@@ -305,21 +305,8 @@ private const val HOLD_VIEWPORT_FRAMES = 30
 /**
  * Defines the area that will act as the handle for dragging operations.
  *
- * @param state The draggable state of the list where the handler is being used.
- * @param index The index of the item for which the handler is being used.
- * @param onlyAfterLongPress Indicates whether dragging should begin only after a long press.
- */
-fun Modifier.dragHandle(
-	state: DraggableListState,
-	index: Int,
-	onlyAfterLongPress: Boolean = false
-): Modifier = dragHandle(state, onlyAfterLongPress) { state.onDragStart(index = index) }
-
-/**
- * Defines the area that will act as the handle for dragging operations.
- *
- * If you use this version of the [dragHandle], you must implement the key parameter on the
- * [draggableItems] or [draggableItemsIndexed].
+ * The rows are found by key: [draggableItems] or [draggableItemsIndexed] must be given the
+ * same keys.
  *
  * @param state The draggable state of the list where the handler is being used.
  * @param key The unique identifier for the item within the list for which the handler is being used.
@@ -386,7 +373,7 @@ private fun Modifier.dragHandle(
  * @param items the data list
  * @param key a factory of stable and unique keys representing the item. Using the same key
  * for multiple items in the list is not allowed. Type of the key should be saveable
- * via Bundle on Android. If null is passed the position in the list will represent the key.
+ * via Bundle on Android.
  * When you specify the key the scroll position will be maintained based on the key, which
  * means if you add/remove items before the current visible item the item with the given key
  * will be kept as the first visible one. This can be overridden by calling 'requestScrollToItem'
@@ -399,7 +386,7 @@ private fun Modifier.dragHandle(
 inline fun <T> LazyListScope.draggableItemsIndexed(
 	state: DraggableListState,
 	items: List<T>,
-	noinline key: ((index: Int, item: T) -> Any)? = null,
+	noinline key: (index: Int, item: T) -> Any,
 	crossinline contentType: (index: Int, item: T) -> Any? = { _, _ -> null },
 	crossinline itemContent: @Composable LazyItemScope.(index: Int, item: T, isDragging: Boolean) -> Unit
 ) = itemsIndexed(
@@ -408,7 +395,8 @@ inline fun <T> LazyListScope.draggableItemsIndexed(
 	contentType = contentType
 ) { index, item ->
 
-	val isDragging = index == state.draggingItemIndex
+	val itemKey = key(index, item)
+	val isDragging = itemKey == state.draggingItemKey
 	if (isDragging) {
 		// kept composed while scrolled out of view, or its drag gesture would be cancelled
 		val pinnable = LocalPinnableContainer.current
@@ -421,7 +409,7 @@ inline fun <T> LazyListScope.draggableItemsIndexed(
 		Modifier
 			.zIndex(1f)
 			.graphicsLayer { translationY = state.draggingItemOffset }
-	} else if (index == state.previousIndexOfDraggedItem) {
+	} else if (itemKey == state.previousKeyOfDraggedItem) {
 		Modifier
 			.zIndex(1f)
 			.graphicsLayer { translationY = state.previousItemOffset.value }
@@ -448,7 +436,7 @@ inline fun <T> LazyListScope.draggableItemsIndexed(
  * @param items the data list
  * @param key a factory of stable and unique keys representing the item. Using the same key
  * for multiple items in the list is not allowed. Type of the key should be saveable
- * via Bundle on Android. If null is passed the position in the list will represent the key.
+ * via Bundle on Android.
  * When you specify the key the scroll position will be maintained based on the key, which
  * means if you add/remove items before the current visible item the item with the given key
  * will be kept as the first visible one. This can be overridden by calling 'requestScrollToItem'
@@ -461,13 +449,13 @@ inline fun <T> LazyListScope.draggableItemsIndexed(
 inline fun <T> LazyListScope.draggableItems(
 	state: DraggableListState,
 	items: List<T>,
-	noinline key: ((item: T) -> Any)? = null,
+	noinline key: (item: T) -> Any,
 	crossinline contentType: (item: T) -> Any? = { _ -> null },
 	crossinline itemContent: @Composable LazyItemScope.(item: T, isDragging: Boolean) -> Unit
 ) = draggableItemsIndexed(
 	state = state,
 	items = items,
-	key = key?.let { block -> { _, item -> block(item) } },
+	key = { _, item -> key(item) },
 	contentType = { _, item -> contentType(item) },
 	itemContent = { _, item, isDragging -> itemContent(item, isDragging) }
 )
