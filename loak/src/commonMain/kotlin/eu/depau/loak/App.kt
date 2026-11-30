@@ -218,6 +218,8 @@ import eu.depau.loak.ui.screens.song.SongListScreen
 import eu.depau.loak.ui.screens.starred.StarredScreen
 import eu.depau.loak.ui.components.layouts.AppNavigationRail
 import eu.depau.loak.ui.theme.LoakTheme
+import eu.depau.loak.ui.theme.GenreAccent
+import eu.depau.loak.ui.theme.LocalGenreAccent
 import eu.depau.loak.ui.components.common.LocalAvailability
 import eu.depau.loak.ui.components.common.availability
 import eu.depau.loak.ui.util.trackRightClicks
@@ -303,6 +305,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 	val scrollManager = remember {
 		BottomBarScrollManager(with(density) { 50.dp.toPx() })
 	}
+	val genreAccent = remember { GenreAccent() }
 
 	val queuePaneOpen = remember { mutableStateOf(preferenceManager.queuePaneOpen) }
 	LaunchedEffect(queuePaneOpen.value) { preferenceManager.queuePaneOpen = queuePaneOpen.value }
@@ -407,6 +410,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 				.toTypedArray(),
 			LocalPlatformContext provides platformContext,
 			LocalNavStack provides backStack,
+			LocalGenreAccent provides genreAccent,
 			LocalSnackBarState provides snackBarState,
 			LocalSharedTransitionScope provides this@SharedTransitionLayout,
 			LocalBottomBarScrollManager provides scrollManager,

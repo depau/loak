@@ -7,6 +7,7 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.materialkolor.ktx.animateColorScheme
 import org.koin.compose.koinInject
 import eu.depau.loak.domain.manager.PreferenceManager
 
@@ -16,8 +17,10 @@ fun LoakTheme(
 	content: @Composable () -> Unit
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
+	val accentSeed = LocalGenreAccent.current?.color
 	val chosenTheme = preferenceManager.theme
-	val chosenScheme = chosenTheme.colorScheme()
+	val chosenScheme = chosenTheme.colorScheme(accentSeed)
+	val scheme = animateColorScheme(colorScheme ?: chosenScheme)
 	val motionScheme = remember { MotionScheme.expressive() }
 	val shapes = Shapes(
 		extraSmall = ContinuousRoundedRectangle(ShapeDefaults.ExtraSmall.topStart),
@@ -30,8 +33,7 @@ fun LoakTheme(
 		extraExtraLarge = ContinuousRoundedRectangle(ShapeDefaults.ExtraExtraLarge.topStart)
 	)
 	MaterialExpressiveTheme(
-		colorScheme = colorScheme
-			?: chosenScheme,
+		colorScheme = scheme,
 		motionScheme = motionScheme,
 		typography = typography(),
 		shapes = shapes,

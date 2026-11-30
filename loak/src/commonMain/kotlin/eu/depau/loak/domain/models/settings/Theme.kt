@@ -55,14 +55,14 @@ enum class Theme(
 	Eclipse(Res.string.theme_eclipse, Color(0xFFC4577A));
 
 	@Composable
-	fun colorScheme(): ColorScheme {
+	fun colorScheme(accentSeed: Color? = null): ColorScheme {
 		val platformContext = LocalPlatformContext.current
 		val preferenceManager = koinInject<PreferenceManager>()
 		val isDark = preferenceManager.themeMode.isDark()
-		if (this == Dynamic) platformContext.systemColorScheme(isDark)?.let { return it }
+		if (accentSeed == null && this == Dynamic) platformContext.systemColorScheme(isDark)?.let { return it }
 		val theme = if (this == Dynamic) Life else this
 		return rememberDynamicColorScheme(
-			seedColor = theme.seed ?: HsvColor(
+			seedColor = accentSeed ?: theme.seed ?: HsvColor(
 				hue = preferenceManager.paletteAccentH,
 				saturation = 1f,
 				value = 1f

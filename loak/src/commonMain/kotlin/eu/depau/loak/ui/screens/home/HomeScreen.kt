@@ -105,6 +105,7 @@ import eu.depau.loak.ui.screens.home.viewmodels.HomeViewModel
 import eu.depau.loak.ui.screens.playlist.components.PlaylistListScreenGridItem
 import eu.depau.loak.ui.screens.playlist.viewmodels.PlaylistListViewModel
 import eu.depau.loak.ui.screens.share.dialogs.ShareDialog
+import eu.depau.loak.ui.theme.GenreTint
 import eu.depau.loak.ui.util.withoutTop
 import eu.depau.loak.ui.viewmodel.RootViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -118,6 +119,8 @@ fun HomeScreen() {
 	val persistentViewModelStoreOwner = koinInject<PersistentViewModelStoreOwner>()
 	val viewModel = koinViewModel<HomeViewModel>(viewModelStoreOwner = persistentViewModelStoreOwner)
 	val state by viewModel.state.collectAsStateWithLifecycle()
+	val selectedGenre by viewModel.selectedGenre.collectAsStateWithLifecycle()
+	GenreTint(selectedGenre)
 	val scrollBehavior = rootTopBarScrollBehavior()
 	val gridState = rememberLazyGridState()
 

@@ -44,6 +44,7 @@ import eu.depau.loak.ui.screens.home.HomeFeed
 import eu.depau.loak.ui.screens.home.viewmodels.HomeViewModel
 import eu.depau.loak.ui.screens.library.components.libraryScreenOverviewButton
 import eu.depau.loak.ui.screens.share.dialogs.ShareDialog
+import eu.depau.loak.ui.theme.GenreTint
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -55,6 +56,7 @@ fun GenreDetailScreen(
 	genreName: String
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
+	GenreTint(genreName)
 
 	val viewModel = koinViewModel<HomeViewModel>(
 		key = "genre_feed_$genreName",

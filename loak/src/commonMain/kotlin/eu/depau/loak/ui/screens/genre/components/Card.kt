@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.materialkolor.rememberDynamicColorScheme
-import dev.zt64.compose.pipette.HsvColor
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.count_albums
 import org.jetbrains.compose.resources.pluralStringResource
@@ -32,7 +31,7 @@ import eu.depau.loak.domain.models.settings.ThemeMode
 import eu.depau.loak.ui.components.common.CoverArt
 import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.theme.defaultFont
-import kotlin.math.abs
+import eu.depau.loak.ui.theme.genreColor
 
 @Composable
 fun GenreListScreenCard(
@@ -49,13 +48,7 @@ fun GenreListScreenCard(
 			ThemeMode.Light -> false
 		}
 	}
-	val seedColor = remember(genre.name) {
-		HsvColor(
-			hue = abs(genre.name.hashCode() % 360).toFloat(),
-			saturation = 0.6f,
-			value = 0.5f
-		).toColor()
-	}
+	val seedColor = remember(genre.name) { genreColor(genre.name) }
 	val colorScheme = rememberDynamicColorScheme(
 		seedColor = seedColor,
 		isDark = isDark

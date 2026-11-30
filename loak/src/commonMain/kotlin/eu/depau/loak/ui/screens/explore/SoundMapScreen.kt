@@ -67,6 +67,8 @@ import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.common.CoverArt
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.screens.alchemy.SaveSongsSheet
+import eu.depau.loak.ui.theme.genreColor
+import eu.depau.loak.ui.theme.soundMapGenres
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -75,21 +77,13 @@ import kotlin.math.hypot
 /** A style on the map: AudioMuse-AI's top tags, the most common ones by name, the rest Other. */
 class MapStyle(val key: String, val label: String, val color: Color)
 
-private val knownStyles = listOf(
-	"electronic" to "Electronic", "pop" to "Pop", "rock" to "Rock", "dance" to "Dance",
-	"jazz" to "Jazz", "hip-hop" to "Hip-hop", "indie" to "Indie", "rnb" to "R&B"
-)
-private val palette = listOf(
-	Color(0xFF5B6CF0), Color(0xFFE0569B), Color(0xFFD9534F), Color(0xFF9C5BD6),
-	Color(0xFFE0A030), Color(0xFF2E9E8F), Color(0xFF6BAF3A), Color(0xFFB0705A)
-)
 private const val OTHER = ""
 
 /** The known styles this map has, by size, then Other. */
 fun soundMapStyles(points: List<SoundMapPoint>): List<MapStyle> {
 	val counts = points.groupingBy { it.style.lowercase() }.eachCount()
-	return knownStyles.mapIndexedNotNull { i, (key, label) ->
-		MapStyle(key, label, palette[i]).takeIf { (counts[key] ?: 0) > 0 }
+	return soundMapGenres.mapNotNull { (key, label) ->
+		MapStyle(key, label, genreColor(key)).takeIf { (counts[key] ?: 0) > 0 }
 	}.sortedByDescending { counts[it.key] } + MapStyle(OTHER, "Other", Color(0xFF8A8F99))
 }
 
