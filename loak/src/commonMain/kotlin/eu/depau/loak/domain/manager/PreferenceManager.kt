@@ -96,6 +96,8 @@ class PreferenceManager(
 			setCrashReportingEnabled(value)
 		}
 	var checkForUpdates by preference(true)
+	/** Shaking the phone opens the feedback sheet (Android, iOS). */
+	var shakeToSendFeedback by preference(true)
 	var explicitContentPlayback by preference(ExplicitContentPlayback.Allowed)
 	var autoFillQueue by preference(true)
 	/** Save the queue to the server as playback goes, for the user's other devices. */

@@ -137,6 +137,9 @@
 	<string name="subtitle_include_logs">Server addresses and credentials are removed</string>
 	<string name="info_feedback_diagnostics">Sent to the developer through Sentry, with your recent actions, device and app version.</string>
 	<string name="notice_feedback_sent">Thanks for the feedback!</string>
+	<string name="option_shake_to_send_feedback">Shake to send feedback</string>
+	<string name="subtitle_shake_to_send_feedback">Shake your phone anywhere in the app</string>
+	<string name="action_turn_off_shake_feedback">Shaken by accident? Turn this off</string>
 	<string name="option_radio_name">Name</string>
 	<string name="option_radio_stream_url">Stream URL</string>
 	<string name="option_radio_homepage_url">Homepage URL</string>

@@ -20,9 +20,11 @@ import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_send_feedback
 import eu.depau.loak.generated.resources.info_app_version
 import eu.depau.loak.generated.resources.option_check_for_updates
+import eu.depau.loak.generated.resources.option_shake_to_send_feedback
 import eu.depau.loak.generated.resources.subtitle_check_for_updates
 import eu.depau.loak.generated.resources.subtitle_send_feedback
 import eu.depau.loak.generated.resources.subtitle_send_feedback_disabled
+import eu.depau.loak.generated.resources.subtitle_shake_to_send_feedback
 import eu.depau.loak.generated.resources.title_about_loak
 import eu.depau.loak.generated.resources.title_feedback
 import eu.depau.loak.generated.resources.title_links
@@ -105,10 +107,14 @@ fun SettingsAboutScreen() {
 			}
 
 			SettingsGroup(title = { Text(stringResource(Res.string.title_feedback)) }) {
+				// phones only: a laptop or a browser tab has nothing to shake
+				val shake = platformContext.platformType == PlatformType.Android
+					|| platformContext.platformType == PlatformType.IOS
+				val count = if (shake) 2 else 1
 				SettingsNavItem(
 					onClick = { feedback.open() },
 					enabled = feedback.available,
-					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1),
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count),
 					content = { Text(stringResource(Res.string.action_send_feedback)) },
 					supportingContent = {
 						Text(stringResource(
@@ -117,6 +123,16 @@ fun SettingsAboutScreen() {
 						))
 					}
 				)
+				if (shake) {
+					SettingsToggleItem(
+						checked = preferenceManager.shakeToSendFeedback,
+						onCheckedChange = { preferenceManager.shakeToSendFeedback = it },
+						enabled = feedback.available,
+						content = { Text(stringResource(Res.string.option_shake_to_send_feedback)) },
+						supportingContent = { Text(stringResource(Res.string.subtitle_shake_to_send_feedback)) },
+						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2)
+					)
+				}
 			}
 
 			SettingsGroup(title = { Text(stringResource(Res.string.title_links)) }) {

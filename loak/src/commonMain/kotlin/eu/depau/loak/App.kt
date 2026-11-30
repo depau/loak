@@ -162,6 +162,7 @@ import eu.depau.loak.ui.components.sheets.DesktopUpdateSheet
 import eu.depau.loak.ui.components.sheets.FeedbackSheet
 import eu.depau.loak.ui.components.sheets.LocalFeedback
 import eu.depau.loak.ui.components.sheets.rememberFeedbackController
+import eu.depau.loak.ui.util.ShakeEffect
 import eu.depau.loak.ui.components.snackbars.LoakSnackBar
 import eu.depau.loak.ui.navigation.BottomSheetSceneStrategy
 import eu.depau.loak.ui.navigation.NowPlayingSceneStrategy
@@ -636,7 +637,16 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 						DesktopUpdateSheet()
 					}
 
-					feedback.request?.let { FeedbackSheet(it, onDismiss = feedback::close) }
+					feedback.request?.let {
+						FeedbackSheet(
+							it,
+							onDismiss = feedback::close,
+							onTurnOffShake = { feedback.close(); actions.about() }
+						)
+					}
+					if (inApp && feedback.available && preferenceManager.shakeToSendFeedback) {
+						ShakeEffect { feedback.open(fromShake = true) }
+					}
 
 					if (localNetworkDenied) {
 						FormDialog(

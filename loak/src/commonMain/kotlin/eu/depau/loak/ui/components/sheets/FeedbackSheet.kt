@@ -52,6 +52,7 @@ import eu.depau.loak.generated.resources.action_cancel
 import eu.depau.loak.generated.resources.action_send
 import eu.depau.loak.generated.resources.action_send_feedback
 import eu.depau.loak.generated.resources.hint_feedback_message
+import eu.depau.loak.generated.resources.action_turn_off_shake_feedback
 import eu.depau.loak.generated.resources.info_feedback_diagnostics
 import eu.depau.loak.generated.resources.notice_feedback_sent
 import eu.depau.loak.generated.resources.option_feedback_email
@@ -133,7 +134,7 @@ fun rememberFeedbackController(): FeedbackController {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit) {
+fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit, onTurnOffShake: () -> Unit) {
 	val snackBars = koinInject<SnackBarManager>()
 	val message = rememberTextFieldState()
 	val email = rememberTextFieldState()
@@ -221,6 +222,11 @@ fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit) {
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				modifier = Modifier.padding(horizontal = 8.dp)
 			)
+			if (request.fromShake) {
+				TextButton(onClick = onTurnOffShake, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+					Text(stringResource(Res.string.action_turn_off_shake_feedback))
+				}
+			}
 			Row(
 				Modifier.fillMaxWidth(),
 				horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
