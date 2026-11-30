@@ -1,7 +1,9 @@
 package eu.depau.loak.ui.components.snackbars
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -15,7 +17,10 @@ fun LoakSnackBar(
 	modifier: Modifier = Modifier
 ) {
 	Snackbar(
-		modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars),
+		// the keyboard covers the nav bar, so sit above whichever is taller
+		modifier = modifier.windowInsetsPadding(
+			WindowInsets.navigationBars.union(WindowInsets.ime)
+		),
 		snackbarData = snackBarData,
 		shape = MaterialTheme.shapes.large,
 		containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

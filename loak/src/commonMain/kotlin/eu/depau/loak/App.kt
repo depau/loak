@@ -641,9 +641,10 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 					// last child of the root, so snackbars always sit over the in-layout player sheet
 					// (open morph, karaoke overlay). The bar-height gap rides the mini player and
 					// nav bar when a screen shows them (and the snackbar's own LoakSnackBar pads the
-					// nav bars); it drops as the player sheet opens so the snackbar doesn't float
-					// above a player that covers the bars. Material3 ModalBottomSheet pages render
-					// in their own window, above this host — their snackbars can't be overlaid here.
+					// nav bars and the keyboard); it drops as the player sheet opens so the snackbar
+					// doesn't float above a player that covers the bars. Material3 ModalBottomSheet
+					// pages render in their own window, above this host — their snackbars can't be
+					// overlaid here.
 					val snackBarInset = if (!playerSheet.isVisible)
 						scrollManager.barHeights.values.maxOrNull() ?: 0.dp
 					else 0.dp
