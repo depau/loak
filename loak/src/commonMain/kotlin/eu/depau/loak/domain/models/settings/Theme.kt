@@ -69,7 +69,8 @@ enum class Theme(
 			).toColor(),
 			isDark = isDark,
 			specVersion = ColorSpec.SpecVersion.SPEC_2025,
-			style = preferenceManager.paletteStyle(theme)
+			// a genre keeps its own mood (dark, muted, bright) whatever style the theme wears
+			style = if (accentSeed != null) PaletteStyle.Content else preferenceManager.paletteStyle(theme)
 		)
 	}
 }
