@@ -6,7 +6,6 @@ import eu.depau.loak.icons.outlined.Close
 import eu.depau.loak.ui.util.verticalWheelToParent
 import eu.depau.loak.ui.util.onSecondaryClick
 import eu.depau.loak.ui.util.shimmerLoading
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -71,7 +70,6 @@ import eu.depau.loak.icons.filled.Play
 import eu.depau.loak.icons.outlined.ChevronForward
 import eu.depau.loak.ui.components.common.CoverArt
 import eu.depau.loak.ui.navigation.Screen
-import eu.depau.loak.ui.theme.genreColor
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -156,7 +154,6 @@ fun GenreChips(genres: List<String>, selected: String?, onSelect: (String?) -> U
 				selected = genre == selected,
 				onClick = { onSelect(if (genre == selected) null else genre) },
 				label = { Text(genre) },
-				leadingIcon = { Canvas(Modifier.size(10.dp)) { drawCircle(genreColor(genre)) } },
 				// the X tells that tapping it again clears the filter
 				trailingIcon = if (genre == selected) {
 					{ Icon(Icons.Outlined.Close, null, Modifier.size(18.dp)) }
