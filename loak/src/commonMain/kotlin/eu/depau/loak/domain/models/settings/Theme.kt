@@ -3,10 +3,11 @@ package eu.depau.loak.domain.models.settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.rememberDynamicColorScheme
+import com.materialkolor.dynamicColorScheme
 import dev.zt64.compose.pipette.HsvColor
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.theme_canopy
@@ -61,17 +62,24 @@ enum class Theme(
 		val isDark = preferenceManager.themeMode.isDark()
 		if (accentSeed == null && this == Dynamic) platformContext.systemColorScheme(isDark)?.let { return it }
 		val theme = if (this == Dynamic) Life else this
-		return rememberDynamicColorScheme(
-			seedColor = accentSeed ?: theme.seed ?: HsvColor(
-				hue = preferenceManager.paletteAccentH,
-				saturation = 1f,
-				value = 1f
-			).toColor(),
-			isDark = isDark,
-			specVersion = ColorSpec.SpecVersion.SPEC_2025,
-			// a genre keeps its own mood (dark, muted, bright) whatever style the theme wears
-			style = if (accentSeed != null) PaletteStyle.Content else preferenceManager.paletteStyle(theme)
-		)
+		val seed = accentSeed ?: theme.seed ?: HsvColor(
+			hue = preferenceManager.paletteAccentH,
+			saturation = 1f,
+			value = 1f
+		).toColor()
+		// A genre keeps its own mood (dark, muted, bright) whatever style the theme wears.
+		val style = if (accentSeed != null) PaletteStyle.Content else preferenceManager.paletteStyle(theme)
+		// Remembered on its own values here: the app's fade compares schemes by identity, so a
+		// scheme rebuilt on every composition would restart the fade forever.
+		return remember(seed, isDark, style) {
+			println("LOAKPROBE scheme recompute seed=$seed isDark=$isDark style=$style")
+			dynamicColorScheme(
+				seedColor = seed,
+				isDark = isDark,
+				style = style,
+				specVersion = ColorSpec.SpecVersion.SPEC_2025
+			)
+		}
 	}
 }
 
