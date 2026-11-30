@@ -52,6 +52,7 @@ internal fun browserPageTitle(screen: Screen?, onTitle: (String) -> Unit) {
 		is Screen.GenreDetail -> screen.genreName
 		is Screen.SongList -> stringResource(Res.string.title_songs)
 		Screen.Library -> stringResource(Res.string.title_library)
+		Screen.History -> stringResource(Res.string.title_listening_history)
 		is Screen.Alchemy -> stringResource(Res.string.title_song_alchemy)
 		is Screen.AskAI -> stringResource(Res.string.action_ask_ai_playlist)
 		is Screen.DescribeMix -> stringResource(Res.string.title_describe_mix)

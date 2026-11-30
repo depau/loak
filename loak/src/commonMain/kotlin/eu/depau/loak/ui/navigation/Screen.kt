@@ -183,6 +183,11 @@ sealed interface Screen : NavKey {
 	@Serializable
 	data object Recap : Screen
 
+	/** Song by song, what was listened to, newest first. */
+	@Immutable
+	@Serializable
+	data object History : Screen
+
 	@Immutable
 	@Serializable
 	data object PlaybackSpeed : Screen

@@ -71,6 +71,7 @@ import eu.depau.loak.icons.outlined.PlaylistPlay
 import eu.depau.loak.icons.outlined.Radio
 import eu.depau.loak.icons.outlined.RecentlyAdded
 import eu.depau.loak.icons.outlined.Refresh
+import eu.depau.loak.icons.outlined.Replay
 import eu.depau.loak.icons.outlined.Share
 import eu.depau.loak.icons.outlined.Shuffle
 import eu.depau.loak.icons.outlined.Star
@@ -147,8 +148,9 @@ fun LibraryScreen() {
 		),
 		listOf(
 			LibraryRow(Icons.Outlined.BarChart, Res.string.title_recap, null, Screen.Recap),
+			LibraryRow(Icons.Outlined.History, Res.string.title_listening_history, null, Screen.History),
 			LibraryRow(Icons.Outlined.RecentlyAdded, Res.string.lens_recently_added, null, Screen.AlbumList(true, DomainAlbumListType.Newest)),
-			LibraryRow(Icons.Outlined.History, Res.string.title_recently_played, null, Screen.AlbumList(true, DomainAlbumListType.Recent)),
+			LibraryRow(Icons.Outlined.Replay, Res.string.title_recently_played, null, Screen.AlbumList(true, DomainAlbumListType.Recent)),
 			LibraryRow(Icons.Outlined.BarChart, Res.string.lens_most_played, null, Screen.AlbumList(true, DomainAlbumListType.Frequent)),
 			LibraryRow(Icons.Outlined.Trophy, Res.string.lens_highest_rated, null, Screen.AlbumList(true, DomainAlbumListType.Highest)),
 			LibraryRow(Icons.Outlined.Shuffle, Res.string.lens_random, null, Screen.AlbumList(true, DomainAlbumListType.Random)),

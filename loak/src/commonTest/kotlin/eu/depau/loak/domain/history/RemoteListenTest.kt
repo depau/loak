@@ -7,6 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+private const val KOITO = "https://koito.example"
+
 /**
  * The wire shapes of the three remote sources, as each API actually sends them. These are the
  * part of a source that breaks when the other side changes something, and the part that no
@@ -75,7 +77,8 @@ class RemoteListenTest {
 				{"time":"2026-10-16T09:30:00Z","track":{"id":41,"title":"Dracula",
 				 "artists":[{"id":7,"name":"Tame Impala"}],"image":[]}}
 				"""
-			)
+			),
+			KOITO
 		)
 		assertEquals("Dracula", listen?.title)
 		assertEquals("Tame Impala", listen?.artist)
@@ -83,13 +86,33 @@ class RemoteListenTest {
 		// Koito's listens carry no identifiers at all
 		assertNull(listen?.mbid)
 		assertNull(listen?.isrc)
+		// an empty image list is no image
+		assertNull(listen?.imageUrl)
+	}
+
+	@Test
+	fun koitoListenReadsItsImage() {
+		val listen = koitoListenOf(
+			json(
+				"""
+				{"time":"2026-10-16T09:30:00Z","track":{"title":"T","artists":[{"name":"A"}],
+				 "image":{"small":"/images/small/x.jpg","medium":"/images/medium/x.jpg"}}}
+				"""
+			),
+			KOITO
+		)
+		assertEquals("$KOITO/images/medium/x.jpg", listen?.imageUrl)
 	}
 
 	@Test
 	fun koitoListenWithoutATrackOrArtistIsDropped() {
-		assertNull(koitoListenOf(json("""{"time":"2026-10-16T09:30:00Z"}""")))
-		assertNull(koitoListenOf(json("""{"time":"2026-10-16T09:30:00Z","track":{"title":"T","artists":[]}}""")))
-		assertNull(koitoListenOf(json("""{"time":"not a time","track":{"title":"T","artists":[{"name":"A"}]}}""")))
+		assertNull(koitoListenOf(json("""{"time":"2026-10-16T09:30:00Z"}"""), KOITO))
+		assertNull(
+			koitoListenOf(json("""{"time":"2026-10-16T09:30:00Z","track":{"title":"T","artists":[]}}"""), KOITO)
+		)
+		assertNull(
+			koitoListenOf(json("""{"time":"not a time","track":{"title":"T","artists":[{"name":"A"}]}}"""), KOITO)
+		)
 	}
 
 	@Test
@@ -100,7 +123,8 @@ class RemoteListenTest {
 				{"time":"2026-10-16T09:30:00Z","track":{"title":"T",
 				 "artists":[{"id":1},{"id":2,"name":"Second"},{"id":3,"name":"Third"}]}}
 				"""
-			)
+			),
+			KOITO
 		)
 		assertEquals("Second", listen?.artist)
 	}

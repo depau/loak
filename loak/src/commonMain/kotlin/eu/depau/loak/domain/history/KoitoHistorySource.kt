@@ -137,11 +137,11 @@ fun koitoRecap(
 }
 
 /**
- * Maps one Koito listen. Null without a timestamp, a title or an artist — Koito fills all
- * three in, but a partial response should not put a blank row into the ranking. Pure, so it
- * can be tested without the network.
+ * Maps one Koito listen, its image read from [base]. Null without a timestamp, a title or an
+ * artist — Koito fills all three in, but a partial response should not put a blank row into the
+ * ranking. Pure, so it can be tested without the network.
  */
-fun koitoListenOf(item: JsonObject): RemoteListen? {
+fun koitoListenOf(item: JsonObject, base: String): RemoteListen? {
 	val time = item["time"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
 		?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
 	val track = item["track"] as? JsonObject ?: return null
@@ -149,7 +149,12 @@ fun koitoListenOf(item: JsonObject): RemoteListen? {
 	val artist = (track["artists"] as? JsonArray)?.firstNotNullOfOrNull { entry ->
 		(entry as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
 	} ?: return null
-	return RemoteListen(title = title, artist = artist, at = time.epochSeconds)
+	return RemoteListen(
+		title = title,
+		artist = artist,
+		at = time.epochSeconds,
+		imageUrl = koitoImage(base, track["image"])
+	)
 }
 
 /**
@@ -286,7 +291,8 @@ class KoitoHistorySource(
 				mapOf(
 					"limit" to minOf(limit, PAGE_SIZE),
 					"page" to number,
-					"from" to from,
+					// Koito takes a zero `from` for no span at all, and ignores `to` with it
+					"from" to from.coerceAtLeast(1),
 					"to" to to
 				)
 			) as? JsonObject
@@ -298,7 +304,7 @@ class KoitoHistorySource(
 				// failing still leaves the pages before it.
 				val body = fetchPage(page) ?: return@withContext if (page == 1) null else listens.take(limit)
 				val items = (body["items"] as? JsonArray)
-					?.mapNotNull { (it as? JsonObject)?.let(::koitoListenOf) }
+					?.mapNotNull { (it as? JsonObject)?.let { item -> koitoListenOf(item, base) } }
 					.orEmpty()
 				listens += items
 				if (items.isEmpty() || body["has_next_page"]?.jsonPrimitive?.booleanOrNull != true) break

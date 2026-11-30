@@ -267,7 +267,9 @@ class ListenBrainzClient(engine: HttpClientEngine? = null) {
 			try {
 				val response = client.get("$baseUrl/user/$username/listens") {
 					parameter("count", count.coerceIn(1, MAX_LISTENS))
-					parameter("min_ts", from)
+					// with a min_ts, ListenBrainz answers with the listens right after it
+					// rather than the newest before max_ts: a page back in time needs none
+					if (from > 0) parameter("min_ts", from)
 					parameter("max_ts", to)
 				}
 				if (!response.status.isSuccess()) {

@@ -61,7 +61,7 @@ import eu.depau.loak.ui.theme.SmallCoverArtShape
 /**
  * A song in a list: tap plays it ([onClick]), long-press opens its [SongActionsSheet], and
  * swiping it ([SongSwipeBox]) queues it, unless the list scrolls sideways ([swipeable] false).
- * [onStarredChange]: see [SongActionsSheet].
+ * [onStarredChange]: see [SongActionsSheet]. [trailingText] ends the row, e.g. when it was played.
  */
 @Composable
 fun SongRow(
@@ -70,7 +70,8 @@ fun SongRow(
 	modifier: Modifier = Modifier,
 	download: DownloadEntity? = null,
 	swipeable: Boolean = true,
-	onStarredChange: (() -> Unit)? = null
+	onStarredChange: (() -> Unit)? = null,
+	trailingText: String? = null
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val player = koinInject<MediaPlayerViewModel>()
@@ -95,12 +96,12 @@ fun SongRow(
 	) {
 		SongRowContent(
 			song, onClick, Modifier.fillMaxWidth(), download, starredState, isCurrentTrack,
-			isExplicit, maybeUnavailable, onLongClick
+			isExplicit, maybeUnavailable, onLongClick, trailingText
 		)
 	} else {
 		SongRowContent(
 			song, onClick, modifier, download, starredState, isCurrentTrack, isExplicit,
-			maybeUnavailable, onLongClick
+			maybeUnavailable, onLongClick, trailingText
 		)
 	}
 
@@ -122,7 +123,8 @@ private fun SongRowContent(
 	isCurrentTrack: Boolean,
 	isExplicit: Boolean,
 	maybeUnavailable: Boolean,
-	onLongClick: () -> Unit
+	onLongClick: () -> Unit,
+	trailingText: String?
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val player = koinInject<MediaPlayerViewModel>()
@@ -223,6 +225,13 @@ private fun SongRowContent(
 					Waveform(
 						modifier = Modifier.padding(end = 12.dp),
 						isPlaying = !playerState.isPaused
+					)
+				}
+				trailingText?.let {
+					Text(
+						it,
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant
 					)
 				}
 			}

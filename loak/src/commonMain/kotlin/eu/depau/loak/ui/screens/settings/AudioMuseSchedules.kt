@@ -91,7 +91,8 @@ private val taskNames = mapOf(
 	"alchemy_radio" to Res.string.task_alchemy_radio
 )
 
-private val dayNames = listOf(
+/** Short weekday names, Sunday first as cron counts them. */
+internal val dayNames = listOf(
 	Res.string.day_0, Res.string.day_1, Res.string.day_2, Res.string.day_3,
 	Res.string.day_4, Res.string.day_5, Res.string.day_6
 )

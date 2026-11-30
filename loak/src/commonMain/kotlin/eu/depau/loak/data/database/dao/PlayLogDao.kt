@@ -16,6 +16,10 @@ interface PlayLogDao {
 	@Query("SELECT * FROM PlayLogEntity WHERE playedAt >= :from AND playedAt < :to ORDER BY playedAt")
 	suspend fun playsBetween(from: Long, to: Long): List<PlayLogEntity>
 
+	/** The [limit] plays before [before], newest first: one page of the listening history. */
+	@Query("SELECT * FROM PlayLogEntity WHERE playedAt < :before ORDER BY playedAt DESC LIMIT :limit")
+	suspend fun playsBefore(before: Long, limit: Int): List<PlayLogEntity>
+
 	/** How many times each song was played since [since]. */
 	@Query(
 		"SELECT songId, COUNT(*) AS count FROM PlayLogEntity WHERE playedAt >= :since GROUP BY songId"

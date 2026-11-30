@@ -12,6 +12,7 @@ import eu.depau.loak.domain.manager.AudioFetcher
 import eu.depau.loak.domain.manager.AudioStore
 import eu.depau.loak.domain.manager.DownloadManager
 import eu.depau.loak.domain.history.CombinedHistory
+import eu.depau.loak.domain.history.HistoryFeed
 import eu.depau.loak.domain.history.HistorySourceRegistry
 import eu.depau.loak.domain.history.KoitoHistorySource
 import eu.depau.loak.domain.history.LastFmHistorySource
@@ -110,6 +111,7 @@ val managerModule = module {
 		val registry = get<HistorySourceRegistry>()
 		CombinedHistory { listOfNotNull(local, registry.current()?.let { RemoteHistory(it, get()) }) }
 	}
+	singleOf(::HistoryFeed)
 	singleOf(::NetworkStatsManager)
 	// eager: sweeps leftovers and evicts on startup
 	single(createdAtStart = true) {

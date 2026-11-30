@@ -13,7 +13,9 @@ data class RemoteListen(
 	/** MusicBrainz recording id, when the source carries one. */
 	val mbid: String? = null,
 	/** ISRC, when the source carries one. */
-	val isrc: String? = null
+	val isrc: String? = null,
+	/** The source's own image of it, shown for a listen the library does not have. */
+	val imageUrl: String? = null
 )
 
 /**

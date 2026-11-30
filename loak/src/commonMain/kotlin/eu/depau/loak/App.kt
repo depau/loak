@@ -23,6 +23,7 @@ import eu.depau.loak.ui.screens.settings.LidarrConnectScreen
 import eu.depau.loak.ui.screens.settings.LidarrSettingsScreen
 import eu.depau.loak.ui.screens.settings.SettingsLidarrCustomHeadersScreen
 import eu.depau.loak.ui.screens.recap.RecapScreen
+import eu.depau.loak.ui.screens.history.HistoryScreen
 import eu.depau.loak.ui.screens.settings.ListenBrainzSettingsScreen
 import eu.depau.loak.ui.screens.settings.ListeningHistorySettingsScreen
 import eu.depau.loak.ui.screens.settings.HistorySourceConnectScreen
@@ -853,6 +854,9 @@ private fun entryProvider(
 		}
 		entry<Screen.Recap> {
 			RecapScreen()
+		}
+		entry<Screen.History> {
+			HistoryScreen()
 		}
 		entry<Screen.Settings.ListenBrainz>(metadata = detailPane("settings")) {
 			ListenBrainzSettingsScreen()

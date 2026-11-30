@@ -101,6 +101,8 @@ abstract class UserFlows {
 			"Random" to "Third Rail",
 			"Starred" to "Nothing's starred",
 			"Recap" to "Nothing has been played in this period yet.",
+			// a fresh install has played nothing and reads no scrobbler
+			"Listening history" to "Nothing played yet",
 			"Playlists" to "UI Test Mix",
 			"Shares" to "No shares",
 		)) {

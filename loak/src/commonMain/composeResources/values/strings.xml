@@ -1196,6 +1196,28 @@
 		<item quantity="other">%1$d plays</item>
 	</plurals>
 	<string name="info_recap_share">My %1$s in Lo'ak</string>
+	<string name="info_history_source_local">This device</string>
+	<string name="info_history_empty">Nothing played yet</string>
+	<string name="info_history_empty_detail">Songs you play show up here, newest first.</string>
+	<string name="info_not_in_library">Not in library</string>
+	<string name="label_today">Today</string>
+	<string name="label_yesterday">Yesterday</string>
+	<!-- weekday, day of the month, month: "Mon 24 Nov" -->
+	<string name="info_history_day">%1$s %2$d %3$s</string>
+	<!-- weekday, day of the month, month, year: "Mon 24 Nov 2025" -->
+	<string name="info_history_day_year">%1$s %2$d %3$s %4$d</string>
+	<string name="month_1">Jan</string>
+	<string name="month_2">Feb</string>
+	<string name="month_3">Mar</string>
+	<string name="month_4">Apr</string>
+	<string name="month_5">May</string>
+	<string name="month_6">Jun</string>
+	<string name="month_7">Jul</string>
+	<string name="month_8">Aug</string>
+	<string name="month_9">Sep</string>
+	<string name="month_10">Oct</string>
+	<string name="month_11">Nov</string>
+	<string name="month_12">Dec</string>
 	<string name="title_discover_sources">Search, previews &amp; charts</string>
 	<string name="title_discover_extras">Extras</string>
 	<string name="info_deezer_on">Deezer · on</string>

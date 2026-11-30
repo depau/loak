@@ -76,6 +76,9 @@ object TestFakes {
 		override suspend fun playsBetween(from: Long, to: Long) =
 			plays.filter { it.playedAt in from until to }.sortedBy { it.playedAt }
 
+		override suspend fun playsBefore(before: Long, limit: Int) =
+			plays.filter { it.playedAt < before }.sortedByDescending { it.playedAt }.take(limit)
+
 		override suspend fun playCountsSince(since: Long) = plays
 			.filter { it.playedAt >= since }
 			.groupingBy { it.songId }.eachCount()
