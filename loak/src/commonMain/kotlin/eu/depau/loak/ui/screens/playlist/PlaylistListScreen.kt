@@ -332,7 +332,12 @@ fun PlaylistListScreen(
 				selectedViewMode = selectedViewMode
 			) {
 				if (availableKinds.size > 1) item(span = { GridItemSpan(maxLineSpan) }) {
-					PlaylistKindFilterRow(availableKinds, kindFilter, { kindFilter = it })
+					// the grid insets its items in grid mode only; list rows inset themselves
+					PlaylistKindFilterRow(
+						availableKinds, kindFilter, { kindFilter = it },
+						if (selectedViewMode == ListViewMode.List) Modifier.padding(horizontal = 16.dp)
+						else Modifier
+					)
 				}
 				playlistListScreenContent(
 					state = shownState,
