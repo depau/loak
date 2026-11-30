@@ -88,6 +88,8 @@ fun runDesktopApp(
 	// it, from before the app starts until the test has disposed the composition
 	Dispatchers.setMain(Dispatchers.Swing)
 	stopKoin() // after a flow that timed out, its app is still around
+	// tests outside these flows (RecapHistoryUiTest) leave their session behind on purpose
+	desktopDataDir.listFiles()?.forEach { it.deleteRecursively() }
 	var app = DesktopApp(onPlayer)
 	try {
 		runDesktopComposeUiTest(width, height, testTimeout = testTimeout) {
