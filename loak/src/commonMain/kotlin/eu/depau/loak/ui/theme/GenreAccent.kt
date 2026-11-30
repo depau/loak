@@ -23,17 +23,13 @@ class GenreAccent {
 /** Null where nothing provides one: the app's own theme, as before there was a tint. */
 val LocalGenreAccent = compositionLocalOf<GenreAccent?> { null }
 
-/** While this screen is shown, the app wears [genre]'s colour; it fades back on leaving. */
+/** While this screen is shown, the app wears [genre]'s colour; it goes back on leaving. */
 @Composable
 fun GenreTint(genre: String?) {
 	val accent = LocalGenreAccent.current ?: return
 	val color = genre?.let(::genreColor)
 	DisposableEffect(accent, color) {
-		println("LOAKPROBE tint start genre=$genre color=$color")
 		val release = color?.let(accent::push)
-		onDispose {
-			println("LOAKPROBE tint end genre=$genre")
-			release?.invoke()
-		}
+		onDispose { release?.invoke() }
 	}
 }

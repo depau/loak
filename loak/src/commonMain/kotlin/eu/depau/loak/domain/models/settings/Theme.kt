@@ -72,7 +72,6 @@ enum class Theme(
 		// Remembered on its own values here: the app's fade compares schemes by identity, so a
 		// scheme rebuilt on every composition would restart the fade forever.
 		return remember(seed, isDark, style) {
-			println("LOAKPROBE scheme recompute seed=$seed isDark=$isDark style=$style")
 			dynamicColorScheme(
 				seedColor = seed,
 				isDark = isDark,
