@@ -203,6 +203,10 @@ suspend fun ComposeUiTest.openPlayer(song: String) = click(
  */
 suspend fun ComposeUiTest.showQueuePane() {
 	val show = description("Show queue")
+	// the player is still opening: the pane's button or the sheet's tabs show up a frame later
+	await({ "The player showed neither its queue pane button nor its tabs" }) {
+		isShown(show) || isShown(tab("Lyrics"))
+	}
 	if (isShown(show)) click(show)
 }
 
