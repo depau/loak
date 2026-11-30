@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.theme
 
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -18,9 +19,13 @@ fun LoakTheme(
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val accentSeed = LocalGenreAccent.current?.color
-	val chosenTheme = preferenceManager.theme
-	val chosenScheme = chosenTheme.colorScheme(accentSeed)
-	val scheme = animateColorScheme(colorScheme ?: chosenScheme)
+	// A screen that brings its own scheme keeps it as it is: animating a scheme that is derived
+	// from the live theme (cover-art theming reads MaterialTheme.colorScheme.primary) would chase
+	// its own tail, and the app never stops recomposing.
+	val scheme = colorScheme ?: animateColorScheme(
+		preferenceManager.theme.colorScheme(accentSeed),
+		animationSpec = { tween(450) }
+	)
 	val motionScheme = remember { MotionScheme.expressive() }
 	val shapes = Shapes(
 		extraSmall = ContinuousRoundedRectangle(ShapeDefaults.ExtraSmall.topStart),
