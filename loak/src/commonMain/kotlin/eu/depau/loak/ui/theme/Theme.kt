@@ -25,7 +25,7 @@ fun LoakTheme(
 	// its own tail, and the app never stops recomposing.
 	val target = preferenceManager.theme.colorScheme(accentSeed)
 	ThemeProbe.target(target)
-	val scheme = colorScheme ?: animateColorScheme(target, animationSpec = { tween(450) })
+	val scheme = colorScheme ?: target
 	ThemeProbe.scheme(scheme, colorScheme == null)
 	val motionScheme = remember { MotionScheme.expressive() }
 	val shapes = Shapes(
