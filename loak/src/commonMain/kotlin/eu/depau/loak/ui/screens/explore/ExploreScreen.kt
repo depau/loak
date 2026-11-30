@@ -136,7 +136,9 @@ fun ExploreScreen() {
 	}.orEmpty()
 
 	Scaffold(
-		modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+		// nested, no bar takes the scroll behaviour: unbounded, it would eat every scroll
+		modifier = if (nested) Modifier
+		else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
 		topBar = {
 			if (nested) NestedTopBar({ Text(stringResource(Res.string.title_explore)) })
 			else RootTopBar(
