@@ -584,7 +584,7 @@
 	<string name="title_tabs_on_bar">Tabs on the bar</string>
 	<string name="info_tabs_count">%1$d of %2$d</string>
 	<string name="info_tabs_limit">At most %1$d tabs, plus Library. Drag to reorder.</string>
-	<string name="info_tabs_turn_off">Turn a tab off first</string>
+	<string name="info_tabs_full">The bar is full. Turn one off to add another. Drag to reorder.</string>
 	<string name="info_library_fixed">Always on, always last</string>
 	<string name="title_explore">Explore</string>
 	<string name="title_discover">Discover</string>

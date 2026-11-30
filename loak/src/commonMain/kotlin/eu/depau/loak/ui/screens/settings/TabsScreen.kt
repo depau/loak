@@ -95,20 +95,26 @@ fun TabsScreen() {
 						Text(stringResource(Res.string.info_tabs_count, visible, NavbarConfig.MAX_VISIBLE), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 					}
 					Text(
-						stringResource(Res.string.info_tabs_limit, NavbarConfig.MAX_VISIBLE),
+						if (full) stringResource(Res.string.info_tabs_full)
+						else stringResource(Res.string.info_tabs_limit, NavbarConfig.MAX_VISIBLE),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant
 					)
 				}
 			}
 			draggableItems(state = draggable, items = config.tabs, key = { it.id }) { tab, isDragging ->
-				val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
+				val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp)
 				// Home can't go: something has to open first. Discover needs Lidarr set up, and
 				// nothing can be hidden once the bar is full
 				val enabled = tab.id != NavbarTab.Id.HOME &&
 					(tab.id != NavbarTab.Id.DISCOVER || viewModel.discoverAvailable) &&
 					(tab.visible || !full)
-				Surface(shape = MaterialTheme.shapes.large, shadowElevation = elevation, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+				Surface(
+					shape = MaterialTheme.shapes.large,
+					shadowElevation = elevation,
+					color = if (isDragging) MaterialTheme.colorScheme.surfaceBright
+					else MaterialTheme.colorScheme.surfaceContainerHigh
+				) {
 					ListItem(
 						colors = ListItemDefaults.colors(containerColor = Color.Transparent),
 						leadingContent = {
@@ -122,9 +128,6 @@ fun TabsScreen() {
 								Text(stringResource(tab.id.tabLabel()))
 							}
 						},
-						supportingContent = if (!tab.visible && full) {
-							{ Text(stringResource(Res.string.info_tabs_turn_off)) }
-						} else null,
 						trailingContent = {
 							Switch(checked = tab.visible, enabled = enabled, onCheckedChange = { viewModel.toggleVisibility(tab.id) })
 						}
