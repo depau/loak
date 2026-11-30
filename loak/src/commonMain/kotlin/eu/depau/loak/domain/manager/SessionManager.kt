@@ -16,6 +16,12 @@ import dev.zt64.subsonic.api.model.User
 import dev.zt64.subsonic.client.SubsonicAuth
 import dev.zt64.subsonic.client.SubsonicClient
 import io.ktor.client.plugins.UserAgent
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +33,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlin.time.measureTime
 
 class SessionManager(
@@ -234,4 +241,22 @@ fun User.canShare(): Boolean {
 
 fun SessionManager.canUserShare(): Boolean {
 	return this.getCachedUser()?.canShare() ?: false
+}
+
+/**
+ * Scrobbles [id], played at [time] (now when null), or reports it as now playing.
+ *
+ * ponytail: a raw call, because subsonic-client 1.0.0-SNAPSHOT sends time as an ISO date, even
+ * when left out, where the spec wants milliseconds since the epoch: Navidrome ignores it and
+ * takes the time the request arrives, so queued offline plays land at sync time. Use
+ * api.scrobble once it's fixed.
+ */
+suspend fun SessionManager.scrobble(id: String, submission: Boolean, time: Instant? = null) {
+	val body = api.httpClient.get("scrobble.view") {
+		parameter("id", id)
+		parameter("submission", submission)
+		time?.let { parameter("time", it.toEpochMilliseconds()) }
+	}.bodyAsText()
+	val response = Json.parseToJsonElement(body).jsonObject["subsonic-response"]?.jsonObject
+	if (response?.get("status")?.jsonPrimitive?.content != "ok") error("scrobble failed: ${response?.get("error") ?: body}")
 }

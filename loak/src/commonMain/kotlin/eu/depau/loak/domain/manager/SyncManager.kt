@@ -336,11 +336,7 @@ class SyncManager(
 					SyncActionType.CREATE_PLAYLIST,
 					SyncActionType.UPDATE_PLAYLIST,
 					SyncActionType.REORDER_PLAYLIST -> replayPlaylistEdit(action, touched)
-					SyncActionType.SCROBBLE -> sessionManager.api.scrobble(
-						action.itemId,
-						submission = true,
-						time = action.time // i'm sorry for you if this defaults to "now"
-					)
+					SyncActionType.SCROBBLE -> sessionManager.scrobble(action.itemId, submission = true, time = action.time)
 
 					SyncActionType.STAR_0 -> sessionManager.api.setRating(action.itemId, 0)
 					SyncActionType.STAR_1 -> sessionManager.api.setRating(action.itemId, 1)

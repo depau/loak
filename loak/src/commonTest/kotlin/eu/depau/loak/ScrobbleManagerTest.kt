@@ -69,6 +69,9 @@ class ScrobbleManagerTest {
 		override fun now(): Instant = now
 	}
 
+	/** The time param of each submission, as sent. */
+	private val submissionTimes = mutableListOf<String?>()
+
 	/** A fake Subsonic server, pinned to the test scheduler, recording scrobble ops. */
 	private fun fakeServer(
 		scheduler: TestCoroutineScheduler,
@@ -77,8 +80,9 @@ class ScrobbleManagerTest {
 		dispatcher = StandardTestDispatcher(scheduler)
 		addHandler { request ->
 			if (request.url.encodedPath.endsWith("/scrobble.view")) {
-				requests += (request.url.parameters["id"] ?: "") to
-					(request.url.parameters["submission"] == "true")
+				val submission = request.url.parameters["submission"] == "true"
+				requests += (request.url.parameters["id"] ?: "") to submission
+				if (submission) submissionTimes += request.url.parameters["time"]
 			}
 			respond(
 				content = TestFakes.pingJson(),
@@ -192,6 +196,7 @@ class ScrobbleManagerTest {
 			// check runs and scrobbles.
 			elapseTime(clock, 2_000) // 30s: exactly at threshold
 			assertEquals(1, requests.count { it.second }, "30s of 60s: threshold crossed, scrobble fires")
+			assertEquals(listOf<String?>("30000"), submissionTimes, "played-at time is sent in epoch millis")
 
 			// Playing far past the threshold does not scrobble again.
 			elapseTime(clock, 30_000)

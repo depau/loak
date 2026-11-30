@@ -121,7 +121,7 @@ class ScrobbleManager(
 
 			if (connectivityManager.isOnline.value) {
 				try {
-					sessionManager.api.scrobble(songId, submission = true, time = currentTime)
+					sessionManager.scrobble(songId, submission = true, time = currentTime)
 				} catch (_: Exception) {
 					syncManager?.enqueueAction(SyncActionType.SCROBBLE, songId, currentTime)
 				}
@@ -138,7 +138,7 @@ class ScrobbleManager(
 
 		scope.launch(ioDispatcher) {
 			try {
-				sessionManager.api.scrobble(songId, submission = false)
+				sessionManager.scrobble(songId, submission = false)
 			} catch (_: Exception) {
 			}
 		}
