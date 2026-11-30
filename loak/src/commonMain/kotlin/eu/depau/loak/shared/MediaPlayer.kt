@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
 import kotlin.time.Clock
 import androidx.compose.runtime.snapshotFlow
 import eu.depau.loak.domain.manager.AudioStore
@@ -378,6 +379,14 @@ abstract class MediaPlayerViewModel(
 	abstract override fun pause()
 	abstract fun resume()
 	abstract fun seek(normalized: Float)
+
+	/** Moves the playhead [offset] from where it is, staying within the song. */
+	fun seekBy(offset: Duration) {
+		val state = _uiState.value
+		val duration = state.currentSong?.duration?.takeIf { it.isPositive() } ?: return
+		seek(((duration * state.progress.toDouble() + offset) / duration).toFloat().coerceIn(0f, 1f))
+	}
+
 	abstract fun next()
 	abstract fun previous()
 	abstract fun toggleShuffle()

@@ -211,6 +211,11 @@
 		<item quantity="other">%1$d songs</item>
 	</plurals>
 
+	<plurals name="count_seconds">
+		<item quantity="one">%1$d second</item>
+		<item quantity="other">%1$d seconds</item>
+	</plurals>
+
 	<plurals name="count_remaining_songs">
 		<item quantity="one">%1$d song left</item>
 		<item quantity="other">%1$d songs left</item>

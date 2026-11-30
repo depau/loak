@@ -16,7 +16,7 @@ enum class Haptic(internal val compose: HapticFeedbackType) {
 	LongPress(HapticFeedbackType.LongPress),
 	ToggleOn(HapticFeedbackType.ToggleOn),
 	ToggleOff(HapticFeedbackType.ToggleOff),
-	/** A step while dragging: a reordered slot, a letter of the scroller. */
+	/** A step: a reordered slot, a letter of the scroller, a double-tap seek on the cover. */
 	Tick(HapticFeedbackType.SegmentFrequentTick),
 	/** A row picked up to be reordered, and put down. */
 	Lift(HapticFeedbackType.LongPress),

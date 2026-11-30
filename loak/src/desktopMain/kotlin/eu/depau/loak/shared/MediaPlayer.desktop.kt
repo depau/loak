@@ -44,6 +44,7 @@ import eu.depau.loak.ui.core.PlayerUiState
 import eu.depau.loak.util.Logger
 import eu.depau.loak.util.decibelsToLinear
 import eu.depau.loak.util.effectiveGain
+import kotlin.time.Duration.Companion.milliseconds
 import dev.nucleusframework.rodio.PlaybackCallback
 import dev.nucleusframework.rodio.PlaybackEvent
 import org.koin.core.component.inject
@@ -197,9 +198,7 @@ class DesktopMediaPlayerViewModel(
 			MediaControlEvent.Toggle -> if (state.currentSong != null) togglePlay()
 			MediaControlEvent.Next -> next()
 			MediaControlEvent.Previous -> previous()
-			is MediaControlEvent.SeekBy -> if (durationMs > 0) {
-				seek(((state.progress * durationMs + event.offsetMs) / durationMs).coerceIn(0f, 1f))
-			}
+			is MediaControlEvent.SeekBy -> seekBy(event.offsetMs.milliseconds)
 			is MediaControlEvent.SetPosition -> if (durationMs > 0) {
 				seek((event.positionMs.toFloat() / durationMs).coerceIn(0f, 1f))
 			}

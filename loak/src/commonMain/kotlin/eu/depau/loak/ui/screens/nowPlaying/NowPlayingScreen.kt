@@ -495,7 +495,7 @@ private fun NowPlayingHero(
 			}
 		}.first().measure(Constraints(maxWidth = width.coerceAtLeast(0)))
 		fun art(size: Int) = subcompose("art") {
-			NowPlayingArtworkPager(isLandscape = true)
+			NowPlayingArtworkPager(isLandscape = true, doubleTapSeek = true)
 		}.first().measure(Constraints.fixed(size, size))
 
 		// Compact portrait sheet: always the cover above the controls, squeezing as the

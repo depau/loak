@@ -27,7 +27,9 @@ fun NowPlayingArtwork(
 	modifier: Modifier = Modifier,
 	onClick: (() -> Unit)?,
 	isLandscape: Boolean,
-	song: DomainSong
+	song: DomainSong,
+	/** Double-tap the cover's sides to seek: only on the playing song's big cover. */
+	doubleTapSeek: Boolean = false
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
 	val playerState by player.uiState.collectAsState()
@@ -42,17 +44,23 @@ fun NowPlayingArtwork(
 		contentAlignment = Alignment.Center,
 		modifier = modifier
 	) {
-		CoverArt(
-			coverArtId = song.coverArtId,
+		DoubleTapSeek(
+			enabled = doubleTapSeek,
+			onTap = onClick,
 			modifier = Modifier
 				.aspectRatio(1f)
 				.then(if (isLandscape) Modifier.fillMaxHeight() else Modifier.fillMaxSize())
 				.padding(minOf(maxWidth, maxHeight) * padding)
 				// the open player's cover is where the mini player's one travels to
-				.then(if (playerState.currentSong?.id == song.id) Modifier.playerArt(LocalPlayerSheet.current) else Modifier),
-			shadowElevation = 8.dp,
-			onClick = onClick,
-			placeholderIcon = if (isRadio) Icons.Outlined.Radio else Icons.Outlined.Note
-		)
+				.then(if (playerState.currentSong?.id == song.id) Modifier.playerArt(LocalPlayerSheet.current) else Modifier)
+		) {
+			CoverArt(
+				coverArtId = song.coverArtId,
+				modifier = Modifier.fillMaxSize(),
+				shadowElevation = 8.dp,
+				onClick = onClick,
+				placeholderIcon = if (isRadio) Icons.Outlined.Radio else Icons.Outlined.Note
+			)
+		}
 	}
 }

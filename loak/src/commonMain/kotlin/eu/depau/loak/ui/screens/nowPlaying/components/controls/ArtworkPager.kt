@@ -28,7 +28,9 @@ import eu.depau.loak.ui.screens.nowPlaying.components.NowPlayingArtwork
 @Composable
 fun NowPlayingArtworkPager(
 	modifier: Modifier = Modifier,
-	isLandscape: Boolean
+	isLandscape: Boolean,
+	/** The big cover: double-tapping its sides seeks (not on a thumbnail). */
+	doubleTapSeek: Boolean = false
 ) {
 	val playerSheet = LocalPlayerSheet.current
 	val preferenceManager = koinInject<PreferenceManager>()
@@ -79,6 +81,8 @@ fun NowPlayingArtworkPager(
 			NowPlayingArtwork(
 				song = song,
 				isLandscape = isLandscape,
+				doubleTapSeek = doubleTapSeek && pagerState.settledPage == page
+					&& page == playerState.currentIndex,
 				onClick = if (enabled) dropUnlessResumed {
 					when (tapAction) {
 						CoverArtTapAction.ShowLyrics -> playerSheet.showSheet(lyrics = true)
