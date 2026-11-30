@@ -23,10 +23,9 @@ fun LoakTheme(
 	// A screen that brings its own scheme keeps it as it is: animating a scheme that is derived
 	// from the live theme (cover-art theming reads MaterialTheme.colorScheme.primary) would chase
 	// its own tail, and the app never stops recomposing.
-	val scheme = colorScheme ?: animateColorScheme(
-		preferenceManager.theme.colorScheme(accentSeed),
-		animationSpec = { tween(450) }
-	)
+	val target = preferenceManager.theme.colorScheme(accentSeed)
+	ThemeProbe.target(target)
+	val scheme = colorScheme ?: animateColorScheme(target, animationSpec = { tween(450) })
 	ThemeProbe.scheme(scheme, colorScheme == null)
 	val motionScheme = remember { MotionScheme.expressive() }
 	val shapes = Shapes(
@@ -63,6 +62,16 @@ internal object ThemeProbe {
 			lastCallerProvided = callerProvided
 		}
 		if (count % 120 == 0) println("LOAKPROBE recompositions=$count accent=$accent caller=$callerProvided")
+	}
+
+	private var lastTarget = 0
+
+	fun target(scheme: androidx.compose.material3.ColorScheme) {
+		val hash = scheme.hashCode()
+		if (hash != lastTarget) {
+			lastTarget = hash
+			println("LOAKPROBE target -> $hash")
+		}
 	}
 
 	fun scheme(scheme: androidx.compose.material3.ColorScheme, appLevel: Boolean) {
