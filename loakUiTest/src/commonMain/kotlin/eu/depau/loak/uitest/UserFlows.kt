@@ -239,6 +239,24 @@ abstract class UserFlows {
 	}
 
 	@Test
+	fun offlineModeSaysSoAndGoesBackOnline() = runApp {
+		logIn()
+		openSettings()
+		click("Offline mode")
+		// a wide window keeps its rail inside Settings, a phone only has the bar on a root
+		if (onAllNodes(tab("Explore")).fetchSemanticsNodes().isEmpty()) navigateUp()
+		openTab("Explore")
+		waitForText("Offline mode · Downloads only")
+		waitForText("You’re offline")
+		click("Go to downloads")
+		waitForText("No downloaded playlists")
+		navigateUp()
+		// the setting is process-wide: back online for the other flows
+		click("Go online")
+		waitForText("Back online")
+	}
+
+	@Test
 	fun logOutReturnsToLogin() = runApp {
 		logIn()
 		openSettings()
