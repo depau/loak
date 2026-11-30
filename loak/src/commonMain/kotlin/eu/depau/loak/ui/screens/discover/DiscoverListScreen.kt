@@ -430,7 +430,7 @@ private fun MadeForYouHeader(
 		Box(
 			Modifier.size(132.dp)
 				.clip(MaterialTheme.shapes.large)
-				.background(playlistGradient(type.playlistMbid))
+				.background(playlistGradient(type.playlistMbid).first)
 		)
 		Column {
 			Text(

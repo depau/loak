@@ -328,15 +328,16 @@ fun DiscoverPageState(loading: Boolean, unavailable: StringResource, icon: Image
  * gets a theme gradient picked by its id — recognisably its own, nothing to fetch.
  */
 @Composable
-fun playlistGradient(seed: String): Brush {
+fun playlistGradient(seed: String): Pair<Brush, Color> {
 	val colors = MaterialTheme.colorScheme
-	val pairs = listOf(
-		colors.primaryContainer to colors.tertiaryContainer,
-		colors.tertiaryContainer to colors.secondaryContainer,
-		colors.secondaryContainer to colors.primaryContainer
+	val tiles = listOf(
+		Triple(colors.tertiaryContainer, colors.primaryContainer, colors.onPrimaryContainer),
+		Triple(colors.secondaryContainer, colors.tertiaryContainer, colors.onTertiaryContainer),
+		Triple(colors.primaryContainer, colors.secondaryContainer, colors.onSecondaryContainer)
 	)
-	val (start, end) = pairs[seed.hashCode().mod(pairs.size)]
-	return Brush.linearGradient(listOf(start, end))
+	val (top, bottom, content) = tiles[seed.hashCode().mod(tiles.size)]
+	// solid in the bottom half, where a title goes, so the container's own content color reads
+	return Brush.verticalGradient(0f to top, 0.5f to bottom) to content
 }
 
 
@@ -347,11 +348,12 @@ fun MadeForYouPlaceholder() {
 /** One "made for you" playlist on a rail: gradient tile with its title, and its track count. */
 @Composable
 fun MadeForYouCard(playlist: ListenBrainzPlaylist, onClick: () -> Unit) {
+	val (gradient, content) = playlistGradient(playlist.mbid)
 	Column(Modifier.width(168.dp)) {
 		Box(
 			Modifier.size(168.dp)
 				.clip(MaterialTheme.shapes.large)
-				.background(playlistGradient(playlist.mbid))
+				.background(gradient)
 				.clickable(onClick = onClick)
 				.padding(14.dp),
 			contentAlignment = Alignment.BottomStart
@@ -359,7 +361,7 @@ fun MadeForYouCard(playlist: ListenBrainzPlaylist, onClick: () -> Unit) {
 			Text(
 				playlist.title,
 				style = MaterialTheme.typography.titleMedium,
-				color = MaterialTheme.colorScheme.onPrimaryContainer,
+				color = content,
 				maxLines = 3,
 				overflow = TextOverflow.Ellipsis
 			)
