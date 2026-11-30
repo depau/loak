@@ -12,6 +12,12 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.Alignment
+import eu.depau.loak.ui.components.layouts.OfflineStrip
+import eu.depau.loak.ui.components.layouts.offlineStripState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -475,6 +481,14 @@ fun PlayerLayer(state: PlayerSheetState) {
 					)
 				}
 			}
+			// offline: the strip at the bottom edge, over the Up next sheet
+			OfflineStrip(
+				offlineStripState(),
+				Modifier
+					.align(Alignment.BottomCenter)
+					.graphicsLayer { alpha = seg(f, .45f, 1f) },
+				bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+			)
 			// karaoke covers everything, the player included, in the song's colours
 			Karaoke(state)
 			}

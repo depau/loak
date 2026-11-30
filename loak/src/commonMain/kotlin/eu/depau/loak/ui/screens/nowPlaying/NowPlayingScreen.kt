@@ -84,6 +84,7 @@ import eu.depau.loak.ui.components.common.MarqueeText
 import eu.depau.loak.ui.components.common.TooltipBox
 import eu.depau.loak.ui.components.layouts.SheetScaffold
 import eu.depau.loak.ui.components.layouts.TopBarButton
+import eu.depau.loak.ui.components.layouts.offlineStripState
 import eu.depau.loak.ui.components.toolbars.SheetToolbar
 import eu.depau.loak.ui.screens.lyrics.LyricsScreen
 import eu.depau.loak.ui.screens.nowPlaying.components.controls.NowPlayingArtworkPager
@@ -291,10 +292,12 @@ private fun PlayerWithSheet(
 		val mw = maxWidth
 		val mh = maxHeight
 		val peekHeight = if (short) ShortPeekHeight else PeekHeight
+		// offline, the strip at the player's bottom edge (PlayerLayer) keeps under the tabs
+		val stripRoom by animateDpAsState(if (offlineStripState() != null) 40.dp else 0.dp)
 		val (top, peekPx, header, splitMin, margin) = with(density) {
 			listOf(
 				contentPadding.calculateTopPadding().toPx(),
-				peekHeight.toPx(),
+				(peekHeight + stripRoom).toPx(),
 				HeaderHeight.toPx(),
 				SplitPlayerHeight.toPx(),
 				if (floating) 16.dp.toPx() else 0f

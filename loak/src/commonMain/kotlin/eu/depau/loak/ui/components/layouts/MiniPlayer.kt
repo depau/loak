@@ -119,12 +119,14 @@ internal fun miniPlayerNavBarPadding(): Dp {
 fun MiniPlayer(
 	modifier: Modifier = Modifier,
 	windowInsets: WindowInsets = NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
-	enabled: Boolean = true
+	enabled: Boolean = true,
+	/** The offline strip is right below: it keeps the room for the system bar. */
+	stripBelow: Boolean = false
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
 	val preferenceManager = koinInject<PreferenceManager>()
 	val haptics = rememberHaptics()
-	val navBarPadding = miniPlayerNavBarPadding()
+	val navBarPadding = miniPlayerNavBarPadding().takeUnless { stripBelow } ?: 0.dp
 
 	val playerState by player.uiState.collectAsState()
 	val song = playerState.currentSong
@@ -143,7 +145,9 @@ fun MiniPlayer(
 
 	val detached = preferenceManager.miniPlayerStyle == MiniPlayerStyle.Detached
 
+	// detached, it floats over the screen, or sits close on the offline strip
 	val outerPadding = if (detached) 12.dp else 0.dp
+	val bottomGap by animateDpAsState(if (stripBelow) 2.dp else outerPadding)
 	val coverRounding by animateDpAsState(
 		if (playerState.isBusy)
 			46.dp
@@ -151,9 +155,11 @@ fun MiniPlayer(
 	)
 	val iconSize = if (detached) 24.dp else 32.dp
 
-	val shape = ContinuousRoundedRectangle(
-		if (detached) 16.dp else 0.dp
-	)
+	val shape = when {
+		!detached -> ContinuousRoundedRectangle(0.dp)
+		stripBelow -> ContinuousRoundedRectangle(16.dp, 16.dp, 8.dp, 8.dp)
+		else -> ContinuousRoundedRectangle(16.dp)
+	}
 	// attached, it merges with the navigation bar
 	val containerColor = if (detached) {
 		MaterialTheme.colorScheme.surfaceContainerHigh
@@ -199,7 +205,7 @@ fun MiniPlayer(
 					.wrapContentWidth()
 					.widthIn(max = if (detached) 600.dp else Dp.Unspecified)
 					.padding(
-						bottom = if (detached) outerPadding + navBarPadding else 0.dp,
+						bottom = if (detached) bottomGap + navBarPadding else 0.dp,
 						start = outerPadding,
 						end = outerPadding
 					)

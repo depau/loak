@@ -533,6 +533,12 @@
 	<string name="action_back_to_car">Back to the car's media app</string>
 	<string name="label_car">Car</string>
 	<string name="info_offline">Offline · downloaded and cached music only</string>
+	<string name="info_offline_no_network">No connection · Downloads only</string>
+	<string name="info_offline_forced">Offline mode · Downloads only</string>
+	<string name="info_offline_not_on_wifi">Not on Wi-Fi · Downloads only</string>
+	<string name="info_offline_server_unreachable">Can’t reach server · Downloads only</string>
+	<string name="info_back_online">Back online</string>
+	<string name="action_retry">Retry</string>
 	<string name="action_go_online">Go online</string>
 	<string name="info_no_queue">Nothing queued</string>
 	<string name="info_no_genres">No genres</string>

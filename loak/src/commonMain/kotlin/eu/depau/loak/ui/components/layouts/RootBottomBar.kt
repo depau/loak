@@ -8,6 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.mutableIntStateOf
+import eu.depau.loak.di.isLandscape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.runtime.Composable
@@ -65,8 +68,14 @@ fun RootBottomBar(
 	// the keyboard is up (only on touch platforms): the screen gets that height instead
 	val ime = WindowInsets.ime
 	val imeOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-	LaunchedEffect(scrolled, imeOpen, measuredHeight) {
-		scrollManager.barHeights[owner] = if (scrolled || imeOpen) 0.dp else measuredHeight
+	val strip = offlineStripState()
+	LaunchedEffect(scrolled, imeOpen, measuredHeight, strip != null) {
+		scrollManager.barHeights[owner] = when {
+			imeOpen -> 0.dp
+			// collapsed, only the offline strip stays
+			scrolled -> if (strip != null) 40.dp else 0.dp
+			else -> measuredHeight
+		}
 	}
 	DisposableEffect(owner) { onDispose { scrollManager.barHeights.remove(owner) } }
 	if (imeOpen) return
@@ -98,19 +107,37 @@ fun RootBottomBar(
 			// a preview takes the player's place until it ends or is closed
 			preview != null -> PreviewBar(preview, playerModifier, enabled = !scrolled)
 			expanded -> PlayerBar(playerModifier, enabled = !scrolled)
-			else -> MiniPlayer(playerModifier, enabled = !scrolled)
+			else -> MiniPlayer(playerModifier, enabled = !scrolled, stripBelow = strip != null)
 		}
+		// offline: under the player, above the tabs; it stays when they collapse on scroll,
+		// down at the bottom of the screen
+		val landscape = LocalPlatformContext.current.isLandscape()
+		val navBars = WindowInsets.navigationBars
+		var bottomBarHeight by remember { mutableIntStateOf(0) }
+		OfflineStrip(
+			strip,
+			floating = detached || expanded,
+			modifier = Modifier.graphicsLayer {
+				translationY = (1f - progress).coerceAtLeast(0f) *
+					(bottomBarHeight - navBars.getBottom(density)).coerceAtLeast(0)
+			},
+			// the mini player's room for the system bar, when no tabs pad it
+			bottomInset = if (landscape) with(density) { navBars.getBottom(this).toDp() }
+			else miniPlayerNavBarPadding()
+		)
 		BottomBar(
 			containerColor = if (detached)
 				NavigationBarDefaults.containerColor.copy(alpha = 0f)
 			else NavigationBarDefaults.containerColor,
 			windowInsets = bottomBarWindowInsets,
-			modifier = Modifier.graphicsLayer {
-				alpha = progress.coerceIn(0f..1f)
-				translationY = ((1f - progress) * size.height).coerceAtLeast(
-					if (detached) -2048f else 0f
-				)
-			},
+			modifier = Modifier
+				.onSizeChanged { bottomBarHeight = it.height }
+				.graphicsLayer {
+					alpha = progress.coerceIn(0f..1f)
+					translationY = ((1f - progress) * size.height).coerceAtLeast(
+						if (detached) -2048f else 0f
+					)
+				},
 			enabled = !scrolled
 		)
 	}

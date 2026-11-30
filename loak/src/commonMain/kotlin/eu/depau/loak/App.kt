@@ -145,6 +145,7 @@ import eu.depau.loak.di.PlatformType
 import eu.depau.loak.di.isLandscape
 import eu.depau.loak.di.rememberPlatformContext
 import eu.depau.loak.domain.manager.BottomBarScrollManager
+import eu.depau.loak.domain.manager.ConnectivityManager
 import eu.depau.loak.domain.manager.FeatureCatalog
 import eu.depau.loak.domain.manager.LidarrManager
 import eu.depau.loak.domain.manager.PreferenceManager
@@ -294,6 +295,13 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 		mediaPlayer.onUiVisibilityChanged(true)
 		onStopOrDispose { mediaPlayer.onUiVisibilityChanged(false) }
 	}
+	// back in the foreground: check again at once whether an unreachable server is back
+	val connectivity = koinInject<ConnectivityManager>()
+	LifecycleStartEffect(connectivity) {
+		connectivity.retry()
+		onStopOrDispose {}
+	}
+	val offline by connectivity.offlineReason.collectAsStateWithLifecycle()
 	val rootFocus = remember { FocusRequester() }
 	// text fields being typed in. The key-downs of what's typed reach the shortcuts unconsumed
 	var textInputs by remember { mutableIntStateOf(0) }
@@ -645,8 +653,10 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 					// doesn't float above a player that covers the bars. Material3 ModalBottomSheet
 					// pages render in their own window, above this host — their snackbars can't be
 					// overlaid here.
+					// The open player keeps the offline strip at its bottom edge: stay above it.
 					val snackBarInset = if (!playerSheet.isVisible)
 						scrollManager.barHeights.values.maxOrNull() ?: 0.dp
+					else if (offline != null) 40.dp
 					else 0.dp
 					SnackbarHost(
 						hostState = snackBarState,

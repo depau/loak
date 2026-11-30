@@ -1,12 +1,5 @@
 package eu.depau.loak.ui.components.layouts
 
-import eu.depau.loak.ui.components.common.LocalAvailability
-import eu.depau.loak.domain.manager.PreferenceManager
-import eu.depau.loak.domain.models.settings.OfflineMode
-import eu.depau.loak.icons.outlined.Offline
-import eu.depau.loak.generated.resources.info_offline
-import eu.depau.loak.generated.resources.action_go_online
-import org.koin.compose.koinInject
 import eu.depau.loak.icons.outlined.Settings
 import eu.depau.loak.icons.outlined.Car
 import eu.depau.loak.generated.resources.title_settings
@@ -91,10 +84,6 @@ fun RootTopBar(
 	val navViewModel = koinViewModel<NavtabsViewModel>()
 	val navState by navViewModel.state.collectAsState()
 	val navConfig = (navState as? UiState.Success)?.data
-	// offline (by choice or not): say so under the title of every tab
-	val subtitle = subtitle ?: if (LocalAvailability.current.online) null else {
-		{ Text(stringResource(Res.string.info_offline)) }
-	}
 
 	val barActions: @Composable RowScope.() -> Unit = {
 		actions()
@@ -167,8 +156,6 @@ private fun Actions(
 		SearchTopBarAction(searchCategory)
 	}
 
-	OfflineButton()
-
 	QueuePaneToggle()
 
 	// wider windows have it at the top of the navigation rail
@@ -236,23 +223,6 @@ internal fun SearchTopBarAction(searchCategory: SearchCategory) {
 					contentDescription = stringResource(Res.string.title_search)
 				)
 			}
-		}
-	}
-}
-
-/** Shown while offline; when that's forced (Settings), a tap goes back online. */
-@Composable
-private fun OfflineButton() {
-	if (LocalAvailability.current.online) return
-	val preferenceManager = koinInject<PreferenceManager>()
-	val forced = preferenceManager.offlineMode == OfflineMode.Forced
-	val label = stringResource(if (forced) Res.string.action_go_online else Res.string.info_offline)
-	TooltipBox(label) {
-		IconButton(
-			onClick = { preferenceManager.offlineMode = OfflineMode.Auto },
-			enabled = forced
-		) {
-			Icon(Icons.Outlined.Offline, contentDescription = label)
 		}
 	}
 }
