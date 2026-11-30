@@ -74,11 +74,14 @@ fun CoverArt(
 	val shape = shape ?: CoverArtShape
 
 	val model = remember(coverArtId, preferenceManager.customHeaders) {
+		// an image URL (art from outside the library, like Koito's) loads as it is, without the
+		// headers meant for the music server
+		val url = coverArtId?.takeIf { "://" in it }
 		val networkHeaders = NetworkHeaders.Builder().apply {
-			preferenceManager.customHeadersMap().forEach { (key, value) -> add(key, value) }
+			if (url == null) preferenceManager.customHeadersMap().forEach { (k, v) -> add(k, v) }
 		}.build()
 		ImageRequest.Builder(coilPlatformContext)
-			.data(coverArtId?.let { CoverArtId(it) })
+			.data(url ?: coverArtId?.let { CoverArtId(it) })
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.crossfade(crossfadeMs)

@@ -9,6 +9,12 @@ import eu.depau.loak.data.database.dao.ArtistDao
 import eu.depau.loak.data.database.dao.PlaylistDao
 import eu.depau.loak.data.database.dao.SongDao
 import eu.depau.loak.data.database.mappers.toDomainModel
+import eu.depau.loak.domain.discover.DiscoverAlbum
+import eu.depau.loak.domain.discover.DiscoverArtist
+import eu.depau.loak.domain.discover.DiscoverSong
+import eu.depau.loak.domain.discover.LibraryMatcher
+import eu.depau.loak.domain.history.HistorySourceRegistry
+import eu.depau.loak.domain.history.KoitoHistorySource
 import eu.depau.loak.domain.history.ListeningHistory
 import eu.depau.loak.domain.history.QUICK_PICKS_SIZE
 import eu.depau.loak.domain.history.RecapData
@@ -49,6 +55,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.minutes
@@ -111,7 +118,9 @@ class HomeRepository(
 	private val listeningHistory: ListeningHistory,
 	private val preferenceManager: PreferenceManager,
 	private val settings: Settings,
-	private val audioMuse: AudioMuseManager
+	private val audioMuse: AudioMuseManager,
+	private val historySources: HistorySourceRegistry,
+	private val libraryMatcher: LibraryMatcher
 ) {
 	private val json = Json { ignoreUnknownKeys = true }
 
@@ -203,10 +212,16 @@ class HomeRepository(
 	 * Every source is asked once, for one span covering both halves. Only the songs that were
 	 * actually played are read back out of the library, so a Recap of a quiet day does not pull
 	 * the whole catalogue for it.
+	 *
+	 * With Koito as the source, the Recap is Koito's alone ([recapFromKoito]): its figures are the
+	 * ones the user checks it against, which this device's play log would only add to twice.
 	 */
 	suspend fun recap(period: RecapPeriod): RecapData = withContext(IoDispatcher) {
 		val zone = TimeZone.currentSystemDefault()
 		val now = Clock.System.now()
+		(historySources.current() as? KoitoHistorySource)?.let {
+			return@withContext recapFromKoito(it, period, now, zone)
+		}
 		val oldest = playLog.oldestPlay() ?: now
 		val spans = recapSpans(period, now, zone, oldest)
 		val fetch = spans.fetch
@@ -218,13 +233,56 @@ class HomeRepository(
 		// a played song carries its album's art, not its artist's: the Artist cards read it off
 		// the artist, like every other artist card in the app
 		val art = if (recap.topArtists.isEmpty()) emptyMap() else {
-			artistDao.getArtistsByIds(recap.topArtists.map { it.id })
+			artistDao.getArtistsByIds(recap.topArtists.mapNotNull { it.id })
 				.associate { it.artistId to it.coverArtId }
 		}
 		recap.copy(
 			topArtists = recap.topArtists.map { artist ->
 				// the artist's own image when the server has one, else what was played
-				artist.copy(coverArtId = art[artist.id]?.takeIf(String::isNotBlank) ?: artist.coverArtId)
+				val own = artist.id?.let { art[it] }?.takeIf(String::isNotBlank)
+				artist.copy(coverArtId = own ?: artist.coverArtId)
+			}
+		)
+	}
+
+	/**
+	 * The Recap Koito's own pages show: its periods (the last day, week, month or year), its
+	 * totals and its top lists. Top entries the library has open and play like any other, with
+	 * the library's art; the rest keep Koito's names and images and open nothing. An unreadable
+	 * Koito is an empty Recap that says so, not this device's figures passed off as Koito's.
+	 */
+	private suspend fun recapFromKoito(
+		koito: KoitoHistorySource,
+		period: RecapPeriod,
+		now: Instant,
+		zone: TimeZone
+	): RecapData {
+		val spans = recapSpans(period, now, zone, Instant.fromEpochSeconds(0), rolling = true)
+		val recap = koito.recap(spans, zone)
+			?: return buildRecap(emptyMap(), emptyMap(), spans, zone, koito.id, listOf(koito.id))
+		return recap.copy(
+			topArtists = recap.topArtists.map { entry ->
+				libraryMatcher.artistInLibrary(DiscoverArtist("", entry.title, mbid = entry.mbid))
+					?.let { entry.copy(id = it.id, coverArtId = it.coverArtId ?: entry.coverArtId) }
+					?: entry
+			},
+			topAlbums = recap.topAlbums.map { entry ->
+				val album =
+					DiscoverAlbum("", entry.title, entry.subtitle.orEmpty(), mbid = entry.mbid)
+				libraryMatcher.albumInLibrary(album)
+					?.let { entry.copy(id = it.id, coverArtId = it.coverArtId ?: entry.coverArtId) }
+					?: entry
+			},
+			topTracks = recap.topTracks.map { entry ->
+				val song = DiscoverSong("", entry.title, entry.subtitle.orEmpty(), mbid = entry.mbid)
+				libraryMatcher.songInLibrary(song)?.let {
+					entry.copy(
+						id = it.id,
+						subtitle = listOfNotNull(it.artistName, it.albumTitle).joinToString(" • "),
+						coverArtId = it.coverArtId ?: entry.coverArtId,
+						song = it
+					)
+				} ?: entry
 			}
 		)
 	}

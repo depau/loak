@@ -383,7 +383,10 @@ private fun Activity(recap: RecapData) {
 	}
 }
 
-/** The app's cover shelf: the same cards Starred's artists and albums are shown in. */
+/**
+ * The app's cover shelf: the same cards Starred's artists and albums are shown in. An entry the
+ * library does not have (a remote source's) shows, but opens nothing.
+ */
 @Composable
 private fun TopArtists(artists: List<RecapEntry>) {
 	val backStack = LocalNavStack.current
@@ -394,7 +397,9 @@ private fun TopArtists(artists: List<RecapEntry>) {
 			subtitle = pluralStringResource(Res.plurals.info_recap_plays_count, artist.plays, artist.plays),
 			contentDescription = null,
 			id = artist.id,
-			onClick = dropUnlessResumed { backStack.add(Screen.ArtistDetail(artist.id)) }
+			onClick = artist.id?.let { id ->
+				dropUnlessResumed { backStack.add(Screen.ArtistDetail(id)) }
+			}
 		)
 	}
 }
@@ -409,18 +414,22 @@ private fun TopAlbums(albums: List<RecapEntry>) {
 			subtitle = album.subtitle,
 			contentDescription = null,
 			id = album.id,
-			onClick = dropUnlessResumed { backStack.add(Screen.CollectionDetail(album.id, TAB)) }
+			onClick = album.id?.let { id ->
+				dropUnlessResumed { backStack.add(Screen.CollectionDetail(id, TAB)) }
+			}
 		)
 	}
 }
 
-/** The ranked songs as the app's own rows, with the play count where a count belongs. */
+/**
+ * The ranked songs as the app's own rows, with the play count where a count belongs. A track the
+ * library does not have (a remote source's) is a dimmed row that plays nothing.
+ */
 @Composable
 private fun TopTracks(tracks: List<RecapEntry>) {
 	val player = koinInject<MediaPlayerViewModel>()
-	// the entries that can be played, in the order the sheet and the queue want them
-	val rows = tracks.mapNotNull { entry -> entry.song?.let { entry to it } }
-	val queue = rows.map { it.second }
+	// the entries that can be played, in the order the queue wants them
+	val queue = tracks.mapNotNull { it.song }
 	var sheetSong by remember { mutableStateOf<DomainSong?>(null) }
 
 	sheetSong?.let { song ->
@@ -429,21 +438,24 @@ private fun TopTracks(tracks: List<RecapEntry>) {
 
 	ShelfHeader(stringResource(Res.string.title_recap_top_tracks))
 	Column {
-		rows.forEachIndexed { index, (track, song) ->
+		tracks.forEachIndexed { index, track ->
+			val song = track.song
 			// a song row swipes like every other one: towards the end queues, towards the start
 			// plays next (the album page's rows)
 			SongSwipeBox(
-				onAddToQueue = { player.addToQueueSingle(song) },
-				onPlayNext = { player.playNextSingle(song) },
+				onAddToQueue = { song?.let(player::addToQueueSingle) },
+				onPlayNext = { song?.let(player::playNextSingle) },
 				modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.5.dp),
+				enabled = song != null,
 				shape = MaterialTheme.shapes.largeIncreased
 			) { direction ->
 				SegmentedListItem(
-					onClick = { player.playNow(queue, index) },
-					onLongClick = { sheetSong = song },
+					onClick = { song?.let { player.playNow(queue, queue.indexOf(it)) } },
+					onLongClick = song?.let { { sheetSong = it } },
+					enabled = song != null,
 					shapes = SegmentedListItemDefaults.segmentedShapes(
 						index = index,
-						count = rows.size,
+						count = tracks.size,
 						dismissDirection = direction
 					),
 					leadingContent = {
@@ -480,11 +492,16 @@ private fun EmptyNotice() {
 	)
 }
 
-/** "this device", or "this device and Koito": the eyebrow names the sources that answered. */
+/**
+ * "this device", "this device and <source>", or "Koito": the eyebrow names the sources that
+ * answered. A Recap from a remote source alone names it either way; the line below it says when
+ * it could not be read.
+ */
 @Composable
 private fun RecapData.sourceLabel(): String {
-	val answered = sourceId.split('+').filterNot { it in unreadable }
-	val remote = answered.firstOrNull { it != "local" }
+	val sources = sourceId.split('+')
+	if ("local" !in sources) return sources.joinToString { it.sourceName() }
+	val remote = sources.firstOrNull { it != "local" && it !in unreadable }
 	return if (remote == null) stringResource(Res.string.info_recap_source_local)
 	else stringResource(Res.string.info_recap_source_local_and, remote.sourceName())
 }

@@ -58,14 +58,21 @@ data class RecapTotals(
 
 /** One artist, album or track of a Recap, with how much of the span it accounts for. */
 data class RecapEntry(
-	val id: String,
+	/**
+	 * The library artist, album or song id. Null for one the library does not have — a remote
+	 * source's top item — which is shown but opens and plays nothing.
+	 */
+	val id: String?,
 	val title: String,
 	/** The artist for an album, "artist • album" for a track, null for an artist. */
 	val subtitle: String?,
+	/** A Subsonic cover art id, or an image URL for an entry outside the library. */
 	val coverArtId: String?,
 	val plays: Int,
 	/** The song itself, for a track: its row plays it and opens its sheet, like any song row. */
-	val song: DomainSong? = null
+	val song: DomainSong? = null,
+	/** The source's MusicBrainz id, to find a remote entry in the library by. */
+	val mbid: String? = null
 )
 
 /** One day of the activity grid. [inPeriod] marks the days the Recap's own span covers. */
@@ -74,7 +81,7 @@ data class RecapDay(val date: LocalDate, val plays: Int, val inPeriod: Boolean)
 /** Everything the Recap screen shows. */
 data class RecapData(
 	val period: RecapPeriod,
-	/** The id of the source the history came from, e.g. "local" or "local+koito". */
+	/** The id of the source the history came from, e.g. "local", "local+lastfm" or "koito". */
 	val sourceId: String,
 	/**
 	 * Sources the user turned on that could not be read at all, by id. The figures are missing
@@ -98,22 +105,45 @@ private const val TOP_ALBUMS = 5
 private const val TOP_TRACKS = 6
 
 /** The days the activity grid always shows: 27 weeks, as the design has it. */
-private const val ACTIVITY_DAYS = 27 * 7
+internal const val ACTIVITY_DAYS = 27 * 7
 
 /**
  * The spans [period] covers, counting back from [now], and the span before it. [All] runs back
  * to [oldest] — the oldest play any source knows about — and has nothing before it.
  *
  * Days, weeks, months and years start where a calendar says they do in [zone], not a fixed
- * number of hours back, so "this month" means the month the user is in.
+ * number of hours back, so "this month" means the month the user is in. [rolling] instead counts
+ * the period back from [now] (the last 24 hours, 7 days, month, year), as Koito's own pages do,
+ * so a Recap read off Koito shows the figures Koito shows.
  */
-fun recapSpans(period: RecapPeriod, now: Instant, zone: TimeZone, oldest: Instant): RecapSpans {
+fun recapSpans(
+	period: RecapPeriod,
+	now: Instant,
+	zone: TimeZone,
+	oldest: Instant,
+	rolling: Boolean = false
+): RecapSpans {
 	val date = now.toLocalDateTime(zone).date
 	val today = date.atStartOfDayIn(zone).toEpochMilliseconds() / 1000
 	fun at(date: LocalDate) = date.atStartOfDayIn(zone).toEpochMilliseconds() / 1000
 	// a play is stored as whole seconds: the span runs to the end of the second it ends on, so
 	// one recorded in the very second a Recap is asked for counts as inside it
 	val end = now.toEpochMilliseconds() / 1000 + 1
+	// the grid is the same width whatever the period picked; only the period's own days
+	// are picked out of it, so it always asks for the whole window
+	val activity = RecapSpan(at(date.minus(ACTIVITY_DAYS - 1, DateTimeUnit.DAY)), end)
+
+	val roll = if (!rolling) null else when (period) {
+		RecapPeriod.Day -> DateTimeUnit.DAY
+		RecapPeriod.Week -> DateTimeUnit.WEEK
+		RecapPeriod.Month -> DateTimeUnit.MONTH
+		RecapPeriod.Year -> DateTimeUnit.YEAR
+		RecapPeriod.All -> null
+	}
+	if (roll != null) {
+		fun back(n: Int) = now.minus(n, roll, zone).epochSeconds
+		return RecapSpans(period, RecapSpan(back(1), end), RecapSpan(back(2), back(1)), activity)
+	}
 
 	val current = when (period) {
 		RecapPeriod.Day -> RecapSpan(today, end)
@@ -136,14 +166,7 @@ fun recapSpans(period: RecapPeriod, now: Instant, zone: TimeZone, oldest: Instan
 		}
 		RecapPeriod.All -> null
 	}
-	return RecapSpans(
-		period = period,
-		current = current,
-		previous = previous,
-		// the grid is the same width whatever the period picked; only the period's own days
-		// are picked out of it, so it always asks for the whole window
-		activity = RecapSpan(at(date.minus(ACTIVITY_DAYS - 1, DateTimeUnit.DAY)), end)
-	)
+	return RecapSpans(period = period, current = current, previous = previous, activity = activity)
 }
 
 /**
@@ -219,7 +242,12 @@ fun buildRecap(
 		unreadable = unreadable,
 		totals = totals(current, withNewArtists = true),
 		previous = previousTotals,
-		activity = activityGrid(activity, spans, zone),
+		activity = activityGrid(
+			activity.groupingBy { Instant.fromEpochSeconds(it.second).toLocalDateTime(zone).date }
+				.eachCount(),
+			spans,
+			zone
+		),
 		topArtists = top(TOP_ARTISTS, key = { it.artistId }) { song, plays ->
 			// an artist has no art of its own in a history: what was played stands in for it
 			// until the artist's own image is looked up (HomeRepository.recap)
@@ -254,21 +282,19 @@ fun buildRecap(
 }
 
 /**
- * Plays per day over [RecapSpans.activity], oldest first. Every period gets the same grid — a
- * Day or a Week Recap would otherwise be a handful of squares floating at the left edge — and the
- * days of the period itself come back flagged. A day with no play — long before the play log's
- * retention, or between two of a remote source's listens — is a zero.
+ * Plays per day over [RecapSpans.activity], oldest first, out of [byDate]. Every period gets the
+ * same grid — a Day or a Week Recap would otherwise be a handful of squares floating at the left
+ * edge — and the days of the period itself come back flagged. A day with no play — long before
+ * the play log's retention, or between two of a remote source's listens — is a zero.
  */
-private fun activityGrid(
-	plays: List<Pair<String, Long>>,
+internal fun activityGrid(
+	byDate: Map<LocalDate, Int>,
 	spans: RecapSpans,
 	zone: TimeZone
 ): List<RecapDay> {
 	val first = Instant.fromEpochSeconds(spans.activity.start).toLocalDateTime(zone).date
 	val startDate = Instant.fromEpochSeconds(spans.current.start).toLocalDateTime(zone).date
 	val endDate = Instant.fromEpochSeconds(spans.current.end).toLocalDateTime(zone).date
-	val byDate = plays.groupingBy { Instant.fromEpochSeconds(it.second).toLocalDateTime(zone).date }
-		.eachCount()
 	return (0 until ACTIVITY_DAYS).map { offset ->
 		val date = first.plus(offset, DateTimeUnit.DAY)
 		RecapDay(date, byDate[date] ?: 0, inPeriod = date >= startDate && date <= endDate)

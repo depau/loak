@@ -101,8 +101,9 @@ fun CarouselItemScope.ArtCarouselItem(
 	title: String,
 	subtitle: String? = null,
 	contentDescription: String?,
-	onSelect: () -> Unit = {},
-	onClick: () -> Unit = {},
+	onSelect: (() -> Unit)? = null,
+	/** Null for a card that opens nothing, like an item the library does not have. */
+	onClick: (() -> Unit)? = {},
 	/** The album, artist or playlist's, to dim it when there's nothing to play offline. */
 	id: String? = null
 ) {
@@ -120,9 +121,11 @@ fun CarouselItemScope.ArtCarouselItem(
 				.fillMaxWidth()
 				.maskClip(MaterialTheme.shapes.large),
 			shape = RectangleShape,
-			onClick = {
-				focusManager.clearFocus(true)
-				onClick()
+			onClick = onClick?.let { click ->
+				{
+					focusManager.clearFocus(true)
+					click()
+				}
 			},
 			onLongClick = onSelect
 		)
