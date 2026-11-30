@@ -174,7 +174,9 @@ fun SongSheet(
 	onPlaybackSpeed: (() -> Unit)? = null,
 	/** The player's transport row is too narrow for shuffle and repeat, so they show here. */
 	showShuffleRepeat: Boolean = false,
-	useSongTheme: Boolean = true
+	useSongTheme: Boolean = true,
+	/** The player's ⋯ only: song menus elsewhere leave Send feedback out. */
+	onSendFeedback: (() -> Unit)? = null,
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val sessionManager = koinInject<SessionManager>()
@@ -520,6 +522,7 @@ fun SongSheet(
 					lidarrUrl = lidarrUrl,
 					onOpen = { linkToOpen = it }
 				)
+				FeedbackSheetRow(onSendFeedback, onDismissRequest)
 			}
 		}
 

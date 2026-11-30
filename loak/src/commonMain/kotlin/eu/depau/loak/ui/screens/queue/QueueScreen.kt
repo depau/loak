@@ -38,6 +38,8 @@ import androidx.compose.foundation.layout.heightIn
 import eu.depau.loak.generated.resources.info_count_downloaded
 import eu.depau.loak.generated.resources.info_offline_queue_skips
 import eu.depau.loak.ui.components.common.LocalAvailability
+import eu.depau.loak.ui.components.sheets.FeedbackMenuItem
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_clear_queue
 import eu.depau.loak.generated.resources.count_remaining_songs
@@ -492,5 +494,10 @@ private fun QueueMenu(
 				onClear()
 			}
 		)
+		// a narrow window's player has no other menu to send feedback from
+		if (sendFeedbackAction() != null) {
+			HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+			FeedbackMenuItem(onDismissRequest)
+		}
 	}
 }

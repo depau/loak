@@ -32,6 +32,7 @@ import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.MoreHoriz
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.sheets.SongSheet
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.ui.components.sheets.SleepTimerSheet
 import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.screens.playlist.dialogs.PlaylistUpdateDialog
@@ -116,6 +117,7 @@ fun NowPlayingMoreButton() {
 				},
 				showShuffleRepeat = LocalCompactTransport.current,
 				showPlaybackSpeed = true,
+				onSendFeedback = sendFeedbackAction(),
 				onPlaybackSpeed = {
 					expanded = false
 					// playback speed renders as a sheet under the player, so close the player first

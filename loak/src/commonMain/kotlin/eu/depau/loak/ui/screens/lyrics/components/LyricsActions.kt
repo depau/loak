@@ -24,6 +24,11 @@ import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Check
 import eu.depau.loak.icons.outlined.Close
 import eu.depau.loak.icons.outlined.Fullscreen
+import eu.depau.loak.icons.outlined.MoreVert
+import eu.depau.loak.generated.resources.action_more
+import eu.depau.loak.ui.components.layouts.TopBarMenu
+import eu.depau.loak.ui.components.sheets.FeedbackMenuItem
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.icons.outlined.Lyrics
 import eu.depau.loak.icons.outlined.Share
 import eu.depau.loak.icons.outlined.SyncAlt
@@ -31,7 +36,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The lyrics action buttons. Order is a contract (and a regression victim): provider picker,
- * sync, share, full-screen — a highlighted menu keeps them visible while open.
+ * sync, share, full-screen — a highlighted menu keeps them visible while open. Then the ⋮
+ * with Send feedback, in full screen (karaoke) too.
  */
 @Composable
 fun LyricsActions(
@@ -104,6 +110,11 @@ fun LyricsActions(
 		}
 		if (onFullScreen != null && !isSelecting) IconButton(onClick = onFullScreen) {
 			Icon(Icons.Outlined.Fullscreen, stringResource(Res.string.action_karaoke))
+		}
+		if (!isSelecting && sendFeedbackAction() != null) {
+			TopBarMenu({ IconButton(onClick = it) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.action_more)) } }) {
+				FeedbackMenuItem(it)
+			}
 		}
 	}
 }
