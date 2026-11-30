@@ -1,10 +1,12 @@
 package eu.depau.loak.ui.util
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import coil3.Image
 import coil3.request.ImageRequest
 import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageInfo
@@ -31,3 +33,6 @@ actual fun imageBitmapOf(argb: IntArray, width: Int, height: Int): ImageBitmap {
 }
 
 actual fun ImageRequest.Builder.softwareBitmap() = this
+
+actual fun ImageBitmap.encodeToPng(): ByteArray =
+	SkiaImage.makeFromBitmap(asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes

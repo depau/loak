@@ -120,3 +120,11 @@ internal actual fun captureWebSentryError(throwable: Throwable) {}
 internal actual fun addWebSentryBreadcrumb(category: String, message: String?, data: Map<String, Any>) {}
 
 internal actual fun setWebSentryEnabled(enabled: Boolean) {}
+
+internal actual fun sendSentryFeedback(message: String, email: String?, screenshotPng: ByteArray?, logs: String?) {
+	if (!Sentry.isEnabled()) return
+	val hint = io.sentry.Hint()
+	screenshotPng?.let { hint.addAttachment(io.sentry.Attachment(it, "screenshot.png", "image/png")) }
+	logs?.let { hint.addAttachment(io.sentry.Attachment(it.encodeToByteArray(), "logs.txt", "text/plain")) }
+	Sentry.captureFeedback(io.sentry.protocol.Feedback(message).apply { contactEmail = email }, hint)
+}

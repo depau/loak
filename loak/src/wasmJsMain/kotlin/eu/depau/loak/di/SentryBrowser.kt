@@ -19,3 +19,9 @@ internal external fun sentryBrowserAddBreadcrumb(breadcrumb: JsAny, hint: JsAny)
 
 @JsName("close")
 internal external fun sentryBrowserClose(): JsAny
+
+@JsName("captureFeedback")
+internal external fun sentryBrowserCaptureFeedback(params: JsAny, hint: JsAny): String
+
+@JsName("getClient")
+internal external fun sentryBrowserGetClient(): JsAny?

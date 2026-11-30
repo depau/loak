@@ -1,8 +1,12 @@
+@file:OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
+
 package eu.depau.loak.util
 
 import eu.depau.loak.di.captureWebSentryError
 import eu.depau.loak.di.isNoiseException
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
 
 /**
  * Report an error to Sentry (no-op when Sentry isn't initialized / DSN unset).
@@ -24,4 +28,22 @@ expect object Logger {
 	fun e(tag: String, msg: String, tr: Throwable? = null)
 	fun i(tag: String, msg: String, tr: Throwable? = null)
 	fun w(tag: String, msg: String, tr: Throwable? = null)
+}
+
+/** The app's last [MAX] log lines, for feedback reports. */
+internal object RecentLogs {
+	private const val MAX = 500
+	private val lines = AtomicReference(emptyList<String>())
+
+	fun add(level: Char, tag: String, msg: String, tr: Throwable?) {
+		val line = "${Clock.System.now()} $level/$tag: $msg" +
+			(tr?.let { "\n" + it.stackTraceToString() } ?: "")
+		// ponytail: copies the list on every log line; swap in a circular array if logging ever gets hot
+		while (true) {
+			val current = lines.load()
+			if (lines.compareAndSet(current, (current + line).takeLast(MAX))) return
+		}
+	}
+
+	fun snapshot(): String = lines.load().joinToString("\n")
 }

@@ -1,4 +1,17 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package eu.depau.loak.di
+
+import cocoapods.Sentry.SentryAttachment
+import cocoapods.Sentry.SentryFeedback
+import cocoapods.Sentry.SentryFeedbackSourceCustom
+import cocoapods.Sentry.SentrySDK
+import cocoapods.Sentry.captureFeedback
+import cocoapods.Sentry.isEnabled
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import platform.Foundation.NSData
+import platform.Foundation.dataWithBytes
 
 /**
  * iOS uses the KMP beforeSend (its Cocoa bridge is a separate pipeline from the
@@ -21,3 +34,15 @@ internal actual fun captureWebSentryError(throwable: Throwable) {}
 internal actual fun addWebSentryBreadcrumb(category: String, message: String?, data: Map<String, Any>) {}
 
 internal actual fun setWebSentryEnabled(enabled: Boolean) {}
+
+internal actual fun sendSentryFeedback(message: String, email: String?, screenshotPng: ByteArray?, logs: String?) {
+	if (!SentrySDK.isEnabled()) return
+	val attachments = listOfNotNull(
+		screenshotPng?.let { SentryAttachment(it.toNSData(), "screenshot.png", "image/png") },
+		logs?.let { SentryAttachment(it.encodeToByteArray().toNSData(), "logs.txt", "text/plain") },
+	)
+	SentrySDK.captureFeedback(SentryFeedback(message, null, email, SentryFeedbackSourceCustom, null, attachments))
+}
+
+private fun ByteArray.toNSData(): NSData =
+	if (isEmpty()) NSData() else usePinned { NSData.dataWithBytes(it.addressOf(0), size.toULong()) }

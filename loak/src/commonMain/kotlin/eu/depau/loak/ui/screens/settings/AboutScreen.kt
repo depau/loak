@@ -17,10 +17,14 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_send_feedback
 import eu.depau.loak.generated.resources.info_app_version
 import eu.depau.loak.generated.resources.option_check_for_updates
 import eu.depau.loak.generated.resources.subtitle_check_for_updates
+import eu.depau.loak.generated.resources.subtitle_send_feedback
+import eu.depau.loak.generated.resources.subtitle_send_feedback_disabled
 import eu.depau.loak.generated.resources.title_about_loak
+import eu.depau.loak.generated.resources.title_feedback
 import eu.depau.loak.generated.resources.title_links
 import eu.depau.loak.generated.resources.title_updates_privacy
 import eu.depau.loak.generated.resources.title_github
@@ -34,6 +38,7 @@ import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.ui.components.common.SegmentedListItem
 import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
 import eu.depau.loak.ui.components.dialogs.LinkConfirmationDialog
+import eu.depau.loak.ui.components.sheets.LocalFeedback
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.NestedTopBarDefaults
 import eu.depau.loak.ui.screens.settings.components.SettingsGroup
@@ -44,6 +49,7 @@ import eu.depau.loak.ui.screens.settings.components.SettingsToggleItem
 @Composable
 fun SettingsAboutScreen() {
 	val preferenceManager = koinInject<PreferenceManager>()
+	val feedback = LocalFeedback.current
 
 	@Suppress("DEPRECATION")
 	val clipboard = LocalClipboardManager.current
@@ -96,6 +102,21 @@ fun SettingsAboutScreen() {
 					)
 				}
 				CrashReportingItem(SegmentedListItemDefaults.segmentedShapes(index = count - 1, count = count))
+			}
+
+			SettingsGroup(title = { Text(stringResource(Res.string.title_feedback)) }) {
+				SettingsNavItem(
+					onClick = { feedback.open() },
+					enabled = feedback.available,
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1),
+					content = { Text(stringResource(Res.string.action_send_feedback)) },
+					supportingContent = {
+						Text(stringResource(
+							if (feedback.available) Res.string.subtitle_send_feedback
+							else Res.string.subtitle_send_feedback_disabled
+						))
+					}
+				)
 			}
 
 			SettingsGroup(title = { Text(stringResource(Res.string.title_links)) }) {

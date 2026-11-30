@@ -121,6 +121,9 @@ internal expect fun addWebSentryBreadcrumb(category: String, message: String?, d
 /** Web counterpart of [setCrashReportingEnabled]; no-op elsewhere. */
 internal expect fun setWebSentryEnabled(enabled: Boolean)
 
+/** Sends user feedback to Sentry with the current scope; no-op while reporting is off. */
+internal expect fun sendSentryFeedback(message: String, email: String?, screenshotPng: ByteArray?, logs: String?)
+
 /**
  * True for exceptions that are expected at runtime and pollute Sentry: offline /
  * transient network failures, cancelled coroutines, unsupported media the player

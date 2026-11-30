@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigationevent.DirectNavigationEventInput
 import eu.depau.loak.domain.models.DomainAlbumListType
 import eu.depau.loak.shared.MediaPlayerViewModel
+import eu.depau.loak.ui.components.sheets.FeedbackController
 import eu.depau.loak.ui.components.layouts.refreshSlots
 
 /**
@@ -18,6 +19,7 @@ class AppActions(
 	private val player: MediaPlayerViewModel,
 	/** Past the login screen: the screens below exist. */
 	val inApp: Boolean,
+	private val feedbackController: FeedbackController,
 ) {
 	val playerState get() = player.uiState
 
@@ -71,6 +73,9 @@ class AppActions(
 		settings()
 		if (backStack.lastOrNull() != Screen.Settings.About) backStack.add(Screen.Settings.About)
 	}
+
+	val canSendFeedback get() = inApp && feedbackController.available
+	fun feedback() = feedbackController.open()
 
 	fun playPause() = if (player.uiState.value.isPaused) player.resume() else player.pause()
 	fun play() = player.resume()

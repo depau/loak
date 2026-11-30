@@ -17,6 +17,7 @@ import eu.depau.loak.generated.resources.action_play
 import eu.depau.loak.generated.resources.action_previous_song
 import eu.depau.loak.generated.resources.action_quit_app
 import eu.depau.loak.generated.resources.action_refresh
+import eu.depau.loak.generated.resources.action_send_feedback
 import eu.depau.loak.generated.resources.action_settings_menu
 import eu.depau.loak.generated.resources.app_name
 import eu.depau.loak.generated.resources.menu_controls
@@ -47,6 +48,7 @@ fun LoakMenuBar(actions: AppActions, quit: () -> Unit) {
 
 	val appName = stringResource(Res.string.app_name)
 	val about = stringResource(Res.string.action_about_app, appName)
+	val sendFeedback = stringResource(Res.string.action_send_feedback)
 	val settings = stringResource(Res.string.action_settings_menu)
 	val quitApp = stringResource(Res.string.action_quit_app, appName)
 	val view = stringResource(Res.string.menu_view)
@@ -65,6 +67,7 @@ fun LoakMenuBar(actions: AppActions, quit: () -> Unit) {
 	NativeMenuBar {
 		Menu(appName) {
 			Item(about, enabled = inApp, onClick = run(actions::about))
+			Item(sendFeedback, enabled = actions.canSendFeedback, onClick = run(actions::feedback))
 			Separator()
 			Item(settings, enabled = inApp, shortcut = NativeKeyShortcut(","),
 				onClick = run(actions::settings))

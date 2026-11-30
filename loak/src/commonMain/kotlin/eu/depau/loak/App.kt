@@ -159,6 +159,9 @@ import eu.depau.loak.ui.components.dialogs.DialogButton
 import eu.depau.loak.ui.components.dialogs.FormDialog
 import eu.depau.loak.ui.components.sheets.ChangelogSheet
 import eu.depau.loak.ui.components.sheets.DesktopUpdateSheet
+import eu.depau.loak.ui.components.sheets.FeedbackSheet
+import eu.depau.loak.ui.components.sheets.LocalFeedback
+import eu.depau.loak.ui.components.sheets.rememberFeedbackController
 import eu.depau.loak.ui.components.snackbars.LoakSnackBar
 import eu.depau.loak.ui.navigation.BottomSheetSceneStrategy
 import eu.depau.loak.ui.navigation.NowPlayingSceneStrategy
@@ -361,7 +364,8 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 			}
 		}
 	}
-	val actions = AppActions(backStack, backInput, forwardHistory, mediaPlayer, inApp)
+	val feedback = rememberFeedbackController()
+	val actions = AppActions(backStack, backInput, forwardHistory, mediaPlayer, inApp, feedback)
 	val playerScope = rememberCoroutineScope()
 	val playerSheet = remember(backStack) { PlayerSheetState(playerScope, backStack, queuePaneOpen) }
 	platform(actions)
@@ -406,7 +410,8 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 			LocalMouseInUse provides mouseInUse,
 			LocalPlayerSheet provides playerSheet,
 			LocalRootFocus provides rootFocus,
-			LocalAvailability provides availability()
+			LocalAvailability provides availability(),
+			LocalFeedback provides feedback
 		) {
 			LoakTheme {
 				// on the parent of the app and the player: the player is drawn beside the app,
@@ -414,6 +419,8 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 				Box(
 					Modifier
 						.fillMaxSize()
+						// the screenshot a feedback report carries: the app, the player and snackbars
+						.then(feedback.captureModifier)
 						// right-click menus open where the click was
 						.trackRightClicks()
 						// keyboard shortcuts on desktop (F5 / Ctrl+R refresh the screen, / and
@@ -628,6 +635,8 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 					) {
 						DesktopUpdateSheet()
 					}
+
+					feedback.request?.let { FeedbackSheet(it, onDismiss = feedback::close) }
 
 					if (localNetworkDenied) {
 						FormDialog(

@@ -34,6 +34,7 @@ internal actual fun setWebSentryEnabled(enabled: Boolean) {
 	if (enabled && running == null) {
 		val env = webSentryEnv()
 		sentryBrowserInit(webSentryOptions(SENTRY_DSN, WEB_RELEASE, SENTRY_BUILD_COMMIT, ::censorWebText, env))
+		onWebFeedback(sentryBrowserGetClient(), env)
 		watchdog = Worker("hang-watchdog.js").also {
 			startWatchdog(it, SENTRY_DSN, WEB_RELEASE, SENTRY_BUILD_COMMIT, env)
 		}
@@ -216,3 +217,37 @@ private external fun jsTagged(tag: String): JsAny
 
 @JsFun("() => ({ loak: true })")
 private external fun appBreadcrumbHint(): JsAny
+
+internal actual fun sendSentryFeedback(message: String, email: String?, screenshotPng: ByteArray?, logs: String?) {
+	if (watchdog == null) return
+	// one base64 string crosses into JS instead of one interop call per byte
+	val png64 = screenshotPng?.let { kotlin.io.encoding.Base64.Default.encode(it) }
+	sentryBrowserCaptureFeedback(jsFeedback(message, email), jsFeedbackHint(png64, logs))
+}
+
+@JsFun("(message, email) => ({ message, email: email == null ? undefined : email, source: 'custom' })")
+private external fun jsFeedback(message: String, email: String?): JsAny
+
+@JsFun(
+	"""(png64, logs) => ({ attachments: [
+	...(png64 == null ? [] : [{ filename: 'screenshot.png', contentType: 'image/png',
+		data: Uint8Array.from(atob(png64), (c) => c.charCodeAt(0)) }]),
+	...(logs == null ? [] : [{ filename: 'logs.txt', contentType: 'text/plain', data: logs }]),
+] })"""
+)
+private external fun jsFeedbackHint(png64: String?, logs: String?): JsAny
+
+@JsFun(
+	"""(client, env) => {
+	if (!client) return;
+	// feedback skips beforeSend; this runs after the SDK filled in the page URL
+	client.on('beforeSendEvent', (event) => {
+		if (event.type !== 'feedback') return;
+		// the same user agent and device as errors get, and not the page URL
+		const e = env();
+		event.request = e.request;
+		event.contexts = Object.assign({}, event.contexts, e.contexts);
+	});
+}"""
+)
+private external fun onWebFeedback(client: JsAny?, env: JsAny)

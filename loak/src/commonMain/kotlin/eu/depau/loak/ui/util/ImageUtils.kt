@@ -11,3 +11,5 @@ expect fun imageBitmapOf(argb: IntArray, width: Int, height: Int): ImageBitmap
 
 /** Decodes into a bitmap software canvases can draw (Android's default, hardware, can't). */
 expect fun ImageRequest.Builder.softwareBitmap(): ImageRequest.Builder
+
+expect fun ImageBitmap.encodeToPng(): ByteArray
