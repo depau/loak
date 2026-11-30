@@ -130,7 +130,12 @@ private val InlineVolumeExtraWidth = 96.dp
  * the content; tapping the song opens the full player.
  */
 @Composable
-fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun PlayerBar(
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	/** The offline strip is right below: it keeps the room for the system bar. */
+	stripBelow: Boolean = false
+) {
 	val player = koinInject<MediaPlayerViewModel>()
 	val preferenceManager = koinInject<PreferenceManager>()
 	val playerState by player.uiState.collectAsState()
@@ -158,7 +163,10 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 	val openPlayer = { playerSheet.open() }
 	val barDrag = rememberPlayerBarDrag(player::dismissWithUndo)
 	val closeLabel = stringResource(Res.string.action_close_player)
-	val shape = ContinuousRoundedRectangle(28.dp)
+	val shape = if (stripBelow) ContinuousRoundedRectangle(28.dp, 28.dp, 8.dp, 8.dp)
+	else ContinuousRoundedRectangle(28.dp)
+	// floats over the screen, or sits close on the offline strip
+	val bottomGap by animateDpAsState(if (stripBelow) 2.dp else 16.dp)
 	LaunchedEffect(song != null) { if (song != null) barDrag.reset() }
 
 	// as the mini player: no song, no bar, so closing the player puts it away
@@ -177,7 +185,10 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 				player::next
 			),
 			modifier = Modifier
-				.windowInsetsPadding(WindowInsets.navigationBars)
+				.then(
+					if (stripBelow) Modifier
+					else Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+				)
 				.fillMaxWidth(),
 			enabled = interactive && preferenceManager.swipeToSkip,
 			trigger = 56.dp,
@@ -186,7 +197,7 @@ fun PlayerBar(modifier: Modifier = Modifier, enabled: Boolean = true) {
 			Box(Modifier.pulledDown(barDrag)) {
 				Surface(
 					modifier = Modifier
-						.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+						.padding(start = 16.dp, end = 16.dp, bottom = bottomGap)
 						.fillMaxWidth()
 						.height(80.dp)
 						// the open player grows out of the bar, following the finger

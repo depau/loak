@@ -106,7 +106,7 @@ fun RootBottomBar(
 			hideMiniPlayer -> {}
 			// a preview takes the player's place until it ends or is closed
 			preview != null -> PreviewBar(preview, playerModifier, enabled = !scrolled)
-			expanded -> PlayerBar(playerModifier, enabled = !scrolled)
+			expanded -> PlayerBar(playerModifier, enabled = !scrolled, stripBelow = strip != null)
 			else -> MiniPlayer(playerModifier, enabled = !scrolled, stripBelow = strip != null)
 		}
 		// offline: under the player, above the tabs; it stays when they collapse on scroll,
@@ -121,9 +121,10 @@ fun RootBottomBar(
 				translationY = (1f - progress).coerceAtLeast(0f) *
 					(bottomBarHeight - navBars.getBottom(density)).coerceAtLeast(0)
 			},
-			// the mini player's room for the system bar, when no tabs pad it
-			bottomInset = if (landscape) with(density) { navBars.getBottom(this).toDp() }
-			else miniPlayerNavBarPadding()
+			// the player's room for the system bar, when no tabs pad it (a rail instead)
+			bottomInset = if (landscape || expanded) {
+				with(density) { navBars.getBottom(this).toDp() }
+			} else miniPlayerNavBarPadding()
 		)
 		BottomBar(
 			containerColor = if (detached)
