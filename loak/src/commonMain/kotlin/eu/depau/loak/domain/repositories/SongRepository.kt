@@ -38,7 +38,8 @@ class SongRepository(
 	private val albumDao: AlbumDao,
 	private val audioStore: AudioStore,
 	private val syncManager: SyncManager,
-	private val sessionManager: SessionManager
+	private val sessionManager: SessionManager,
+	private val audioMuseRepository: AudioMuseRepository
 ) {
 	suspend fun getAllSongs(): List<DomainSong> {
 		return songDao.getAllSongs().map { it.toDomainModel() }
@@ -58,8 +59,12 @@ class SongRepository(
 			.map { it.toEntity().toDomainModel() }
 	}
 
-	/** Songs the server finds similar to a song, album or artist. */
+	/**
+	 * Songs similar to a song, album or artist: AudioMuse-AI's, by sound, when it can answer (in
+	 * well under a second, where Navidrome can take seconds), else the server's.
+	 */
 	suspend fun getSimilarSongs(id: String, count: Int = 50): List<DomainSong> {
+		audioMuseRepository.similarSongs(id, count)?.let { return it }
 		// OpenSubsonic: getSimilarSongs takes all three id types, no need for getSimilarSongs2
 		// take(): subsonic-client leaves count out of the request, so the server sends its default
 		return sessionManager.api.getSimilarSongs(id, count).take(count)

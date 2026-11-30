@@ -16,6 +16,7 @@ import eu.depau.loak.util.IoDispatcher
 import eu.depau.loak.util.Logger
 import io.ktor.http.HttpStatusCode
 import io.ktor.client.request.parameter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
@@ -187,6 +188,31 @@ class AudioMuseRepository(
 			put("item_id", JsonPrimitive(songId))
 			put("limit", JsonPrimitive(limit))
 		}).ids())
+
+	/**
+	 * Songs that sound like a song, album or artist ([id]), closest first: similar tracks for a
+	 * song, an alchemy of its songs for an album, of the artist otherwise. Null when AudioMuse-AI
+	 * isn't connected, can't be reached (CORS on web too) or can't tell (a song it hasn't
+	 * analysed): the music server is asked instead.
+	 */
+	suspend fun similarSongs(id: String, count: Int): List<DomainSong>? {
+		if (!audioMuse.isConfigured) return null
+		return try {
+			if (songDao.getSongById(id) != null) return songs(audioMuse.getJson("api/similar_tracks") {
+				parameter("item_id", id)
+				parameter("n", count)
+			}.ids()).ifEmpty { null }
+			val seeds = songDao.getSongsByAlbumId(id).map { AlchemyIngredient(it.songId, AlchemyIngredient.Type.Song, "") }
+				.ifEmpty { listOf(AlchemyIngredient(id, AlchemyIngredient.Type.Artist, "")) }
+			alchemy(seeds, count, 1f).songs.ifEmpty { null }
+		} catch (e: Exception) {
+			if (e is CancellationException) throw e
+			if ((e as? AudioMuseException)?.status != HttpStatusCode.NotFound) {
+				Logger.w(TAG, "could not fetch similar songs", e)
+			}
+			null
+		}
+	}
 
 	/** Every analysed song placed on a 2D map by how it sounds, with its top style tag. */
 	// ponytail: kept for the app's run (about 1 MB); a fresh map needs a restart
