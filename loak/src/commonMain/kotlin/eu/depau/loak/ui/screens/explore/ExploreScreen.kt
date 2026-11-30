@@ -65,6 +65,9 @@ import eu.depau.loak.icons.outlined.Search
 import eu.depau.loak.icons.outlined.SonicPath
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.common.ErrorBox
+import eu.depau.loak.ui.components.common.LocalAvailability
+import eu.depau.loak.ui.components.common.YoureOffline
+import eu.depau.loak.generated.resources.info_offline_explore
 import eu.depau.loak.ui.components.layouts.ArtGridItem
 import eu.depau.loak.ui.components.layouts.ArtGridPlaceholder
 import eu.depau.loak.ui.components.layouts.PullToRefreshBox
@@ -149,6 +152,10 @@ fun ExploreScreen() {
 		},
 		bottomBar = { if (!nested) RootBottomBar(scrolled = LocalBottomBarScrollManager.current.isTriggered) }
 	) { innerPadding ->
+		if (!LocalAvailability.current.online) {
+			YoureOffline(Res.string.info_offline_explore, Modifier.fillMaxSize().padding(innerPadding))
+			return@Scaffold
+		}
 		PullToRefreshBox(
 			onRefresh = { viewModel.refresh() },
 			finished = !state.loadingLibrary && !state.loadingMoods && !state.loadingSoundMap,

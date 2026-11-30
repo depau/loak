@@ -90,6 +90,10 @@ import eu.depau.loak.icons.outlined.Album
 import eu.depau.loak.icons.outlined.Note
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.common.ContentUnavailable
+import eu.depau.loak.ui.components.common.LocalAvailability
+import eu.depau.loak.ui.components.common.YoureOffline
+import eu.depau.loak.generated.resources.info_offline_album
+import eu.depau.loak.generated.resources.info_offline_playlist
 import eu.depau.loak.ui.components.layouts.PullToRefreshBox
 import eu.depau.loak.ui.components.layouts.RootBottomBar
 import eu.depau.loak.ui.components.snackbars.ErrorSnackBar
@@ -160,6 +164,7 @@ fun CollectionDetailScreen(
 		}
 	)
 	val backStack = LocalNavStack.current
+	val availability = LocalAvailability.current
 	var playlistDeletionId by rememberSaveable { mutableStateOf<String?>(null) }
 	var shareId by remember { mutableStateOf<String?>(null) }
 	var editingRules by remember { mutableStateOf<SmartPlaylistDetails?>(null) }
@@ -432,6 +437,17 @@ fun CollectionDetailScreen(
 									onDelete = { playlistDeletionId = collection.id }
 								)
 							}
+						}
+
+						// offline with nothing here downloaded: no list of songs that won't play
+						if (!availability.collection(collection.id) && collection.songs.isNotEmpty()) {
+							item {
+								YoureOffline(
+									if (collection is DomainAlbum) Res.string.info_offline_album
+									else Res.string.info_offline_playlist
+								)
+							}
+							return@LazyColumn
 						}
 
 						if (collection is DomainAlbum) {

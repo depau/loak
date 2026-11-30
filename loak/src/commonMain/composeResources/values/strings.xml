@@ -555,6 +555,11 @@
 	</plurals>
 	<string name="info_offline_queue_skips">Songs that aren’t downloaded are skipped</string>
 	<string name="action_go_online">Go online</string>
+	<string name="title_youre_offline">You’re offline</string>
+	<string name="action_go_to_downloads">Go to downloads</string>
+	<string name="info_offline_explore">Explore needs the server. Your downloaded music still plays.</string>
+	<string name="info_offline_album">This album isn’t downloaded.</string>
+	<string name="info_offline_playlist">This playlist isn’t downloaded.</string>
 	<string name="info_no_queue">Nothing queued</string>
 	<string name="info_no_genres">No genres</string>
 	<string name="info_no_radios">No internet radios</string>
