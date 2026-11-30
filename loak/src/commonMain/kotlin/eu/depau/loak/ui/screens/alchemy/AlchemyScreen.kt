@@ -52,6 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import eu.depau.loak.domain.manager.SnackBarManager
 import eu.depau.loak.domain.repositories.AlchemyIngredient
+import eu.depau.loak.domain.repositories.RadioNameTakenException
+import eu.depau.loak.ui.screens.playlist.dialogs.RadioNameField
+import eu.depau.loak.ui.screens.playlist.dialogs.rememberRadioNameCheck
 import eu.depau.loak.generated.resources.*
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.filled.Play
@@ -332,6 +335,10 @@ private fun SaveMixSheet(viewModel: AlchemyViewModel, onDismissRequest: () -> Un
 	val name = rememberTextFieldState(viewModel.ingredients.value.filter { it.add }.joinToString(" + ") { it.label }.take(60))
 	var busy by rememberSaveable { mutableStateOf(false) }
 	var error by rememberSaveable { mutableStateOf<String?>(null) }
+	val names = rememberRadioNameCheck()
+	val trimmed = name.text.toString().trim()
+	// AudioMuse-AI names only the radio after it; the playlist gets a suffix of its own
+	val clash = names.clash(trimmed)?.takeIf { asRadio }
 
 	ModalBottomSheet(onDismissRequest = onDismissRequest) {
 		Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -343,7 +350,7 @@ private fun SaveMixSheet(viewModel: AlchemyViewModel, onDismissRequest: () -> Un
 					}
 				}
 			}
-			TextField(state = name, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.label_name)) }, lineLimits = TextFieldLineLimits.SingleLine)
+			RadioNameField(name, clash)
 			Text(
 				error ?: stringResource(if (asRadio) Res.string.info_save_radio else Res.string.info_save_playlist),
 				style = MaterialTheme.typography.bodyMedium,
@@ -352,7 +359,7 @@ private fun SaveMixSheet(viewModel: AlchemyViewModel, onDismissRequest: () -> Un
 			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
 				TextButton(onClick = onDismissRequest) { Text(stringResource(Res.string.action_cancel)) }
 				Button(
-					enabled = !busy && name.text.isNotBlank(),
+					enabled = !busy && trimmed.isNotEmpty() && clash == null,
 					onClick = {
 						busy = true
 						viewModel.launchSave(name.text.toString().trim(), asRadio) { r ->
@@ -363,7 +370,7 @@ private fun SaveMixSheet(viewModel: AlchemyViewModel, onDismissRequest: () -> Un
 									name.text.toString().trim()
 								)
 								onDismissRequest()
-							}.onFailure { error = it.message }
+							}.onFailure { if (it is RadioNameTakenException) names.refuse(it) else error = it.message }
 						}
 					}
 				) {

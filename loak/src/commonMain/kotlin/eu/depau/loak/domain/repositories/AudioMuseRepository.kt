@@ -2,15 +2,19 @@ package eu.depau.loak.domain.repositories
 
 import eu.depau.loak.data.database.dao.SongDao
 import eu.depau.loak.data.database.mappers.toDomainModel
+import eu.depau.loak.domain.manager.AudioMuseException
 import eu.depau.loak.domain.manager.AudioMuseManager
 import eu.depau.loak.domain.manager.AudioMuseRadio
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.models.DomainSong
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.error_playlist_name_taken
+import eu.depau.loak.generated.resources.error_radio_name_taken
 import eu.depau.loak.generated.resources.error_radio_rename_diverged
 import eu.depau.loak.generated.resources.error_radio_rename_reverted
 import eu.depau.loak.util.IoDispatcher
 import eu.depau.loak.util.Logger
+import io.ktor.http.HttpStatusCode
 import io.ktor.client.request.parameter
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -47,8 +51,24 @@ class SoundMapPoint(val id: String, val x: Float, val y: Float, val style: Strin
 /** An alchemy's songs, plus what AudioMuse-AI needs to keep it as a radio. */
 class AlchemyResult(val songs: List<DomainSong>, val raw: JsonObject)
 
+/**
+ * Names a radio can't take: AudioMuse-AI's recipe names are unique, and a refill finds its
+ * playlist by name, so it would overwrite another playlist called the same.
+ */
+class RadioNames(private val radios: Set<String>, private val playlists: Set<String>) {
+	/** Why [name] is taken, or null when it's free. */
+	fun clash(name: String): StringResource? = when (name) {
+		in radios -> Res.string.error_radio_name_taken
+		in playlists -> Res.string.error_playlist_name_taken
+		else -> null
+	}
+}
+
 /** A radio save AudioMuse-AI or the music server refused, as [reason] about [name]. */
-class RadioException(val reason: StringResource, val name: String) : Exception(name)
+open class RadioException(val reason: StringResource, val name: String) : Exception(name)
+
+/** [name] is taken, for [reason]: see [RadioNames]. */
+class RadioNameTakenException(reason: StringResource, name: String) : RadioException(reason, name)
 
 /**
  * The AudioMuse-AI features that return songs: alchemy, its ingredients, and saving the
@@ -221,11 +241,18 @@ class AudioMuseRepository(
 		dbRepository.syncPlaylists()
 	}
 
+	suspend fun radioNames() = RadioNames(
+		audioMuse.anchorNames(),
+		sessionManager.api.getPlaylists().map { it.name }.toSet()
+	)
+
 	/**
 	 * Keeps an alchemy as a radio: its blend as an anchor, then a radio on it. AudioMuse-AI
 	 * fills a playlist called [name] on its radio schedule; this asks for a first fill now.
 	 */
 	suspend fun saveRadio(name: String, result: AlchemyResult, songs: Int, temperature: Float) {
+		// an anchor of the same name would be overwritten, not refused
+		radioNames().clash(name)?.let { throw RadioNameTakenException(it, name) }
 		val anchor = audioMuse.postJson("api/anchors", buildJsonObject {
 			put("name", JsonPrimitive(name))
 			put("centroid", result.raw["add_centroid_vector"] ?: JsonArray(emptyList()))
@@ -233,12 +260,18 @@ class AudioMuseRepository(
 			result.raw["inclusions_embedding"]?.let { put("inclusions_embedding", it) }
 			result.raw["exclusions"]?.takeIf { it is JsonArray }?.let { put("exclusions", it) }
 		}).jsonObject["anchor"]!!.jsonObject["id"]!!.jsonPrimitive.content.toInt()
-		audioMuse.postJson("api/radios", buildJsonObject {
-			put("anchor_id", JsonPrimitive(anchor))
-			put("temperature", JsonPrimitive(temperature))
-			put("n_results", JsonPrimitive(songs))
-			put("enabled", JsonPrimitive(true))
-		})
+		try {
+			audioMuse.postJson("api/radios", buildJsonObject {
+				put("anchor_id", JsonPrimitive(anchor))
+				put("temperature", JsonPrimitive(temperature))
+				put("n_results", JsonPrimitive(songs))
+				put("enabled", JsonPrimitive(true))
+			})
+		} catch (e: AudioMuseException) {
+			// the anchor, made meanwhile, already has a radio
+			if (e.status != HttpStatusCode.BadRequest) throw e
+			throw RadioNameTakenException(Res.string.error_radio_name_taken, name)
+		}
 		audioMuse.refreshRadios()
 		// ponytail: runs every enabled radio, which is what the schedule does anyway
 		runCatching { audioMuse.request("api/radios/run", post = true) {} }
@@ -257,6 +290,7 @@ class AudioMuseRepository(
 	) = withContext(NonCancellable) {
 		// finished even if the sheet goes away meanwhile: a half-done rename is what this avoids
 		if (edited.name != radio.name) {
+			radioNames().clash(edited.name)?.let { throw RadioNameTakenException(it, edited.name) }
 			audioMuse.renameAnchor(radio.anchorId, edited.name)
 			try {
 				sessionManager.api.updatePlaylist(playlistId, name = edited.name)

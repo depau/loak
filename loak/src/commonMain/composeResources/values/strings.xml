@@ -753,6 +753,8 @@
 	<string name="info_radio_rename_owner">Only its playlist's owner, %1$s, can rename it</string>
 	<string name="title_delete_radio">Delete radio?</string>
 	<string name="info_delete_radio">“%1$s” is removed from AudioMuse-AI and its playlist is deleted from your music server. Songs stay in your library.</string>
+	<string name="error_radio_name_taken">A radio named %1$s already exists</string>
+	<string name="error_playlist_name_taken">A playlist named %1$s already exists</string>
 	<string name="error_radio_rename_reverted">Your music server didn't rename the playlist, so the radio keeps its name.</string>
 	<string name="error_radio_rename_diverged">AudioMuse-AI renamed the radio but your music server didn't. Rename its playlist to “%1$s” too, or the radio starts a new one.</string>
 	<string name="filter_all">All</string>

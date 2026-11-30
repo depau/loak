@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,8 +25,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +45,8 @@ import eu.depau.loak.domain.manager.SnackBarManager
 import eu.depau.loak.domain.models.DomainPlaylist
 import eu.depau.loak.domain.repositories.AudioMuseRepository
 import eu.depau.loak.domain.repositories.RadioException
+import eu.depau.loak.domain.repositories.RadioNameTakenException
+import eu.depau.loak.domain.repositories.RadioNames
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_cancel
 import eu.depau.loak.generated.resources.action_delete
@@ -72,6 +77,7 @@ import eu.depau.loak.generated.resources.title_edit_radio
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Add
 import eu.depau.loak.icons.outlined.Delete
+import eu.depau.loak.icons.outlined.Error
 import eu.depau.loak.icons.outlined.Remove
 import eu.depau.loak.ui.components.common.Switch
 import eu.depau.loak.ui.components.dialogs.DialogButton
@@ -139,6 +145,9 @@ fun EditRadioSheet(
 	var paused by rememberSaveable { mutableStateOf(!radio.enabled) }
 	var saving by remember { mutableStateOf(false) }
 	var error by remember { mutableStateOf<Exception?>(null) }
+	val names = rememberRadioNameCheck()
+	val newName = name.text.toString().trim()
+	val clash = names.clash(newName)?.takeIf { newName != radio.name }
 	var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 	val maxSongs = audioMuse.info.value?.alchemyMaxSongs ?: 200
 	// the music server lets only the playlist's owner rename or delete it; AudioMuse-AI makes
@@ -170,13 +179,7 @@ fun EditRadioSheet(
 				stringResource(Res.string.title_edit_radio),
 				style = MaterialTheme.typography.titleLarge
 			)
-			TextField(
-				state = name,
-				modifier = Modifier.fillMaxWidth(),
-				label = { Text(stringResource(Res.string.label_name)) },
-				lineLimits = TextFieldLineLimits.SingleLine,
-				enabled = owner
-			)
+			RadioNameField(name, clash, enabled = owner)
 			if (!owner) Text(
 				stringResource(Res.string.info_radio_rename_owner, playlist.owner.orEmpty()),
 				style = MaterialTheme.typography.bodySmall,
@@ -259,7 +262,6 @@ fun EditRadioSheet(
 				}
 				Button(
 					onClick = {
-						val newName = name.text.toString().trim()
 						// the radio's own temperature stays unless another variety was picked
 						val temperature = if (variety == Variety.of(radio.temperature)) {
 							radio.temperature
@@ -281,6 +283,8 @@ fun EditRadioSheet(
 								snackBarManager.notify(Res.string.notice_radio_saved, newName)
 								onSaved()
 								onDismissRequest()
+							} catch (e: RadioNameTakenException) {
+								names.refuse(e)
 							} catch (e: Exception) {
 								error = e
 							} finally {
@@ -288,7 +292,7 @@ fun EditRadioSheet(
 							}
 						}
 					},
-					enabled = !saving && name.text.isNotBlank()
+					enabled = !saving && newName.isNotEmpty() && clash == null
 				) { Text(stringResource(Res.string.action_save)) }
 			}
 		}
@@ -312,5 +316,42 @@ fun DeleteRadioDialog(name: String, onConfirm: () -> Unit, onDismissRequest: () 
 		content = {
 			Text(stringResource(Res.string.info_delete_radio, name), textAlign = TextAlign.Center)
 		}
+	)
+}
+
+/** The names a radio can't take, read once; a name a save was refused for joins them. */
+class RadioNameCheck {
+	internal var names by mutableStateOf<RadioNames?>(null)
+	private val refused = mutableStateMapOf<String, StringResource>()
+
+	/** Why [name] is taken, or null while it's free (or not known yet). */
+	fun clash(name: String) = refused[name] ?: names?.clash(name)
+
+	fun refuse(e: RadioNameTakenException) {
+		refused[e.name] = e.reason
+	}
+}
+
+@Composable
+fun rememberRadioNameCheck(): RadioNameCheck {
+	val repository = koinInject<AudioMuseRepository>()
+	val check = remember { RadioNameCheck() }
+	// unknown, the save checks again
+	LaunchedEffect(Unit) { check.names = runCatching { repository.radioNames() }.getOrNull() }
+	return check
+}
+
+/** A radio's name, saying why [clash] keeps it from being saved. */
+@Composable
+fun RadioNameField(state: TextFieldState, clash: StringResource?, enabled: Boolean = true) {
+	TextField(
+		state = state,
+		modifier = Modifier.fillMaxWidth(),
+		label = { Text(stringResource(Res.string.label_name)) },
+		lineLimits = TextFieldLineLimits.SingleLine,
+		enabled = enabled,
+		isError = clash != null,
+		trailingIcon = clash?.let { { Icon(Icons.Outlined.Error, null) } },
+		supportingText = clash?.let { { Text(stringResource(it, state.text.toString().trim())) } }
 	)
 }
