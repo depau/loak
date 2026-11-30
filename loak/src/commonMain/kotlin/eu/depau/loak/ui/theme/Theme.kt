@@ -38,4 +38,3 @@ fun LoakTheme(
 		content = content
 	)
 }
-
