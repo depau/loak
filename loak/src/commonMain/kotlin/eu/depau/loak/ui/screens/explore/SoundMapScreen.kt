@@ -153,7 +153,12 @@ fun SoundMapScreen() {
 
 	Scaffold(topBar = { NestedTopBar(title = { Text(title) }) }) { innerPadding ->
 		Column(Modifier.padding(innerPadding).fillMaxSize()) {
-			LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+			// only once loaded: a lone Other chip while loading would stay the row's anchor
+			// (by key) when the real styles arrive, opening the row scrolled to its end
+			if (points != null) LazyRow(
+				contentPadding = PaddingValues(horizontal = 16.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp)
+			) {
 				items(styles, key = { it.key }) { style ->
 					FilterChip(
 						selected = highlighted == style,
