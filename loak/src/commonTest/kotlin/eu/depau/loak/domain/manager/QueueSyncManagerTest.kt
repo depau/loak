@@ -125,9 +125,9 @@ class QueueSyncManagerTest {
 	private fun sessionManager(engine: MockEngine, prefs: PreferenceManager): SessionManager {
 		val settings = Settings()
 		prefs.deviceName = "Test Box"
-		val conn = ConnectivityManager(prefs)
+		val conn = ConnectivityManager(NetworkMonitor(), prefs)
 		val stats = NetworkStatsManager(TestFakes.fakeNetworkStatsDao(), conn)
-		return SessionManager(settings, prefs, stats, engine)
+		return SessionManager(settings, prefs, stats, conn, engine)
 	}
 
 	private fun manager(

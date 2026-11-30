@@ -6,6 +6,7 @@ import eu.depau.loak.TestFakes
 import eu.depau.loak.data.database.dao.LyricDao
 import eu.depau.loak.data.database.entities.LyricEntity
 import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
@@ -125,9 +126,9 @@ class LyricsFlowTest {
 		settings[LyricsConfig.KEY] = json.encodeToString(config)
 		val prefs = PreferenceManager(settings)
 		if (offline) prefs.offlineMode = OfflineMode.Forced
-		val conn = ConnectivityManager(prefs)
+		val conn = ConnectivityManager(NetworkMonitor(), prefs)
 		val session = SessionManager(
-			settings, prefs, NetworkStatsManager(TestFakes.fakeNetworkStatsDao(), conn), engine
+			settings, prefs, NetworkStatsManager(TestFakes.fakeNetworkStatsDao(), conn), conn, engine
 		)
 		return LyricsRepository(dao, settings, session, conn, engine)
 	}

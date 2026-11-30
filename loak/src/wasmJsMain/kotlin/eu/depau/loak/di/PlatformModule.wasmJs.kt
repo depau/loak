@@ -13,7 +13,7 @@ import eu.depau.loak.data.database.migrationPolicy
 import eu.depau.loak.domain.discover.PreviewPlayer
 import eu.depau.loak.domain.discover.WasmPreviewPlayer
 import eu.depau.loak.domain.manager.AudioGainManager
-import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.ExportManager
 import eu.depau.loak.domain.manager.LinkManager
 import eu.depau.loak.domain.manager.LogManager
@@ -55,7 +55,7 @@ actual val platformModule = module {
 	singleOf(::ExportManager)
 	single<CoilPlatformContext> { CoilPlatformContext.INSTANCE }
 	singleOf(::StorageManager)
-	singleOf(::ConnectivityManager)
+	singleOf(::NetworkMonitor)
 	singleOf(::LogManager)
 	singleOf(::PermissionManager)
 	singleOf(::LinkManager)

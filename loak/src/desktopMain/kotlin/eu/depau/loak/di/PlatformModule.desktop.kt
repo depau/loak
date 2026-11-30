@@ -9,7 +9,7 @@ import eu.depau.loak.data.database.CacheDatabase
 import eu.depau.loak.data.database.DownloadDatabase
 import eu.depau.loak.data.database.migrationPolicy
 import eu.depau.loak.domain.manager.AudioGainManager
-import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.discover.DesktopPreviewPlayer
 import eu.depau.loak.domain.discover.PreviewPlayer
 import eu.depau.loak.domain.manager.ExportManager
@@ -103,7 +103,7 @@ actual val platformModule = module {
 	singleOf(::ShareManager)
 	singleOf(::ExportManager)
 	singleOf(::StorageManager)
-	singleOf(::ConnectivityManager)
+	singleOf(::NetworkMonitor)
 	singleOf(::LogManager)
 	singleOf(::PermissionManager)
 	singleOf(::LinkManager)

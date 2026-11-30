@@ -33,6 +33,7 @@ class SessionManager(
 	private val settings: Settings,
 	private val preferenceManager: PreferenceManager,
 	private val networkStatsManager: NetworkStatsManager,
+	private val connectivityManager: ConnectivityManager,
 	/**
 	 * The HTTP engine the Subsonic client talks through. Null (default) uses Ktor's own
 	 * platform default; tests inject a [io.ktor.client.engine.mock.MockEngine] to serve a
@@ -99,6 +100,7 @@ class SessionManager(
 				agent = CLIENT_NAME
 			}
 			install(networkStatsManager.ktorPlugin)
+			install(connectivityManager.reachability.ktorPlugin)
 
 			val customHeaders = preferenceManager.customHeadersMap()
 			if (customHeaders.isNotEmpty()) {

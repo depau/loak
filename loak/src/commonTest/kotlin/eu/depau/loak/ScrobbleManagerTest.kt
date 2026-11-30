@@ -3,6 +3,7 @@ package eu.depau.loak
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
 import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.PlayLogManager
 import eu.depau.loak.domain.manager.PreferenceManager
@@ -99,9 +100,9 @@ class ScrobbleManagerTest {
 		settings.clear()
 		settings["instanceUrl"] = "http://fake.navidrome.org"
 		val prefs = PreferenceManager(settings)
-		val conn = ConnectivityManager(prefs)
+		val conn = ConnectivityManager(NetworkMonitor(), prefs)
 		val stats = NetworkStatsManager(TestFakes.fakeNetworkStatsDao(), conn)
-		val session = SessionManager(settings, prefs, stats, fakeServer(scheduler, requests))
+		val session = SessionManager(settings, prefs, stats, conn, fakeServer(scheduler, requests))
 		// A scope on the test scheduler, so the manager's fire-and-forget network
 		// work is drained by runCurrent()/advanceTimeBy() exactly like its tracker.
 		// Cancelled in the test's finally (before resetMain) so its pending tracker

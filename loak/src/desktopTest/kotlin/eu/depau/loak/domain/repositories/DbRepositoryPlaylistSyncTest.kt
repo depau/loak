@@ -6,6 +6,7 @@ import eu.depau.loak.data.database.CacheDatabase
 import eu.depau.loak.data.database.entities.PlaylistEntity
 import eu.depau.loak.di.JdbcSQLiteDriver
 import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
@@ -48,11 +49,13 @@ class DbRepositoryPlaylistSyncTest {
 			)
 			val settings = PropertiesSettings(Properties())
 			val preferences = PreferenceManager(settings)
-			val stats = NetworkStatsManager(db.networkStatsDao(), ConnectivityManager(preferences))
+			val conn = ConnectivityManager(NetworkMonitor(), preferences)
+			val stats = NetworkStatsManager(db.networkStatsDao(), conn)
 			val session = SessionManager(
 				settings,
 				preferences,
 				stats,
+				conn,
 				MockEngine {
 					respond(
 						content = """{"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":70,"message":"playlist not found"}}}""",

@@ -28,6 +28,7 @@ import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.PlatformContext
 import eu.depau.loak.di.PlatformType
 import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.LoginManager
 import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.PermissionManager
@@ -76,7 +77,7 @@ class LoginScreenUiTest {
 			)
 		}
 		val prefs = PreferenceManager(settings)
-		val conn = ConnectivityManager(prefs)
+		val conn = ConnectivityManager(NetworkMonitor(), prefs)
 		val dao = object : NetworkStatsDao {
 			override suspend fun add(hour: Long, metered: Boolean, category: TransferCategory, bytes: Long, requests: Long) {}
 			override suspend fun getSince(since: Long) = emptyList<NetworkStatsEntity>()
@@ -86,7 +87,7 @@ class LoginScreenUiTest {
 			override suspend fun pruneSyncRuns(before: Instant) {}
 		}
 		val stats = NetworkStatsManager(dao, conn)
-		return SessionManager(settings, prefs, stats, engine)
+		return SessionManager(settings, prefs, stats, conn, engine)
 	}
 
 	@Test

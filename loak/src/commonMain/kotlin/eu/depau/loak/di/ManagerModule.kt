@@ -19,6 +19,7 @@ import eu.depau.loak.domain.history.ListenBrainzHistorySource
 import eu.depau.loak.domain.history.ListeningHistory
 import eu.depau.loak.domain.history.LocalHistory
 import eu.depau.loak.domain.history.RemoteHistory
+import eu.depau.loak.domain.manager.ConnectivityManager
 import eu.depau.loak.domain.manager.EqualiserManager
 import eu.depau.loak.domain.manager.LoginManager
 import eu.depau.loak.domain.manager.PreferenceManager
@@ -56,7 +57,15 @@ val managerModule = module {
 	// resolution blew up LOAK-1Q. An explicit factory that omits the defaulted param
 	// resolves nothing extra — production uses Ktor's platform engine, and tests
 	// construct SessionManager directly with a MockEngine.
-	single { SessionManager(get(), get(), get()) }
+	single { SessionManager(get(), get(), get(), get()) }
+	single {
+		// looked up on each ping: SessionManager needs this one first, for its client
+		ConnectivityManager(get(), get(), ping = {
+			val session = get<SessionManager>()
+			// signed out there's no server to reach
+			if (session.isLoggedIn.value) session.api.ping()
+		})
+	}
 	singleOf(::NavidromeManager)
 	single(createdAtStart = true) {
 		AudioMuseManager(get()).also { manager -> CoroutineScope(IoDispatcher).launch { manager.start() } }

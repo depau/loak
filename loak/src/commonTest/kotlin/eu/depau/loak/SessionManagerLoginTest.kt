@@ -7,6 +7,7 @@ import eu.depau.loak.data.database.entities.NetworkStatsEntity
 import eu.depau.loak.data.database.entities.SyncRunEntity
 import eu.depau.loak.data.database.entities.TransferCategory
 import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.LoginFailureException
 import eu.depau.loak.domain.manager.LoginFailureReason
 import eu.depau.loak.domain.manager.NetworkStatsManager
@@ -78,9 +79,9 @@ class SessionManagerLoginTest {
 		engine: io.ktor.client.engine.mock.MockEngine,
 	): SessionManager {
 		val prefs = PreferenceManager(settings)
-		val conn = ConnectivityManager(prefs)
+		val conn = ConnectivityManager(NetworkMonitor(), prefs)
 		val stats = NetworkStatsManager(fakeNetworkStatsDao(), conn)
-		return SessionManager(settings, prefs, stats, engine)
+		return SessionManager(settings, prefs, stats, conn, engine)
 	}
 
 	@Test
