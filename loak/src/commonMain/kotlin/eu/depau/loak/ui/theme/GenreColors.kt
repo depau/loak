@@ -1,51 +1,70 @@
 package eu.depau.loak.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import dev.zt64.compose.pipette.HsvColor
+import com.materialkolor.hct.Hct
 import kotlin.math.abs
 
-/** A family of genres sharing one hue, in the sound map's order of preference. */
-private class Family(val hue: Float, vararg words: String) {
-	val words = words.toList()
+/**
+ * A family of genres sharing one colour. Colours are HCT, Material's own space, so hues are
+ * perceptually even and stay apart at dot size.
+ */
+private class Family(
+	val hue: Double,
+	vararg words: String,
+	val chroma: Double = 50.0,
+	val tone: Double = 55.0
+) {
+	private val words = words.toList()
+
+	fun matches(name: String) = words.any { name.hasWord(it) }
+
+	fun color(): Color = Color(Hct.from(hue, chroma, tone).toInt())
 }
 
-// First family with a word found in the name wins. Adjacent hues are musically similar.
+/**
+ * Order is precedence, not a wheel: the first family with a word found in the name wins, so
+ * specific qualifiers (latin, hip-hop, r&b) come before the nouns and moods they qualify.
+ * Hue = HCT hue; 260, the Life theme's, is left free. Chroma and tone carry the mood (angry red
+ * for metal, melancholy blue for blues, muted slate for ambient, ivory for classical) wherever
+ * the colour is drawn as it is; a palette style keeps or drops them as it likes.
+ */
 private val families = listOf(
-	Family(355f, "rock", "punk", "metal", "grunge", "shoegaze", "emo", "hardcore", "rockabilly", "metalcore", "post-rock"),
-	Family(330f, "indie", "alternative", "lo-fi", "bedroom"),
-	Family(315f, "pop", "disco", "synthwave", "synthpop", "k-pop", "kpop", "j-pop", "jpop", "bubblegum"),
-	Family(285f, "r&b", "rnb", "soul", "funk", "motown", "neo-soul"),
-	Family(240f, "electronic", "electronica", "idm", "ambient", "downtempo", "chillout", "trip hop", "trip-hop", "edm"),
-	Family(205f, "dance", "house", "techno", "trance", "dubstep", "drum and bass", "drum & bass", "dnb", "jungle", "breakbeat", "garage", "club", "electro"),
-	Family(190f, "classical", "orchestral", "opera", "baroque", "symphony", "chamber", "soundtrack", "score"),
-	Family(140f, "folk", "country", "americana", "bluegrass", "singer-songwriter", "acoustic"),
-	Family(120f, "world", "afrobeat", "afro", "tribal", "celtic"),
-	Family(105f, "reggae", "ska", "dub", "dancehall", "calypso"),
-	Family(60f, "gospel", "christian", "worship"),
-	Family(45f, "jazz", "blues", "swing", "bebop", "big band", "ragtime", "boogie"),
-	Family(25f, "hip-hop", "hip hop", "hiphop", "rap", "trap", "drill", "grime"),
-	Family(5f, "latin", "salsa", "bossa nova", "samba", "reggaeton", "cumbia", "flamenco", "tango")
+	Family(56.0, "latin", "latino", "salsa", "bachata", "merengue", "cumbia", "reggaeton", "bossa nova", "samba", "mpb", "tango", "flamenco", "bolero", "corrido", "mariachi", "ranchera", "baile funk", "funk carioca", "sertanejo", "summer", chroma = 55.0, tone = 64.0),
+	Family(84.0, "hip-hop", "hip hop", "hiphop", "rap", "trap", "drill", "grime", "boom bap", "g-funk", "phonk", "chillhop", "crunk"),
+	Family(6.0, "r&b", "rnb", "r'n'b", "rhythm and blues", "rhythm & blues", "soul", "funk", "motown", "new jack swing", "doo-wop", "doo wop", "gospel", "quiet storm", "romantic", chroma = 48.0, tone = 52.0),
+	Family(300.0, "dance", "edm", "house", "techno", "trance", "psytrance", "dubstep", "drum and bass", "drum & bass", "drum n bass", "dnb", "jungle", "breakbeat", "breaks", "uk garage", "speed garage", "club", "electro", "disco", "eurodance", "hardstyle", "happy hardcore", "gabber", "footwork", "party", chroma = 62.0),
+	Family(114.0, "reggae", "ska", "dub", "dancehall", "rocksteady", "calypso", "soca", tone = 60.0),
+	Family(140.0, "folk", "country", "americana", "bluegrass", "singer-songwriter", "acoustic", "world", "afrobeat", "afrobeats", "afro", "african", "celtic", "fado", "klezmer", "balkan", "bhangra", "bollywood", "polka", "cajun", chroma = 38.0, tone = 52.0),
+	Family(318.0, "indie", "alternative", "alt-rock", "alt rock", "lo-fi", "lofi", "bedroom", "dream pop", "britpop", "shoegaze", "post-punk", "new wave", "emo", chroma = 34.0, tone = 56.0),
+	Family(26.0, "rock", "metal", "punk", "grunge", "hardcore", "garage", "rockabilly", "metalcore", "deathcore", "grindcore", "psychedelic", "prog", "progressive", "stoner", "doom", "thrash", "djent", "krautrock", "surf", "industrial", "ebm", "aggressive", "angry", chroma = 60.0, tone = 47.0),
+	Family(240.0, "jazz", "blues", "swing", "bebop", "bop", "big band", "ragtime", "boogie", "dixieland", "lounge", "easy listening", "fusion", "sad", "melancholy", "melancholic", chroma = 48.0, tone = 45.0),
+	Family(347.0, "pop", "kpop", "jpop", "cpop", "synthpop", "electropop", "hyperpop", "europop", "cantopop", "mandopop", "bubblegum", "christian", "ccm", "worship", "oldies", chroma = 55.0, tone = 62.0),
+	Family(214.0, "electronic", "electronica", "idm", "ambient", "downtempo", "chillout", "chill", "trip hop", "trip-hop", "triphop", "synthwave", "vaporwave", "chillwave", "new age", "glitch", "experimental", "darkwave", "goth", "gothic", chroma = 28.0, tone = 50.0),
+	Family(93.0, "classical", "neoclassical", "orchestral", "opera", "baroque", "symphony", "symphonic", "chamber", "choral", "soundtrack", "score", "ost", "video game", "musical", "show tunes", "broadway", chroma = 14.0, tone = 76.0)
 )
 
-private const val SATURATION = 0.62f
-private const val VALUE = 0.82f
+/** An unclassified genre: low chroma, so it never passes for one of the families. */
+private const val FALLBACK_CHROMA = 16.0
+private const val FALLBACK_TONE = 55.0
 
 /** AudioMuse-AI's top tags, as the sound map's legend shows them. */
 val soundMapGenres = listOf(
 	"electronic" to "Electronic", "pop" to "Pop", "rock" to "Rock", "dance" to "Dance",
-	"jazz" to "Jazz", "hip-hop" to "Hip-hop", "indie" to "Indie", "rnb" to "R&B"
+	"jazz" to "Jazz", "hip-hop" to "Hip-Hop", "indie" to "Indie", "rnb" to "R&B"
 )
 
 /**
- * A genre's colour: the hue of the first [families] word that appears in its name as a whole
- * word, or its own stable hue otherwise. One colour is the chip's dot, the sound map's dot,
- * the seed of the Genres window's card and the seed of the app while the genre is picked.
+ * A genre's colour: the family of the first comma/semicolon/slash/pipe-separated part of the
+ * name that matches, so a multi-genre tag keeps its own order; an unknown genre gets a stable
+ * hue of its own.
  */
 fun genreColor(name: String): Color {
 	val normalized = name.trim().lowercase()
-	val hue = families.firstOrNull { family -> family.words.any { normalized.hasWord(it) } }?.hue
-		?: abs(name.hashCode().toLong() % 360).toFloat()
-	return HsvColor(hue = hue, saturation = SATURATION, value = VALUE).toColor()
+	val family = normalized.split(',', ';', '/', '|')
+		.firstNotNullOfOrNull { part -> families.firstOrNull { it.matches(part) } }
+	if (family != null) return family.color()
+	val hue = abs(normalized.hashCode().toLong() % 360).toDouble()
+	return Color(Hct.from(hue, FALLBACK_CHROMA, FALLBACK_TONE).toInt())
 }
 
 /** [word] is lowercase, [this] is lowercase: matches only between non-alphanumerics. */

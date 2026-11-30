@@ -1,6 +1,7 @@
 package eu.depau.loak.ui.theme
 
-import dev.zt64.compose.pipette.HsvColor
+import androidx.compose.ui.graphics.Color
+import com.materialkolor.hct.Hct
 import eu.depau.loak.domain.repositories.SoundMapPoint
 import eu.depau.loak.ui.screens.explore.soundMapStyles
 import kotlin.math.abs
@@ -10,9 +11,12 @@ import kotlin.test.assertNotEquals
 
 class GenreColorTest {
 
+	private fun hct(hue: Double, chroma: Double = 50.0, tone: Double = 55.0) =
+		Color(Hct.from(hue, chroma, tone).toInt())
+
 	@Test
 	fun knownFamiliesGetTheirHue() {
-		assertEquals(HsvColor(355f, 0.62f, 0.82f).toColor(), genreColor("Rock"))
+		assertEquals(hct(26.0, 60.0, 47.0), genreColor("Rock"))
 		assertEquals(genreColor("Rock"), genreColor("Punk"))
 		assertNotEquals(genreColor("Rock"), genreColor("Jazz"))
 	}
@@ -24,16 +28,29 @@ class GenreColorTest {
 	}
 
 	@Test
+	fun qualifiersBeatTheNounsTheyQualify() {
+		assertEquals(genreColor("Soul"), genreColor("Rhythm and Blues"))
+		assertEquals(genreColor("Hip-Hop"), genreColor("Jazz Rap"))
+		assertEquals(genreColor("Dance"), genreColor("Industrial Techno"))
+		assertEquals(genreColor("Rock"), genreColor("Industrial"))
+	}
+
+	@Test
+	fun aMultiGenreTagKeepsItsOwnOrder() {
+		assertNotEquals(genreColor("Pop, Rock"), genreColor("Rock, Pop"))
+		assertEquals(genreColor("Pop"), genreColor("Pop, Rock"))
+		assertEquals(genreColor("Rock"), genreColor("Rock / Pop"))
+	}
+
+	@Test
 	fun theSoundMapLegendHasEightDistinctColours() {
 		assertEquals(8, soundMapGenres.map { genreColor(it.first) }.toSet().size)
 	}
 
 	@Test
 	fun unknownGenresKeepTheirHashHue() {
-		assertEquals(
-			HsvColor(abs("Zydeco".hashCode().toLong() % 360).toFloat(), 0.62f, 0.82f).toColor(),
-			genreColor("Zydeco")
-		)
+		val hue = abs("zydeco".hashCode().toLong() % 360).toDouble()
+		assertEquals(Color(Hct.from(hue, 16.0, 55.0).toInt()), genreColor("Zydeco"))
 	}
 
 	@Test
