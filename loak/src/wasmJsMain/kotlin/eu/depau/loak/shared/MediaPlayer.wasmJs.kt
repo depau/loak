@@ -104,7 +104,11 @@ class WebMediaPlayerViewModel(
 					resume()
 				}
 
-				else -> next()
+				// nothing left that plays: stop after this song
+				else -> nextPlayable()?.let { playAt(it) } ?: run {
+					audio.pause()
+					_uiState.update { it.copy(isPaused = true, progress = 0f) }
+				}
 			}
 		})
 		audio.addEventListener("play", onEvent {
@@ -330,16 +334,7 @@ class WebMediaPlayerViewModel(
 	}
 
 	override fun next() {
-		val state = _uiState.value
-		val nextIndex = state.currentIndex + 1
-		if (nextIndex < state.queue.size) {
-			playAt(nextIndex)
-		} else if (state.repeatMode == 2) {
-			playAt(0)
-		} else {
-			audio.pause()
-			_uiState.update { it.copy(isPaused = true, progress = 0f) }
-		}
+		nextPlayable()?.let { playAt(it) }
 	}
 
 	override fun previous() {

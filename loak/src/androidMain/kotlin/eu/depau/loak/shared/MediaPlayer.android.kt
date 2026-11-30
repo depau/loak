@@ -546,25 +546,15 @@ class PlaybackService : MediaLibraryService(), KoinComponent {
 	 * radio again. Redone on every queue or track change, which also stops stale fetches.
 	 */
 	private fun schedulePrefetch(player: Player) {
-		val upcoming = mutableListOf<Uri?>()
-		val timeline = player.currentTimeline
-		if (!timeline.isEmpty) {
-			// repeating one song still moves on when skipped
-			val mode = player.repeatMode.takeIf { it != Player.REPEAT_MODE_ONE }
-				?: Player.REPEAT_MODE_OFF
-			var i = player.currentMediaItemIndex
-			// a bigger wifi read-ahead needs more than three candidates
-			val maxAhead = maxOf(
-				preferenceManager.prefetchReadAheadWifi,
-				preferenceManager.prefetchReadAheadMobile,
-				preferenceManager.prefetchReadAheadRoaming
-			)
-			while (upcoming.size < maxAhead) {
-				i = timeline.getNextWindowIndex(i, mode, player.shuffleModeEnabled)
-				if (i == C.INDEX_UNSET) break
-				upcoming += player.getMediaItemAt(i).localConfiguration?.uri
-			}
-		}
+		// a bigger wifi read-ahead needs more than three candidates
+		val maxAhead = maxOf(
+			preferenceManager.prefetchReadAheadWifi,
+			preferenceManager.prefetchReadAheadMobile,
+			preferenceManager.prefetchReadAheadRoaming
+		)
+		val upcoming = player.upcoming().take(maxAhead)
+			.map { player.getMediaItemAt(it).localConfiguration?.uri }
+			.toList()
 		val current = player.currentMediaItem?.localConfiguration?.uri?.songId
 		val targets = prefetchTargets(
 			current,
@@ -1102,9 +1092,28 @@ class AndroidMediaPlayerViewModel(
 		viewModelScope.launch {
 			controller?.apply {
 				addListener(object : Player.Listener {
+					// the queue replaced: start from a song that plays (skips come below)
 					override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
 						updatePlaybackState()
-						skipUnavailableSong()
+						if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
+							skipUnavailableSong()
+						}
+					}
+
+					// skipped into or reached a song that can't play: move on from it
+					override fun onPositionDiscontinuity(
+						oldPosition: Player.PositionInfo,
+						newPosition: Player.PositionInfo,
+						reason: Int
+					) {
+						if (oldPosition.mediaItemIndex == newPosition.mediaItemIndex) return
+						if (reason != Player.DISCONTINUITY_REASON_SEEK &&
+							reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+						) return
+						skipUnavailableSong(
+							oldPosition,
+							ended = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+						)
 					}
 
 					// offline, a song with no stored copy fails at once: move on to one that has
@@ -1196,42 +1205,33 @@ class AndroidMediaPlayerViewModel(
 	private fun isUnavailable(song: DomainSong) = isExplicit(song) || !canPlay(song)
 
 	/**
-	 * strategically skip around in the queue until the
-	 * current song is available while avoiding infinite
-	 * loops
+	 * Moves on from a current song that can't play to the next one that can, in the order
+	 * playback moves (see [nextPlayable]). With none, playback goes back to the song it came
+	 * [from]: paused at its start when that one [ended] (it stops after it), else where it was,
+	 * as if a Next with nowhere to go (the notification's, the car's) never happened.
 	 */
-	private fun skipUnavailableSong() {
-		val currentSong = _uiState.value.currentSong ?: return
-		if (!isUnavailable(currentSong)) return
-		Logger.i("MediaPlayer", "trying to skip unavailable song")
+	private fun skipUnavailableSong(from: Player.PositionInfo? = null, ended: Boolean = false) {
+		val player = controller ?: return
 		val queue = _uiState.value.queue
-		val currentIdx = queue.indexOf(currentSong)
-
-		// look for the next available song, wrapping around, but stop before
-		// we loop back past our own starting point
-		val nextAvailableIdx = (1..queue.size)
-			.map { offset -> (currentIdx + offset) % queue.size }
-			.firstOrNull { index -> !isUnavailable(queue[index]) }
-
-		if (nextAvailableIdx == null) {
-			Logger.i(
-				"MediaPlayer",
-				"pausing because this song is unavailable and there isn't anything to skip to"
-			)
-			controller?.pause()
-			return
+		val current = player.currentMediaItemIndex
+		// the queue state not caught up with the player yet (followQueue)
+		if (queue.size != player.mediaItemCount) return
+		if (!isUnavailable(queue.getOrNull(current) ?: return)) return
+		val next = nextPlayable(
+			listOf(current) + player.upcoming().take(queue.size - 1),
+			::isUnavailable
+		)
+		val back = from?.takeIf {
+			it.mediaItemIndex in queue.indices && !isUnavailable(queue[it.mediaItemIndex])
 		}
+		when {
+			next != null -> player.seekTo(next, 0L)
+			back != null -> {
+				player.seekTo(back.mediaItemIndex, if (ended) 0L else back.positionMs)
+				if (ended) player.pause()
+			}
 
-		if (nextAvailableIdx <= currentIdx) {
-			Logger.i(
-				"MediaPlayer",
-				"skipping and pausing because the last song in the queue was unavailable"
-			)
-			controller?.seekTo(nextAvailableIdx, 0L)
-			controller?.pause()
-		} else {
-			// just skip to the next song
-			controller?.seekTo(nextAvailableIdx, 0L)
+			else -> player.pause()
 		}
 	}
 
@@ -1666,7 +1666,18 @@ class AndroidMediaPlayerViewModel(
 
 	override fun next() {
 		viewModelScope.launch(Dispatchers.Main.immediate) {
-			if (controller?.hasNextMediaItem() == true) controller?.seekToNextMediaItem()
+			val player = controller ?: return@launch
+			val queue = _uiState.value.queue
+			// the queue state not caught up with the player yet (followQueue): a plain skip
+			if (queue.size != player.mediaItemCount) {
+				if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+				return@launch
+			}
+			// straight to the next song that plays: with none, this one goes on
+			val upcoming = player.upcoming().take(queue.size).toList()
+			val next = nextPlayable(upcoming, ::isUnavailable) ?: return@launch
+			player.seekTo(next, 0L)
+			player.play()
 		}
 	}
 
@@ -1772,6 +1783,20 @@ private class StreamStatsListener(private val stats: NetworkStatsManager) : Tran
 /** One page of a browser's request; older hosts ask for everything as page 0 of MAX_VALUE. */
 private fun <T> List<T>.page(page: Int, pageSize: Int): List<T> =
 	drop((page.toLong() * pageSize).coerceAtMost(size.toLong()).toInt()).take(pageSize)
+
+/**
+ * The queue indices after the current one, in the order playback moves on (shuffled, round
+ * again forever on repeat all). Repeating one song still moves on when skipped.
+ */
+private fun Player.upcoming(): Sequence<Int> {
+	val timeline = currentTimeline
+	val from = currentMediaItemIndex
+	if (timeline.isEmpty || from == C.INDEX_UNSET) return emptySequence()
+	val mode = repeatMode.takeIf { it != Player.REPEAT_MODE_ONE } ?: Player.REPEAT_MODE_OFF
+	return generateSequence(from) { timeline.getNextWindowIndex(it, mode, shuffleModeEnabled) }
+		.drop(1)
+		.takeWhile { it != C.INDEX_UNSET }
+}
 
 /** A live radio stream as a queue entry: [id] starts with `radio_`, [url] is the stream. */
 internal fun radioSong(id: String, name: String, url: String) = DomainSong(

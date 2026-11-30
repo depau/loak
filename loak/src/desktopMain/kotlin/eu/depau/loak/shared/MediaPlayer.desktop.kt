@@ -625,9 +625,7 @@ class DesktopMediaPlayerViewModel(
 	}
 
 	override fun next() {
-		if (_uiState.value.currentIndex + 1 < _uiState.value.queue.size) {
-			playAt(_uiState.value.currentIndex + 1)
-		}
+		nextPlayable()?.let { playAt(it) }
 	}
 
 	override fun previous() {
@@ -764,8 +762,8 @@ class DesktopMediaPlayerViewModel(
 		scrobbleManager.onPlayStateChanged(false)
 		when {
 			_uiState.value.repeatMode == 1 -> playAt(_uiState.value.currentIndex)
-			_uiState.value.currentIndex + 1 < _uiState.value.queue.size -> playAt(_uiState.value.currentIndex + 1)
-			else -> pause()
+			// nothing left that plays: stop after this song
+			else -> nextPlayable()?.let { playAt(it) } ?: pause()
 		}
 	}
 }

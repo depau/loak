@@ -34,6 +34,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.compose.foundation.layout.heightIn
+import eu.depau.loak.generated.resources.info_count_downloaded
+import eu.depau.loak.generated.resources.info_offline_queue_skips
+import eu.depau.loak.ui.components.common.LocalAvailability
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_clear_queue
 import eu.depau.loak.generated.resources.count_remaining_songs
@@ -206,6 +210,16 @@ fun QueueScreen() {
 		QueueInfoType.Full -> durationText
 		QueueInfoType.Remaining -> stringResource(Res.string.info_duration_left, durationText)
 	}
+	val availability = LocalAvailability.current
+	// offline: how many of them play, rather than how long they'd take
+	val downloadedText = if (availability.online) null else {
+		val counted = when (preferenceManager.queueInfoType) {
+			QueueInfoType.Full -> queue
+			QueueInfoType.Remaining -> queue.drop(playerState.currentIndex.coerceAtLeast(0))
+		}
+		val downloaded = counted.count { availability.song(it.id) }
+		pluralStringResource(Res.plurals.info_count_downloaded, downloaded, downloaded)
+	}
 
 	Box(modifier = Modifier.fillMaxSize()) {
 		Column(modifier = Modifier.fillMaxSize()) {
@@ -216,23 +230,28 @@ fun QueueScreen() {
 						.padding(horizontal = 24.dp, vertical = 8.dp),
 					horizontalArrangement = Arrangement.SpaceBetween
 				) {
-					Row(
-						modifier = Modifier.height(36.dp).clickable {
+					Column(
+						modifier = Modifier.heightIn(min = 36.dp).clickable {
 							val newValue = when (preferenceManager.queueInfoType) {
 								QueueInfoType.Full -> QueueInfoType.Remaining
 								QueueInfoType.Remaining -> QueueInfoType.Full
 							}
 							preferenceManager.queueInfoType = newValue
 						},
-						verticalAlignment = Alignment.CenterVertically
+						verticalArrangement = Arrangement.Center
 					) {
 						Text(
-							text = "$songCountText • $formattedDurationText",
+							text = "$songCountText • ${downloadedText ?: formattedDurationText}",
 							style = MaterialTheme.typography.titleMedium,
 							fontWeight = FontWeight.SemiBold,
 							fontFamily = defaultFont(round = 100f),
 							color = MaterialTheme.colorScheme.onSurfaceVariant,
 							textAlign = TextAlign.Center
+						)
+						if (downloadedText != null) Text(
+							stringResource(Res.string.info_offline_queue_skips),
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurfaceVariant
 						)
 					}
 					Box {

@@ -135,6 +135,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.depau.loak.di.LocalBottomBarScrollManager
@@ -261,7 +262,9 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 		snackBarManager.events.collectLatest { event ->
 			val result = try {
 				snackBarState.showSnackbar(
-					message = getString(event.resource, *event.args.toTypedArray()),
+					message = event.plural?.let {
+						getPluralString(it, event.args.first() as Int, *event.args.toTypedArray())
+					} ?: getString(event.resource!!, *event.args.toTypedArray()),
 					actionLabel = event.action?.let { getString(it) },
 					duration = if (event.persistent) {
 						// stays up with its dismiss X until the user acts on it
@@ -278,8 +281,14 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 				event.onDismiss?.invoke()
 				throw e
 			}
-			if (result == SnackbarResult.ActionPerformed) event.onAction?.invoke()
-			else event.onDismiss?.invoke()
+			if (result == SnackbarResult.ActionPerformed) {
+				// out of the player, which follows the back stack
+				event.opens?.let { destination ->
+					backStack.removeAll { it is Screen.NowPlaying }
+					backStack.add(destination)
+				}
+				event.onAction?.invoke()
+			} else event.onDismiss?.invoke()
 		}
 	}
 

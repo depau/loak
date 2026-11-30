@@ -56,6 +56,10 @@ import eu.depau.loak.util.Logger
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_resume
 import eu.depau.loak.generated.resources.info_not_available_offline
+import eu.depau.loak.generated.resources.notice_nothing_else_downloaded
+import eu.depau.loak.generated.resources.notice_skipped_not_downloaded
+import eu.depau.loak.generated.resources.title_downloads
+import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.generated.resources.notice_added_to_queue
 import eu.depau.loak.generated.resources.notice_instant_mix
 import eu.depau.loak.generated.resources.notice_moved_play_next
@@ -103,6 +107,19 @@ internal fun isStalled(
 	ended: Boolean,
 ): Boolean = !ended && after.positionMs == before.positionMs && after.bufferedMs == before.bufferedMs
 
+/**
+ * The first of [upcoming] that isn't [unavailable], or null, and how many of the songs skipped
+ * before it (all of them, with none) are unavailable for not being [downloaded].
+ */
+internal fun firstPlayable(
+	upcoming: List<Int>,
+	unavailable: (Int) -> Boolean,
+	downloaded: (Int) -> Boolean
+): Pair<Int?, Int> {
+	val next = upcoming.firstOrNull { !unavailable(it) }
+	return next to upcoming.takeWhile { it != next }.count { !downloaded(it) }
+}
+
 abstract class MediaPlayerViewModel(
 	private val stateRepository: PlayerStateRepository,
 	protected val songRepository: SongRepository,
@@ -127,6 +144,47 @@ abstract class MediaPlayerViewModel(
 				snackBarManager.notify(Res.string.info_not_available_offline)
 			}
 		}
+
+	/**
+	 * Where Next, or the end of a song, goes: the first of [upcoming] (queue indices, in the
+	 * order playback moves) that isn't [unavailable]. Offline that skips the songs that aren't
+	 * downloaded, saying how many; with none left it's null, and the snackbar says so, with the
+	 * way to the downloads.
+	 */
+	protected fun nextPlayable(
+		upcoming: List<Int>,
+		unavailable: (DomainSong) -> Boolean = { !canPlay(it) }
+	): Int? {
+		val queue = uiState.value.queue
+		val (next, skipped) = firstPlayable(
+			upcoming,
+			unavailable = { unavailable(queue[it]) },
+			downloaded = { canPlay(queue[it]) }
+		)
+		if (skipped > 0) snackBarManager.notify(
+			if (next == null) PlayerEvent(
+				Res.string.notice_nothing_else_downloaded,
+				action = Res.string.title_downloads,
+				opens = Screen.Downloads()
+			)
+			else PlayerEvent(
+				null,
+				listOf(skipped),
+				plural = Res.plurals.notice_skipped_not_downloaded
+			)
+		)
+		return next
+	}
+
+	/** [nextPlayable] down the queue from the current song, and round to it on repeat all. */
+	protected fun nextPlayable(): Int? {
+		val state = uiState.value
+		val after = (state.currentIndex + 1 until state.queue.size).toList()
+		// 2: repeat all (Media3's REPEAT_MODE_ALL)
+		return nextPlayable(
+			if (state.repeatMode == 2) after + (0..state.currentIndex) else after
+		)
+	}
 
 
 	@Suppress("PropertyName")
