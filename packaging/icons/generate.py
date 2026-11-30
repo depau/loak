@@ -14,16 +14,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The mark: one filled path of absolute M, L, A and Z commands, in a W x H box.
-W, H = 77.2, 60.28
+# The mark: one filled path of absolute M, L, A and Z commands, in a W x H box. An L leaning
+# 20 degrees whose foot ends in a note head, under a beam: stroke 6, head 24, beam 14, 10 between
+# beam and head, the beam ending 3 past the head.
+W, H = 56.38, 48.0
 MARK = (
-	"M17.64 50.33L35.14 2.25A3.00 3.00 0 0 1 37.40 0.33A18.94 18.94 0 0 1 56.11 7.60"
-	"A18.94 18.94 0 0 0 74.83 14.87A2.00 2.00 0 0 1 76.25 18.54A19.14 19.14 0 0 1 55.97 18.41"
-	"A19.14 19.14 0 0 0 35.69 18.28L23.28 52.39Z"
-	"M0.00 48.28A12.00 12.00 0 1 1 24.00 48.28A12.00 12.00 0 1 1 0.00 48.28Z"
-	"M30.38 56.25L41.57 25.51A3.00 3.00 0 0 1 47.21 27.57L37.48 54.28L65.20 54.28L65.20 60.28"
-	"L33.20 60.28A3.00 3.00 0 0 1 30.38 56.25Z"
-	"M53.20 48.28A12.00 12.00 0 1 1 77.20 48.28A12.00 12.00 0 1 1 53.20 48.28Z"
+	"M16.75 1.97A3.00 3.00 0 0 1 19.57 0.00L52.10 0.00A3.00 3.00 0 0 1 54.92 4.03L52.01 12.03"
+	"A3.00 3.00 0 0 1 49.19 14.00L18.76 14.00L8.57 42.00L36.29 42.00L36.29 48.00L4.28 48.00"
+	"A3.00 3.00 0 0 1 1.47 43.97Z"
+	"M24.29 36.00A12.00 12.00 0 1 1 48.29 36.00A12.00 12.00 0 1 1 24.29 36.00Z"
 )
 
 # The Life theme in Vibrant (Theme.Life): the tile is its primary; the glyph on it its secondary
@@ -94,18 +93,18 @@ def main() -> None:
 	# Android: adaptive icon (the foreground is also the themed icon), status bar and car
 	# icon, splash screen, and the raster launcher icons of Android 7
 	res = "loakApp/src/main/res"
-	write(f"{res}/drawable/ic_launcher_foreground.xml", vector(108, GLYPH, fit(108, 0.46)))
+	write(f"{res}/drawable/ic_launcher_foreground.xml", vector(108, GLYPH, fit(108, 0.4)))
 	write(f"{res}/drawable/ic_launcher_background.xml", vector(108, TILE, "M0,0h108v108h-108z"))
-	write(f"{res}/drawable/ic_loak.xml", vector(24, WHITE, fit(24, 0.92)))
-	write(f"{res}/drawable/splash.xml", vector(512, "?android:textColorPrimary", fit(512, 0.4)))
-	write(f"{res}/mipmap-xxhdpi/ic_launcher.webp", convert(png(svg(GLYPH, 0.56, TILE, 40, 150), 144), "webp:-"))
+	write(f"{res}/drawable/ic_loak.xml", vector(24, WHITE, fit(24, 0.84)))
+	write(f"{res}/drawable/splash.xml", vector(512, "?android:textColorPrimary", fit(512, 0.35)))
+	write(f"{res}/mipmap-xxhdpi/ic_launcher.webp", convert(png(svg(GLYPH, 0.49, TILE, 40, 150), 144), "webp:-"))
 	write(
 		f"{res}/mipmap-xxhdpi/ic_launcher_round.webp",
-		convert(png(svg(GLYPH, 0.56, TILE, 24, 488), 144), "webp:-"),
+		convert(png(svg(GLYPH, 0.49, TILE, 24, 488), 144), "webp:-"),
 	)
 
 	# the in-app brand icon (Icons.Brand.Loak)
-	write("loak/src/commonMain/valkyrieResources/brand/ic_loak.xml", vector(24, WHITE, fit(24, 0.92)))
+	write("loak/src/commonMain/valkyrieResources/brand/ic_loak.xml", vector(24, WHITE, fit(24, 0.84)))
 
 	# iOS: the layered icon's glyph, and the flat icons of iOS before 26
 	write(
@@ -115,15 +114,15 @@ def main() -> None:
 	)
 	ios = "iosApp/iosApp/Assets.xcassets/AppIcon.appiconset"
 	opaque = ("-alpha", "off", "-define", "png:color-type=2", "png:-")
-	write(f"{ios}/light.png", convert(png(svg(GLYPH, 0.62, TILE), 1024), *opaque))
-	write(f"{ios}/dark.png", png(svg(GLYPH_DARK, 0.62), 1024))
-	write(f"{ios}/tinted.png", convert(png(svg(WHITE, 0.62, "#000000"), 1024), *opaque))
+	write(f"{ios}/light.png", convert(png(svg(GLYPH, 0.55, TILE), 1024), *opaque))
+	write(f"{ios}/dark.png", png(svg(GLYPH_DARK, 0.55), 1024))
+	write(f"{ios}/tinted.png", convert(png(svg(WHITE, 0.55, "#000000"), 1024), *opaque))
 
 	# stores: Play and the sideloading source want the full square
-	write("fastlane/metadata/android/en-US/images/icon.png", png(svg(GLYPH, 0.62, TILE), 256))
+	write("fastlane/metadata/android/en-US/images/icon.png", png(svg(GLYPH, 0.55, TILE), 256))
 
 	# desktop: a macOS-shaped tile for the window, the Linux launchers and Flatpak
-	tile = svg(GLYPH, 0.5, TILE, 100, 185)
+	tile = svg(GLYPH, 0.44, TILE, 100, 185)
 	for path, px in (
 		("loakDesktop/icons/loak.png", 256),
 		("loakDesktop/src/desktopMain/resources/icons/loak.png", 256),
@@ -144,7 +143,7 @@ def main() -> None:
 	write(
 		"loakDesktop/icons/loak.ico",
 		convert(
-			png(svg(GLYPH, 0.64, TILE, 0, 220), 256),
+			png(svg(GLYPH, 0.56, TILE, 0, 220), 256),
 			"-define", "icon:auto-resize=256,128,64,48,32,16", "ico:-",
 		),
 	)
