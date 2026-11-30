@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -164,8 +165,11 @@ fun SoundMapScreen() {
 			}
 			if (points == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
 			Box(Modifier.weight(1f).fillMaxWidth()) {
+				// zoomed and panned dots land outside the canvas: clip them, or they paint over
+				// the style chips above
 				Canvas(
 					Modifier.fillMaxSize()
+						.clipToBounds()
 						.onSizeChanged { canvasSize = Size(it.width.toFloat(), it.height.toFloat()) }
 						.pointerInput(selecting) {
 							if (selecting) detectDragGestures(
