@@ -1,6 +1,11 @@
 package eu.depau.loak.ui.components.layouts
 
 import eu.depau.loak.icons.outlined.Settings
+import eu.depau.loak.icons.outlined.MoreVert
+import eu.depau.loak.generated.resources.action_more
+import eu.depau.loak.ui.components.sheets.FeedbackMenuItem
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
+import androidx.compose.material3.DropdownMenuItem
 import eu.depau.loak.icons.outlined.Car
 import eu.depau.loak.generated.resources.title_settings
 import eu.depau.loak.generated.resources.action_back_to_car
@@ -156,6 +161,13 @@ private fun Actions(
 		SearchTopBarAction(searchCategory)
 	}
 
+	val landscape = LocalPlatformContext.current.isLandscape()
+	val moreButton: @Composable (() -> Unit) -> Unit = {
+		IconButton(onClick = it) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.action_more)) }
+	}
+	// wider windows have Settings in the navigation rail: the menu only holds Send feedback
+	if (landscape && sendFeedbackAction() != null) TopBarMenu(moreButton) { FeedbackMenuItem(it) }
+
 	QueuePaneToggle()
 
 	// wider windows have it at the top of the navigation rail
@@ -168,13 +180,16 @@ private fun Actions(
 		}
 	}
 
-	// wider windows have it at the bottom of the navigation rail
-	if (!LocalPlatformContext.current.isLandscape()) TooltipBox(stringResource(Res.string.title_settings)) {
-		IconButton(onClick = dropUnlessResumed { backStack.add(Screen.Settings.Root) }) {
-			Icon(
-				imageVector = Icons.Outlined.Settings,
-				contentDescription = stringResource(Res.string.title_settings)
+	// narrow windows: Settings lives in this menu, with Send feedback
+	if (!landscape) {
+		val openSettings = dropUnlessResumed { backStack.add(Screen.Settings.Root) }
+		TopBarMenu(moreButton) { close ->
+			DropdownMenuItem(
+				text = { Text(stringResource(Res.string.title_settings)) },
+				leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+				onClick = { close(); openSettings() }
 			)
+			FeedbackMenuItem(close)
 		}
 	}
 }

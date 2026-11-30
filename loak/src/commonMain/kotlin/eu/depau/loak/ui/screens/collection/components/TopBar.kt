@@ -26,6 +26,7 @@ import eu.depau.loak.domain.models.DomainSongCollection
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.MoreVert
 import eu.depau.loak.ui.components.layouts.NestedTopBar
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.ui.components.layouts.TopBarButton
 import eu.depau.loak.ui.components.sheets.CollectionSheet
 import eu.depau.loak.ui.core.UiState
@@ -53,8 +54,10 @@ fun CollectionDetailScreenTopBar(
 ) {
 	var playlistDialogShown by rememberSaveable { mutableStateOf(false) }
 	val backStack = LocalNavStack.current
+	val sendFeedback = sendFeedbackAction()
 
 	NestedTopBar(
+		feedbackMenu = false,
 		title = {
 			Text(
 				text = (collection as? DomainPlaylist)?.displayName()?.display ?: collection?.name.orEmpty(),
@@ -99,7 +102,8 @@ fun CollectionDetailScreenTopBar(
 						} else null,
 						onReorderPlaylist = onReorderPlaylist,
 						onDelete = onDeletePlaylist,
-						onEdited = refreshCollection
+						onEdited = refreshCollection,
+						onSendFeedback = sendFeedback
 					)
 				}
 			}

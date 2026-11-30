@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -60,6 +62,8 @@ import eu.depau.loak.generated.resources.option_include_logs
 import eu.depau.loak.generated.resources.option_include_screenshot
 import eu.depau.loak.generated.resources.subtitle_feedback_email
 import eu.depau.loak.generated.resources.subtitle_include_logs
+import eu.depau.loak.icons.Icons
+import eu.depau.loak.icons.outlined.Feedback
 import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
 import eu.depau.loak.ui.screens.settings.components.SettingsGroup
 import eu.depau.loak.ui.screens.settings.components.SettingsToggleItem
@@ -122,7 +126,36 @@ class FeedbackController(
 	}
 }
 
-val LocalFeedback = staticCompositionLocalOf<FeedbackController> { error("no FeedbackController") }
+/** Null outside the app's own composition (screens composed alone, in tests). */
+val LocalFeedback = staticCompositionLocalOf<FeedbackController?> { null }
+
+/** Opens the feedback sheet; null while feedback is unavailable, so menus leave it out. */
+@Composable
+fun sendFeedbackAction(): (() -> Unit)? =
+	LocalFeedback.current?.takeIf { it.available }?.let { feedback -> { feedback.open() } }
+
+/** A top-right menu's Send feedback item; nothing while feedback is unavailable. */
+@Composable
+fun FeedbackMenuItem(onDismiss: () -> Unit) {
+	val send = sendFeedbackAction() ?: return
+	DropdownMenuItem(
+		text = { Text(stringResource(Res.string.action_send_feedback)) },
+		leadingIcon = { Icon(Icons.Outlined.Feedback, null) },
+		onClick = { onDismiss(); send() }
+	)
+}
+
+/** An options sheet's Send feedback group, when it was opened from a top-right ⋮. */
+@Composable
+fun FeedbackSheetRow(onSendFeedback: (() -> Unit)?, onDismissRequest: () -> Unit) {
+	if (onSendFeedback == null) return
+	SheetRows(listOf(
+		SheetRow(stringResource(Res.string.action_send_feedback), Icons.Outlined.Feedback, {
+			onDismissRequest()
+			onSendFeedback()
+		})
+	))
+}
 
 @Composable
 fun rememberFeedbackController(): FeedbackController {

@@ -60,6 +60,7 @@ import eu.depau.loak.icons.outlined.Artist
 import eu.depau.loak.ui.components.dialogs.LinkConfirmationDialog
 import eu.depau.loak.ui.components.layouts.RootBottomBar
 import eu.depau.loak.ui.components.sheets.SheetLinks
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.ui.core.UiState
 import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.screens.discover.components.DiscoverAlbumCard
@@ -93,7 +94,10 @@ fun DiscoverArtistScreen(key: Screen.DiscoverArtist) {
 	val page = state.data
 	val addFlow = rememberLidarrAddFlow()
 	var sheetOpen by rememberSaveable { mutableStateOf(false) }
-	if (sheetOpen && page != null) DiscoverArtistSheet(page.artist, onDismissRequest = { sheetOpen = false }, addFlow = addFlow)
+	val sendFeedback = sendFeedbackAction()
+	if (sheetOpen && page != null) {
+		DiscoverArtistSheet(page.artist, onDismissRequest = { sheetOpen = false }, addFlow = addFlow, onSendFeedback = sendFeedback)
+	}
 
 	Scaffold(
 		topBar = { DiscoverPageTopBar(onMore = page?.let { { sheetOpen = true } }) },

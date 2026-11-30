@@ -40,7 +40,7 @@ import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.ui.components.common.SegmentedListItem
 import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
 import eu.depau.loak.ui.components.dialogs.LinkConfirmationDialog
-import eu.depau.loak.ui.components.sheets.LocalFeedback
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.NestedTopBarDefaults
 import eu.depau.loak.ui.screens.settings.components.SettingsGroup
@@ -51,7 +51,7 @@ import eu.depau.loak.ui.screens.settings.components.SettingsToggleItem
 @Composable
 fun SettingsAboutScreen() {
 	val preferenceManager = koinInject<PreferenceManager>()
-	val feedback = LocalFeedback.current
+	val sendFeedback = sendFeedbackAction()
 
 	@Suppress("DEPRECATION")
 	val clipboard = LocalClipboardManager.current
@@ -112,13 +112,13 @@ fun SettingsAboutScreen() {
 					|| platformContext.platformType == PlatformType.IOS
 				val count = if (shake) 2 else 1
 				SettingsNavItem(
-					onClick = { feedback.open() },
-					enabled = feedback.available,
+					onClick = { sendFeedback?.invoke() },
+					enabled = sendFeedback != null,
 					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count),
 					content = { Text(stringResource(Res.string.action_send_feedback)) },
 					supportingContent = {
 						Text(stringResource(
-							if (feedback.available) Res.string.subtitle_send_feedback
+							if (sendFeedback != null) Res.string.subtitle_send_feedback
 							else Res.string.subtitle_send_feedback_disabled
 						))
 					}
@@ -127,7 +127,7 @@ fun SettingsAboutScreen() {
 					SettingsToggleItem(
 						checked = preferenceManager.shakeToSendFeedback,
 						onCheckedChange = { preferenceManager.shakeToSendFeedback = it },
-						enabled = feedback.available,
+						enabled = sendFeedback != null,
 						content = { Text(stringResource(Res.string.option_shake_to_send_feedback)) },
 						supportingContent = { Text(stringResource(Res.string.subtitle_shake_to_send_feedback)) },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2)

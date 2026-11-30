@@ -66,6 +66,7 @@ import eu.depau.loak.ui.components.sheets.ModalBottomSheet
 import eu.depau.loak.ui.components.sheets.SheetLinks
 import eu.depau.loak.ui.components.sheets.SheetRow
 import eu.depau.loak.ui.components.sheets.SheetRows
+import eu.depau.loak.ui.components.sheets.FeedbackSheetRow
 import eu.depau.loak.ui.theme.SmallCoverArtShape
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPathPart
@@ -123,7 +124,9 @@ private fun DiscoverSheet(
 	lastFmUrl: String?,
 	lidarrUrl: String?,
 	onDismissRequest: () -> Unit,
-	artShape: Shape = SmallCoverArtShape
+	artShape: Shape = SmallCoverArtShape,
+	/** Set only when opened from the page's top-right ⋮. */
+	onSendFeedback: (() -> Unit)? = null,
 ) {
 	var linkToOpen by rememberSaveable { mutableStateOf<String?>(null) }
 	ModalBottomSheet(
@@ -149,6 +152,7 @@ private fun DiscoverSheet(
 				lidarrUrl = lidarrUrl,
 				onOpen = { linkToOpen = it }
 			)
+			FeedbackSheetRow(onSendFeedback, onDismissRequest)
 		}
 	}
 	linkToOpen?.let { LinkConfirmationDialog(linkToOpen = it, onDismissRequest = { linkToOpen = null }) }
@@ -225,7 +229,12 @@ fun DiscoverSongSheet(song: DiscoverSong, onDismissRequest: () -> Unit, onAddToL
 
 /** A Discover album's options sheet: add to Lidarr, its artist, share, and its pages elsewhere. */
 @Composable
-fun DiscoverAlbumSheet(item: DiscoverAlbum, onDismissRequest: () -> Unit, addFlow: LidarrAddFlow) {
+fun DiscoverAlbumSheet(
+	item: DiscoverAlbum,
+	onDismissRequest: () -> Unit,
+	addFlow: LidarrAddFlow,
+	onSendFeedback: (() -> Unit)? = null,
+) {
 	val opener = rememberDiscoverOpener()
 	val deezer = koinInject<DeezerClient>()
 	val musicBrainz = koinInject<MusicBrainzClient>()
@@ -254,13 +263,19 @@ fun DiscoverAlbumSheet(item: DiscoverAlbum, onDismissRequest: () -> Unit, addFlo
 		deezerUrl = deezerUrl,
 		lastFmUrl = lastFmUrlOf(album.artist, album.title),
 		lidarrUrl = lidarrUrl,
-		onDismissRequest = onDismissRequest
+		onDismissRequest = onDismissRequest,
+		onSendFeedback = onSendFeedback
 	)
 }
 
 /** A Discover artist's options sheet: add to Lidarr, share, and its pages elsewhere. */
 @Composable
-fun DiscoverArtistSheet(item: DiscoverArtist, onDismissRequest: () -> Unit, addFlow: LidarrAddFlow) {
+fun DiscoverArtistSheet(
+	item: DiscoverArtist,
+	onDismissRequest: () -> Unit,
+	addFlow: LidarrAddFlow,
+	onSendFeedback: (() -> Unit)? = null,
+) {
 	val deezer = koinInject<DeezerClient>()
 	val musicBrainz = koinInject<MusicBrainzClient>()
 	val useDeezer = koinInject<PreferenceManager>().deezerEnabled
@@ -285,7 +300,8 @@ fun DiscoverArtistSheet(item: DiscoverArtist, onDismissRequest: () -> Unit, addF
 		lastFmUrl = lastFmUrlOf(artist.name),
 		lidarrUrl = lidarrUrl,
 		onDismissRequest = onDismissRequest,
-		artShape = CircleShape
+		artShape = CircleShape,
+		onSendFeedback = onSendFeedback
 	)
 }
 

@@ -126,6 +126,8 @@ fun CollectionSheet(
 	onReorderPlaylist: (() -> Unit)? = null,
 	/** After the playlist (or its radio) was edited here. */
 	onEdited: () -> Unit = {},
+	/** Set only when opened from the page's top-right ⋮. */
+	onSendFeedback: (() -> Unit)? = null,
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val sessionManager = koinInject<SessionManager>()
@@ -388,6 +390,7 @@ fun CollectionSheet(
 				lidarrUrl = lidarrUrl,
 				onOpen = { linkToOpen = it }
 			)
+			FeedbackSheetRow(onSendFeedback, onDismissRequest)
 		}
 	}
 

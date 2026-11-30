@@ -77,6 +77,8 @@ fun ArtistSheet(
 	onAddAllToPlaylist: (() -> Unit)? = null,
 	starred: Boolean? = null,
 	onSetStarred: ((Boolean) -> Unit)? = null,
+	/** Set only when opened from the artist page's top-right ⋮. */
+	onSendFeedback: (() -> Unit)? = null,
 ) {
 	val player = koinInject<MediaPlayerViewModel>()
 	val downloadManager = koinInject<DownloadManager>()
@@ -216,6 +218,7 @@ fun ArtistSheet(
 				lidarrUrl = lidarr.artistUrl(catalog.artistFor(artist.musicBrainzId, artist.name), artist.musicBrainzId),
 				onOpen = { linkToOpen = it }
 			)
+			FeedbackSheetRow(onSendFeedback, onDismissRequest)
 		}
 	}
 

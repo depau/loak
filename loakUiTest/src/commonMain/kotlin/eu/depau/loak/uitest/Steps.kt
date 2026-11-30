@@ -185,8 +185,15 @@ suspend fun ComposeUiTest.pauseIfPlaying() {
 	if (isShown(pause)) click(pause)
 }
 
-/** Settings sit at the bottom of the navigation rail, or behind a top bar button on phones. */
-suspend fun ComposeUiTest.openSettings() = click(tab("Settings") or description("Settings"))
+/** Settings sit at the bottom of the navigation rail, or in the top bar's ⋮ menu on phones. */
+suspend fun ComposeUiTest.openSettings() {
+	val rail = tab("Settings")
+	val menu = description("More")
+	await({ "Neither the Settings tab nor the top bar's menu showed" }) { isShown(rail) || isShown(menu) }
+	if (isShown(rail)) return click(rail)
+	click(menu)
+	click(text("Settings") and hasClickAction() and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsPopup)))
+}
 
 /**
  * Opens the full player: its button in the wide player bar, or the mini player (the row

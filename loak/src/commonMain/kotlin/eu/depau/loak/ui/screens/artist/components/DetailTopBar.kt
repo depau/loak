@@ -28,6 +28,7 @@ import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.TopBarButton
 import eu.depau.loak.ui.components.sheets.ArtistSheet
+import eu.depau.loak.ui.components.sheets.sendFeedbackAction
 import eu.depau.loak.ui.core.UiState
 import eu.depau.loak.ui.screens.artist.viewmodels.ArtistState
 import eu.depau.loak.ui.screens.playlist.dialogs.PlaylistUpdateDialog
@@ -47,9 +48,11 @@ fun ArtistDetailScreenTopBar(
 	val player = koinInject<MediaPlayerViewModel>()
 
 	var playlistDialogShown by rememberSaveable { mutableStateOf(false) }
+	val sendFeedback = sendFeedbackAction()
 
 	if (state != null) {
 		NestedTopBar(
+			feedbackMenu = false,
 			colors = TopAppBarDefaults.topAppBarColors(
 				containerColor = MaterialTheme.colorScheme.surface.copy(alpha = alpha)
 			),
@@ -89,7 +92,8 @@ fun ArtistDetailScreenTopBar(
 								playlistDialogShown = true
 							},
 							starred = starred,
-							onSetStarred = onSetStarred
+							onSetStarred = onSetStarred,
+							onSendFeedback = sendFeedback
 						)
 					}
 				}

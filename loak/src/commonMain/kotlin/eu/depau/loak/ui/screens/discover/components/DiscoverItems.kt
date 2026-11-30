@@ -305,9 +305,12 @@ fun ArtistItem(artist: DiscoverArtist, addFlow: LidarrAddFlow, onOpen: () -> Uni
 	)
 }
 
-/** A Discover page's top bar: back, and the page's options once it has loaded. */
+/**
+ * A Discover page's top bar: back, and the page's options once it has loaded, which hold Send
+ * feedback; until then, the bar's own ⋮ does.
+ */
 @Composable
-fun DiscoverPageTopBar(onMore: (() -> Unit)?) = NestedTopBar(title = {}, actions = {
+fun DiscoverPageTopBar(onMore: (() -> Unit)?) = NestedTopBar(title = {}, feedbackMenu = onMore == null, actions = {
 	if (onMore != null) TopBarButton(onClick = onMore) {
 		Icon(Icons.Outlined.MoreVert, stringResource(Res.string.action_more))
 	}

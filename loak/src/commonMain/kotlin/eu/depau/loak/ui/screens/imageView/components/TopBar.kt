@@ -33,6 +33,7 @@ import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.NestedTopBarButtonDefaults
 import eu.depau.loak.ui.components.layouts.NestedTopBarDefaults
 import eu.depau.loak.ui.components.layouts.TopBarButton
+import eu.depau.loak.ui.components.sheets.FeedbackMenuItem
 import eu.depau.loak.util.Logger
 
 @Composable
@@ -54,6 +55,7 @@ fun ImageViewScreenTopBar(
 	)
 
 	NestedTopBar(
+		feedbackMenu = false,
 		title = {},
 		colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
 		navigationAction = { NestedTopBarDefaults.NavigationAction(colors = buttonColors) },
@@ -109,6 +111,7 @@ fun ImageViewScreenTopBar(
 							}
 						}
 					)
+					FeedbackMenuItem { expanded = false }
 				}
 			}
 		}
