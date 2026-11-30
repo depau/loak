@@ -67,7 +67,17 @@ import eu.depau.loak.domain.models.DomainAlbumInfo
 import eu.depau.loak.domain.models.DomainPlaylist
 import eu.depau.loak.domain.models.DomainSongCollection
 import eu.depau.loak.icons.Icons
+import eu.depau.loak.ui.screens.playlist.dialogs.DeleteRadioDialog
 import eu.depau.loak.ui.screens.playlist.dialogs.EditPlaylistSheet
+import eu.depau.loak.ui.screens.playlist.dialogs.EditRadioSheet
+import eu.depau.loak.generated.resources.action_edit_radio
+import eu.depau.loak.generated.resources.action_pause_radio
+import eu.depau.loak.generated.resources.action_resume_radio
+import eu.depau.loak.generated.resources.info_edit_radio
+import eu.depau.loak.icons.filled.Pause
+import eu.depau.loak.icons.filled.Play
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import eu.depau.loak.generated.resources.action_edit_playlist
 import eu.depau.loak.generated.resources.info_edit_playlist
 import eu.depau.loak.generated.resources.info_edit_playlist_delete
@@ -114,6 +124,8 @@ fun CollectionSheet(
 	rating: Int? = null,
 	onSetRating: ((Int) -> Unit)? = null,
 	onReorderPlaylist: (() -> Unit)? = null,
+	/** After the playlist (or its radio) was edited here. */
+	onEdited: () -> Unit = {},
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val sessionManager = koinInject<SessionManager>()
@@ -128,11 +140,18 @@ fun CollectionSheet(
 	var linkToOpen by rememberSaveable { mutableStateOf<String?>(null) }
 	var editing by rememberSaveable { mutableStateOf(false) }
 	var copying by rememberSaveable { mutableStateOf(false) }
+	var editingRadio by rememberSaveable { mutableStateOf(false) }
+	var deletingRadio by rememberSaveable { mutableStateOf(false) }
+	val scope = rememberCoroutineScope()
 	// only the owner can rename it; playlists shared by others are read-only
 	val editablePlaylist = (collection as? DomainPlaylist)
 		?.takeIf { it.owner == sessionManager.username }
 	val playlistName = (collection as? DomainPlaylist)?.displayName()
-	val audioMuseInfo by koinInject<AudioMuseManager>().info.collectAsState()
+	val audioMuse = koinInject<AudioMuseManager>()
+	val audioMuseInfo by audioMuse.info.collectAsState()
+	val radios by audioMuse.radios.collectAsState()
+	// edited in its own sheet: AudioMuse-AI refills the playlist, the name follows the radio's
+	val radio = (collection as? DomainPlaylist)?.let { p -> radios.find { it.name == p.name } }
 	val backStack = LocalNavStack.current
 	// offline, what needs the server is greyed out; starring, rating, downloading, deleting and
 	// playlist edits are queued
@@ -149,8 +168,8 @@ fun CollectionSheet(
 		lidarr.albumUrl(catalog.albumFor(releaseGroup ?: release, it.name, it.artistName), releaseGroup)
 	}
 
-	// the edit sheet replaces this one rather than stacking on top
-	if (!editing && !copying) ModalBottomSheet(
+	// the edit sheets and the delete dialog replace this one rather than stacking on top
+	if (!editing && !copying && !editingRadio && !deletingRadio) ModalBottomSheet(
 		onDismissRequest = onDismissRequest,
 		menuOnWideWindows = true,
 		contentWindowInsets = {
@@ -305,7 +324,7 @@ fun CollectionSheet(
 						onReorderPlaylist()
 					}
 				) else null,
-				if (editablePlaylist != null) SheetRow(
+				if (editablePlaylist != null && radio == null) SheetRow(
 					stringResource(Res.string.action_edit_playlist),
 					Icons.Outlined.Edit,
 					{ editing = true },
@@ -314,6 +333,27 @@ fun CollectionSheet(
 					),
 					opensPage = true
 				) else null,
+				if (radio != null) SheetRow(
+					stringResource(Res.string.action_edit_radio),
+					Icons.Outlined.Edit,
+					{ editingRadio = true },
+					supporting = stringResource(Res.string.info_edit_radio),
+					opensPage = true,
+					enabled = online
+				) else null,
+				// stays open: the row turns into its opposite
+				if (radio != null) SheetRow(
+					stringResource(
+						if (radio.enabled) Res.string.action_pause_radio else Res.string.action_resume_radio
+					),
+					if (radio.enabled) Icons.Filled.Pause else Icons.Filled.Play,
+					{
+						scope.launch {
+							runCatching { audioMuse.updateRadio(radio.copy(enabled = !radio.enabled)) }
+						}
+					},
+					enabled = online
+				) else null,
 				if (collection is DomainPlaylist) SheetRow(
 					stringResource(Res.string.action_make_a_copy),
 					Icons.Outlined.Copy,
@@ -321,13 +361,17 @@ fun CollectionSheet(
 				) else null,
 				if (editablePlaylist != null && onDelete != null) SheetRow(
 					stringResource(
-						if (playlistName?.kind == PlaylistKind.AudioMuseRadio) Res.string.action_delete_radio
+						if (radio != null) Res.string.action_delete_radio
 						else Res.string.action_delete_playlist
 					),
 					Icons.Outlined.Delete,
 					{
-						onDismissRequest()
-						onDelete()
+						// a radio's recipe can't be made again: confirmed first
+						if (radio != null) deletingRadio = true
+						else {
+							onDismissRequest()
+							onDelete()
+						}
 					},
 					// a radio stops when deleted; AudioMuse-AI makes these again on its next run
 					supporting = playlistName?.kind?.takeIf { it.isRebuilt && it != PlaylistKind.AudioMuseRadio }
@@ -352,10 +396,35 @@ fun CollectionSheet(
 			playlist = editablePlaylist,
 			// only the owner can delete it, and only they can edit it
 			onDelete = onDelete,
+			onSaved = onEdited,
 			onDismissRequest = {
 				editing = false
 				onDismissRequest()
 			}
+		)
+	}
+
+	if (editingRadio && radio != null && collection is DomainPlaylist) {
+		EditRadioSheet(
+			playlist = collection,
+			radio = radio,
+			onSaved = onEdited,
+			onDelete = onDelete,
+			onDismissRequest = {
+				editingRadio = false
+				onDismissRequest()
+			}
+		)
+	}
+
+	if (deletingRadio && radio != null) {
+		DeleteRadioDialog(
+			name = radio.name,
+			onConfirm = {
+				onDismissRequest()
+				onDelete?.invoke()
+			},
+			onDismissRequest = onDismissRequest
 		)
 	}
 

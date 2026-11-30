@@ -349,7 +349,11 @@ fun CollectionDetailScreen(
 							if (collection is DomainPlaylist) {
 								PlaylistRebuiltNotice(collection)
 								SmartRulesCard(collection, onEdit = { editingRules = it })
-								RadioCard(collection)
+								RadioCard(
+									collection,
+									onSaved = { viewModel.refreshCollection(false) },
+									onDelete = { playlistDeletionId = collection.id }
+								)
 							}
 						}
 					}
@@ -422,7 +426,11 @@ fun CollectionDetailScreen(
 							if (collection is DomainPlaylist) item {
 								PlaylistRebuiltNotice(collection)
 								SmartRulesCard(collection, onEdit = { editingRules = it })
-							RadioCard(collection)
+								RadioCard(
+									collection,
+									onSaved = { viewModel.refreshCollection(false) },
+									onDelete = { playlistDeletionId = collection.id }
+								)
 							}
 						}
 

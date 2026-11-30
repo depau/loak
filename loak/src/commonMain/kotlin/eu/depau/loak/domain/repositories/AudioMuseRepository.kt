@@ -3,11 +3,18 @@ package eu.depau.loak.domain.repositories
 import eu.depau.loak.data.database.dao.SongDao
 import eu.depau.loak.data.database.mappers.toDomainModel
 import eu.depau.loak.domain.manager.AudioMuseManager
+import eu.depau.loak.domain.manager.AudioMuseRadio
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.models.DomainSong
+import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.error_radio_rename_diverged
+import eu.depau.loak.generated.resources.error_radio_rename_reverted
 import eu.depau.loak.util.IoDispatcher
+import eu.depau.loak.util.Logger
 import io.ktor.client.request.parameter
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -31,7 +38,7 @@ data class AlchemyIngredient(
 	val add: Boolean = true
 ) {
 	@Serializable
-	enum class Type(val api: String) { Song("song"), Artist("artist"), Playlist("playlist"), Mood("mood"), Radio("anchor") }
+	enum class Type(val api: String) { Song("song"), Artist("artist"), Playlist("playlist"), Mood("mood") }
 }
 
 /** A song on the sound map; [style] is its top tag ("electronic", "rock"…). */
@@ -39,6 +46,9 @@ class SoundMapPoint(val id: String, val x: Float, val y: Float, val style: Strin
 
 /** An alchemy's songs, plus what AudioMuse-AI needs to keep it as a radio. */
 class AlchemyResult(val songs: List<DomainSong>, val raw: JsonObject)
+
+/** A radio save AudioMuse-AI or the music server refused, as [reason] about [name]. */
+class RadioException(val reason: StringResource, val name: String) : Exception(name)
 
 /**
  * The AudioMuse-AI features that return songs: alchemy, its ingredients, and saving the
@@ -234,4 +244,37 @@ class AudioMuseRepository(
 		runCatching { audioMuse.request("api/radios/run", post = true) {} }
 		dbRepository.syncPlaylists()
 	}
+
+	/**
+	 * Saves [edited] over [radio], whose playlist is [playlistId]. A refill finds the playlist by
+	 * the radio's name, so a rename renames both: AudioMuse-AI first, then the music server,
+	 * and AudioMuse-AI back if that fails, so they never drift apart.
+	 */
+	suspend fun editRadio(
+		radio: AudioMuseRadio,
+		edited: AudioMuseRadio,
+		playlistId: String
+	) = withContext(NonCancellable) {
+		// finished even if the sheet goes away meanwhile: a half-done rename is what this avoids
+		if (edited.name != radio.name) {
+			audioMuse.renameAnchor(radio.anchorId, edited.name)
+			try {
+				sessionManager.api.updatePlaylist(playlistId, name = edited.name)
+			} catch (e: Exception) {
+				Logger.e(TAG, "Music server didn't rename the radio's playlist", e)
+				val reverted = runCatching { audioMuse.renameAnchor(radio.anchorId, radio.name) }
+					.onFailure { Logger.e(TAG, "Couldn't rename the radio back", it) }.isSuccess
+				throw RadioException(
+					if (reverted) Res.string.error_radio_rename_reverted
+					else Res.string.error_radio_rename_diverged,
+					edited.name
+				)
+			}
+		}
+		if (edited.copy(name = radio.name) != radio) audioMuse.updateRadio(edited)
+		else audioMuse.refreshRadios()
+		dbRepository.syncPlaylists()
+	}
 }
+
+private const val TAG = "AudioMuseRepository"

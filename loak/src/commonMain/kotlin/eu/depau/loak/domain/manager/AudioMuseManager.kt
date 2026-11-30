@@ -156,30 +156,63 @@ class AudioMuseManager(private val preferenceManager: PreferenceManager) {
 
 	suspend fun refreshRadios(): List<AudioMuseRadio> {
 		if (!isConfigured) return emptyList()
-		val list = runCatching {
-			getJson("api/radios").jsonObject["radios"]!!.jsonArray.map {
-				val r = it.jsonObject
-				AudioMuseRadio(
-					id = r.int("id"),
-					anchorId = r.int("anchor_id"),
-					name = r.str("name"),
-					temperature = r["temperature"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: 1.0,
-					songs = r.int("n_results"),
-					enabled = r["enabled"]?.jsonPrimitive?.contentOrNull == "true"
-				)
-			}
-		}.onFailure { Logger.w(TAG, "Couldn't read radios", it) }.getOrNull() ?: return radios.value
+		val list = runCatching { fetchRadios() }
+			.onFailure { Logger.w(TAG, "Couldn't read radios", it) }.getOrNull()
+			?: return radios.value
 		radios.value = list
 		return list
 	}
 
-	/** Stops radio [id] refilling its playlist. False when the server can't do it now: retry later. */
+	private suspend fun fetchRadios() = getJson("api/radios").jsonObject["radios"]!!.jsonArray.map {
+		val r = it.jsonObject
+		AudioMuseRadio(
+			id = r.int("id"),
+			anchorId = r.int("anchor_id"),
+			name = r.str("name"),
+			temperature = r["temperature"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: 1.0,
+			songs = r.int("n_results"),
+			enabled = r["enabled"]?.jsonPrimitive?.contentOrNull == "true"
+		)
+	}
+
+	/** Every alchemy recipe's name, radio or not: AudioMuse-AI keeps them unique. */
+	suspend fun anchorNames(): Set<String> = getJson("api/anchors").jsonObject["anchors"]!!.jsonArray
+		.map { it.jsonObject.str("name") }.toSet()
+
+	suspend fun renameAnchor(id: Int, name: String) {
+		parse(request("api/anchors/$id", put = true) {
+			contentType(ContentType.Application.Json)
+			setBody(buildJsonObject { put("name", JsonPrimitive(name)) }.toString())
+		})
+	}
+
+	/** Saves [radio]'s songs, variety and paused state. */
+	suspend fun updateRadio(radio: AudioMuseRadio) {
+		parse(request("api/radios/${radio.id}", put = true) {
+			contentType(ContentType.Application.Json)
+			setBody(buildJsonObject {
+				put("temperature", JsonPrimitive(radio.temperature))
+				put("n_results", JsonPrimitive(radio.songs))
+				put("enabled", JsonPrimitive(radio.enabled))
+			}.toString())
+		})
+		refreshRadios()
+	}
+
+	/**
+	 * Deletes radio [id] with its recipe (the anchor; the radio goes with it), so its name is
+	 * free again. False when the server can't do it now: retry later.
+	 */
 	suspend fun deleteRadio(id: Int): Boolean {
 		// disconnected since: nothing left to stop from here
 		if (!isConfigured) return true
-		val status = runCatching { request("api/radios/$id", delete = true) {}.status }
-			.onFailure { Logger.w(TAG, "Couldn't delete radio $id", it) }.getOrNull()
-		// 404: already gone
+		val list = runCatching { fetchRadios() }
+			.onFailure { Logger.w(TAG, "Couldn't read radios", it) }.getOrNull() ?: return false
+		// already gone
+		val radio = list.find { it.id == id } ?: return true
+		val status = runCatching {
+			request("api/anchors/${radio.anchorId}", delete = true) {}.status
+		}.onFailure { Logger.w(TAG, "Couldn't delete radio $id", it) }.getOrNull()
 		if (status == null || !status.isSuccess() && status != HttpStatusCode.NotFound) return false
 		refreshRadios()
 		return true

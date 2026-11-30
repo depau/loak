@@ -61,7 +61,6 @@ import eu.depau.loak.icons.outlined.Artist
 import eu.depau.loak.icons.outlined.Close
 import eu.depau.loak.icons.outlined.PlaylistAdd
 import eu.depau.loak.icons.outlined.PlaylistPlay
-import eu.depau.loak.icons.outlined.Radio
 import eu.depau.loak.icons.outlined.Search
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.common.CoverArt
@@ -220,7 +219,6 @@ private fun IngredientLead(ingredient: AlchemyIngredient) {
 				when (ingredient.type) {
 					AlchemyIngredient.Type.Artist -> Icons.Outlined.Artist
 					AlchemyIngredient.Type.Playlist -> Icons.Outlined.PlaylistPlay
-					AlchemyIngredient.Type.Radio -> Icons.Outlined.Radio
 					else -> Icons.Filled.Sparkle
 				},
 				null

@@ -1,19 +1,12 @@
 package eu.depau.loak.ui.screens.collection.components
 
-import eu.depau.loak.di.LocalNavStack
-import eu.depau.loak.ui.navigation.Screen
-import eu.depau.loak.domain.repositories.AlchemyIngredient
+import eu.depau.loak.ui.screens.playlist.dialogs.EditRadioSheet
+import eu.depau.loak.ui.screens.playlist.dialogs.Variety
 import eu.depau.loak.generated.resources.action_edit
 import eu.depau.loak.generated.resources.action_resume
 import eu.depau.loak.generated.resources.action_pause
-import eu.depau.loak.generated.resources.label_variety_adventurous
-import eu.depau.loak.generated.resources.label_variety_balanced
-import eu.depau.loak.generated.resources.label_variety_focused
 import eu.depau.loak.generated.resources.info_radio_paused
 import eu.depau.loak.generated.resources.info_radio_card
-import io.ktor.http.contentType
-import io.ktor.http.ContentType
-import io.ktor.client.request.setBody
 import eu.depau.loak.icons.outlined.Radio
 import eu.depau.loak.domain.models.PlaylistKind
 import eu.depau.loak.domain.manager.AudioMuseManager
@@ -322,20 +315,24 @@ fun PlaylistRebuiltNotice(playlist: DomainPlaylist, modifier: Modifier = Modifie
 	if (copying) CopyPlaylistDialog(playlist = playlist, onDismissRequest = { copying = false })
 }
 
-/** For an AudioMuse-AI radio: what it's made of, and pausing its refills (PUT /api/radios/<id>). */
+/**
+ * For an AudioMuse-AI radio: what it's made of, pausing its refills, and the Edit radio sheet.
+ * [onSaved] runs after an edit; [onDelete] deletes the playlist (and the radio with it).
+ */
 @Composable
-fun RadioCard(playlist: DomainPlaylist, modifier: Modifier = Modifier) {
+fun RadioCard(
+	playlist: DomainPlaylist,
+	onSaved: () -> Unit,
+	onDelete: () -> Unit,
+	modifier: Modifier = Modifier
+) {
 	if (playlist.displayName().kind != PlaylistKind.AudioMuseRadio) return
 	val audioMuse = koinInject<AudioMuseManager>()
 	val radios by audioMuse.radios.collectAsState()
 	val radio = radios.find { it.name == playlist.name } ?: return
 	val scope = rememberCoroutineScope()
-	val backStack = LocalNavStack.current
-	val variety = stringResource(when {
-		radio.temperature < 0.4 -> Res.string.label_variety_focused
-		radio.temperature < 1.2 -> Res.string.label_variety_balanced
-		else -> Res.string.label_variety_adventurous
-	})
+	var editing by rememberSaveable { mutableStateOf(false) }
+	val variety = stringResource(Variety.of(radio.temperature).word)
 	Surface(
 		modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
 		shape = MaterialTheme.shapes.large,
@@ -355,19 +352,18 @@ fun RadioCard(playlist: DomainPlaylist, modifier: Modifier = Modifier) {
 				style = MaterialTheme.typography.bodySmall
 			)
 			TextButton(onClick = {
-				scope.launch {
-					runCatching {
-						audioMuse.request("api/radios/${radio.id}", put = true) {
-							contentType(ContentType.Application.Json)
-							setBody("""{"enabled": ${!radio.enabled}}""")
-						}
-						audioMuse.refreshRadios()
-					}
-				}
-			}) { Text(stringResource(if (radio.enabled) Res.string.action_pause else Res.string.action_resume)) }
-			TextButton(onClick = {
-				backStack.add(Screen.Alchemy(AlchemyIngredient("${radio.anchorId}", AlchemyIngredient.Type.Radio, radio.name)))
-			}) { Text(stringResource(Res.string.action_edit)) }
+				scope.launch { runCatching { audioMuse.updateRadio(radio.copy(enabled = !radio.enabled)) } }
+			}) {
+				Text(stringResource(if (radio.enabled) Res.string.action_pause else Res.string.action_resume))
+			}
+			TextButton(onClick = { editing = true }) { Text(stringResource(Res.string.action_edit)) }
 		}
 	}
+	if (editing) EditRadioSheet(
+		playlist = playlist,
+		radio = radio,
+		onDismissRequest = { editing = false },
+		onSaved = onSaved,
+		onDelete = onDelete
+	)
 }

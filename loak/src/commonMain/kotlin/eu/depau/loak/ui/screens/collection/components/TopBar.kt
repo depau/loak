@@ -98,7 +98,8 @@ fun CollectionDetailScreenTopBar(
 							{ onSetStarred(!starred) }
 						} else null,
 						onReorderPlaylist = onReorderPlaylist,
-						onDelete = onDeletePlaylist
+						onDelete = onDeletePlaylist,
+						onEdited = refreshCollection
 					)
 				}
 			}
