@@ -124,7 +124,7 @@
 	<string name="option_custom_headers">Custom HTTP headers</string>
 	<string name="option_check_for_updates">Check for updates</string>
 	<string name="option_crash_reporting">Send crash reports</string>
-	<string name="subtitle_crash_reporting">Error details and your server username, so bugs can be fixed</string>
+	<string name="subtitle_crash_reporting">Error and device details, without your name, servers or songs</string>
 	<string name="title_feedback">Feedback</string>
 	<string name="action_send_feedback">Send feedback</string>
 	<string name="subtitle_send_feedback">Report a problem or suggest an idea</string>
