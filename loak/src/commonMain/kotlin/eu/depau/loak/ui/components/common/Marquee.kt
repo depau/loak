@@ -10,6 +10,11 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -23,12 +28,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import eu.depau.loak.di.LocalCoveredByPlayer
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -37,8 +44,15 @@ fun MarqueeText(
 	style: TextStyle = LocalTextStyle.current,
 	modifier: Modifier = Modifier
 ) {
-	Marquee(modifier) {
-		Text(text, maxLines = 1, style = style)
+	Marquee(modifier) { scrolling, onOverflow ->
+		Text(
+			text,
+			maxLines = 1,
+			softWrap = false,
+			overflow = if (scrolling) TextOverflow.Clip else TextOverflow.Ellipsis,
+			style = style,
+			onTextLayout = { if (!scrolling) onOverflow(it.hasVisualOverflow || it.isLineEllipsized(0)) }
+		)
 	}
 }
 
@@ -49,8 +63,16 @@ fun MarqueeText(
 	inlineContent: PersistentMap<String, InlineTextContent> = persistentMapOf(),
 	modifier: Modifier = Modifier
 ) {
-	Marquee(modifier) {
-		Text(text, maxLines = 1, style = style, inlineContent = inlineContent)
+	Marquee(modifier) { scrolling, onOverflow ->
+		Text(
+			text,
+			maxLines = 1,
+			softWrap = false,
+			overflow = if (scrolling) TextOverflow.Clip else TextOverflow.Ellipsis,
+			style = style,
+			inlineContent = inlineContent,
+			onTextLayout = { if (!scrolling) onOverflow(it.hasVisualOverflow || it.isLineEllipsized(0)) }
+		)
 	}
 }
 
@@ -59,33 +81,50 @@ private const val MARQUEE_SCROLL_MS = 6000
 /** Back and forth this many times, then rest, so a still list stops drawing (as basicMarquee does). */
 private const val MARQUEE_CYCLES = 3
 
+/**
+ * Text that doesn't fit scrolls back and forth a few times, then rests. At rest it's laid out
+ * in the row's width and ends in an ellipsis, like any other row's text; only while scrolling
+ * is it laid out whole, inside a horizontal scroll with fading edges.
+ */
 @Composable
 private fun Marquee(
 	modifier: Modifier = Modifier,
 	edgeWidth: Dp = 16.dp,
-	content: @Composable () -> Unit
+	content: @Composable (scrolling: Boolean, onOverflow: (Boolean) -> Unit) -> Unit
 ) {
 	val scrollState = rememberScrollState()
 	val edgeWidthPx = with(LocalDensity.current) { edgeWidth.toPx() }
+	var overflows by remember { mutableStateOf(false) }
+	var scrolling by remember { mutableStateOf(false) }
 
 	val covered = LocalCoveredByPlayer.current
-	LaunchedEffect(scrollState.maxValue, covered) {
-		if (covered || scrollState.maxValue == 0) return@LaunchedEffect
+	LaunchedEffect(overflows, covered) {
+		if (covered || !overflows) return@LaunchedEffect
 
-		repeat(MARQUEE_CYCLES) {
-			delay(1.seconds)
+		try {
+			repeat(MARQUEE_CYCLES) {
+				delay(1.seconds)
 
-			scrollState.animateScrollTo(
-				value = scrollState.maxValue,
-				animationSpec = tween(MARQUEE_SCROLL_MS)
-			)
+				scrolling = true
+				scrollState.scrollTo(0)
+				// the whole text is laid out in the scroll on the next frame; until a scroll
+				// has been laid out its extent reads Int.MAX_VALUE
+				val maxValue = snapshotFlow { scrollState.maxValue }.first { it != Int.MAX_VALUE }
+				scrollState.animateScrollTo(
+					value = maxValue,
+					animationSpec = tween(MARQUEE_SCROLL_MS)
+				)
 
-			delay(1.seconds)
+				delay(1.seconds)
 
-			scrollState.animateScrollTo(
-				value = 0,
-				animationSpec = tween(MARQUEE_SCROLL_MS)
-			)
+				scrollState.animateScrollTo(
+					value = 0,
+					animationSpec = tween(MARQUEE_SCROLL_MS)
+				)
+				scrolling = false
+			}
+		} finally {
+			scrolling = false
 		}
 	}
 
@@ -94,6 +133,7 @@ private fun Marquee(
 			.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 			.drawWithContent {
 				drawContent()
+				if (!scrolling) return@drawWithContent
 
 				val startFadeAlpha = (scrollState.value / edgeWidthPx).coerceIn(0f, 1f)
 				val endFadeAlpha =
@@ -116,10 +156,12 @@ private fun Marquee(
 				}
 			}
 	) {
-		Row(
-			modifier = Modifier.horizontalScroll(scrollState, false)
-		) {
-			content()
+		if (scrolling) {
+			Row(Modifier.horizontalScroll(scrollState, false)) {
+				content(true) {}
+			}
+		} else {
+			content(false) { overflows = it }
 		}
 	}
 }
