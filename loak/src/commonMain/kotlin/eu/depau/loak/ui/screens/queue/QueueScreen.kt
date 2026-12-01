@@ -162,6 +162,8 @@ fun QueueScreen() {
 	}
 
 	val preferenceManager = koinInject<PreferenceManager>()
+	// -1 until the player has a current song, e.g. while a restored queue loads
+	val currentIndex = playerState.currentIndex.coerceAtLeast(0)
 
 	val songCountText = when (preferenceManager.queueInfoType) {
 		QueueInfoType.Full -> pluralStringResource(
@@ -172,21 +174,21 @@ fun QueueScreen() {
 
 		QueueInfoType.Remaining -> pluralStringResource(
 			Res.plurals.count_remaining_songs,
-			queue.size - playerState.currentIndex,
-			queue.size - playerState.currentIndex
+			queue.size - currentIndex,
+			queue.size - currentIndex
 		)
 	}
-	val durationText = remember(queue, playerState.progress, playerState.currentIndex) {
+	val durationText = remember(queue, playerState.progress, currentIndex) {
 		var totalMillis = queue.sumOf { it.duration.inWholeMilliseconds } // ms because precision
 
 		if (preferenceManager.queueInfoType == QueueInfoType.Remaining) {
 			// duration of all songs that are before the current index
 			val pastMillis = queue
-				.take(playerState.currentIndex)
+				.take(currentIndex)
 				.sumOf { it.duration.inWholeMilliseconds }
 
 			// elapsed duration of the current index
-			val currentTrack = queue.getOrNull(playerState.currentIndex)
+			val currentTrack = queue.getOrNull(currentIndex)
 			val elapsedCurrentSeconds =
 				(currentTrack?.duration?.inWholeMilliseconds ?: 0L) * playerState.progress
 
