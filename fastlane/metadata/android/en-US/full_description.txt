@@ -1,18 +1,22 @@
-<p>Lo'ak is a modern Subsonic music streaming app for Android and iOS.</p>
+<p>Lo'ak is a free, open-source music player for your own (Open)Subsonic server, such as
+Navidrome. It runs on Android, iOS, Linux, macOS, Windows and the web.</p>
 
 <h2>Features</h2>
 <ul>
-	<li>Customisable: large selection of settings and tweaks</li>
-	<li>Secure & private: minimal permissions, zero telemetry, and zero analytics</li>
-	<li>Integrated: shows up on the lock screen + quick settings</li>
-	<li>Lightweight & fast: zero bloat</li>
-	<li>Feature rich: covers almost the entirety of the Subsonic API</li>
-	<li>Works offline: syncs your entire library locally, and allows you to download songs</li>
+	<li>Your whole library offline: browse with no connection, download albums and playlists,
+	scrobbles wait until you're back online</li>
+	<li>Synced lyrics, word by word</li>
+	<li>Equaliser, ReplayGain and transcoding</li>
+	<li>Android Auto and Android Automotive</li>
+	<li>Your queue follows you between devices</li>
+	<li>Optional integrations: Navidrome smart playlists, AudioMuse-AI, Lidarr, ListenBrainz,
+	Last.fm and Koito</li>
+	<li>Material 3 Expressive themes and home screen widgets</li>
+	<li>No account with us; crash reports carry no names, servers or songs and can be turned off</li>
 </ul>
 
 <h2>Links</h2>
 <ul>
 	<li><a href="https://github.com/loakapp/loak">GitHub</a></li>
-	<li><a href="https://github.com/ssalggnikool/Navic">Original project (Navic)</a></li>
-	<li><a href="https://discord.gg/TBcnNX66PH">Discord</a></li>
+	<li><a href="https://github.com/ssalggnikool/Navic">Navic, the project Lo'ak was forked from</a></li>
 </ul>

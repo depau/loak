@@ -1,14 +1,11 @@
 <div align="center">
 
-A modern (Open)Subsonic music streaming app for Android and iOS.
+A free, open-source (Open)Subsonic music player for Android, iOS, Linux, macOS, Windows and the web.
 
 Fork of [Navic](https://github.com/ssalggnikool/Navic).
 
-[![Try it in your browser](https://raw.githubusercontent.com/NavicApp/Branding/refs/heads/main/assets/web.svg)][WEB_DEMO]
-[![Add to Obtainium](https://raw.githubusercontent.com/NavicApp/Branding/refs/heads/main/assets/obtainium.svg)][ADD_TO_OBTAINIUM]
-[![AltSource provides links for most sideloading apps, like Feather](https://raw.githubusercontent.com/NavicApp/Branding/refs/heads/main/assets/altsource.svg)][ALTSOURCE]
-[![Link to the latest release where you can download the APK or IPA directly](https://raw.githubusercontent.com/NavicApp/Branding/refs/heads/main/assets/direct_download.svg)][LATEST_RELEASE]
-[![Discord](https://raw.githubusercontent.com/NavicApp/Branding/refs/heads/main/assets/discord.svg)](https://discord.gg/TBcnNX66PH)
+[Try it in your browser][WEB_DEMO] · [Add to Obtainium][ADD_TO_OBTAINIUM] ·
+[AltSource for iOS sideloaders][ALTSOURCE] · [Latest release][LATEST_RELEASE]
 
 </div>
 
@@ -41,7 +38,7 @@ Fork of [Navic](https://github.com/ssalggnikool/Navic).
 
 ## Screenshots
 
-|                                        Library                                         |                                        Player                                        |                                        Lyrics                                        |                                        Albums                                        |
+|                                        Library                                         |                                        Player                                        |                                        Lyrics                                        |                                        Album                                         |
 |:--------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|
 | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg) |
 

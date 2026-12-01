@@ -2,9 +2,6 @@ contact_links:
   - name: "Discussions"
     url: https://github.com/loakapp/loak/discussions
     about: Questions, known issues, announcements & more
-  - name: "Discord"
-    url: https://discord.gg/TBcnNX66PH
-    about: Development discussion & random other things
   - name: "Downloads"
     url: https://github.com/loakapp/loak/releases
     about: List of available downloads for Lo'ak

@@ -29,9 +29,9 @@ Test mainly on Android; use iOS only for iOS-specific changes (Kotlin Native is 
 * **User-facing strings** go in `loak/src/commonMain/composeResources/values/strings.xml`.
   Lo'ak is English-only for now; there's no translation platform yet.
 
-This repo has no automated test suite; the sanity gates are the compile/assemble tasks and manual
-UI verification.
+Unit tests run with `./gradlew :loak:desktopTest`, the user flows (end-to-end UI tests) with
+`./gradlew :loakDesktop:desktopTest`; see `AGENTS.md` for the other targets.
 
 ## Questions or assistance
 
-Ask in the [Discord](https://discord.gg/TBcnNX66PH) server.
+Ask in [GitHub Discussions](https://github.com/loakapp/loak/discussions).
