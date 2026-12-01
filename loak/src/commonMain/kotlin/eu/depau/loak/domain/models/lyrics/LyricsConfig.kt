@@ -11,14 +11,16 @@ data class LyricsConfig(
 ) {
 	companion object {
 		const val KEY = "lyricsConfig"
-		// 2: added Musixmatch, and every provider now starts enabled
+		// 2: added Musixmatch. The third-party providers start disabled: they get the song's
+		// details, so the user turns them on. Defaults changed without a version bump on purpose,
+		// so a config someone saved keeps their choices.
 		const val VERSION = 2
 		val Default = LyricsConfig(
 			providers = listOf(
 				LyricsProvider(LyricsProvider.Id.SUBSONIC, true),
-				LyricsProvider(LyricsProvider.Id.MUSIXMATCH, true),
-				LyricsProvider(LyricsProvider.Id.LRCLIB, true),
-				LyricsProvider(LyricsProvider.Id.LYRICS_PLUS, true)
+				LyricsProvider(LyricsProvider.Id.MUSIXMATCH, false),
+				LyricsProvider(LyricsProvider.Id.LRCLIB, false),
+				LyricsProvider(LyricsProvider.Id.LYRICS_PLUS, false)
 			),
 			lyricsPlusMirrors = listOf(
 				"https://lyricsplus.atomix.one",

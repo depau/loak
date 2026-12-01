@@ -182,6 +182,22 @@ class LyricsFlowTest {
 	}
 
 	@Test
+	fun defaultConfigSendsNothingToThirdPartyProviders() = runTest {
+		val requests = mutableListOf<Pair<String, String?>>()
+		val engine = fakeServer(testScheduler, requests)
+		val repo = repository(testScheduler, engine, fakeLyricDao())
+
+		repo.fetchAllLyrics(song())
+
+		val thirdParty = requests.map { it.first }.filter { host ->
+			listOf("lrclib", "musixmatch", "lyricsplus", "lyrics-plus").any { it in host }
+		}
+		assertEquals(
+			emptyList(), thirdParty, "only the user's server is asked until they turn providers on"
+		)
+	}
+
+	@Test
 	fun providersRunInConfigOrder() = runTest {
 		val requests = mutableListOf<Pair<String, String?>>()
 		val engine = fakeServer(testScheduler, requests)
