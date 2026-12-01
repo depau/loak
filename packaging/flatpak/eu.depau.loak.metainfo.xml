@@ -19,8 +19,8 @@
 		</ul>
 	</description>
 	<launchable type="desktop-id">eu.depau.loak.desktop</launchable>
-	<url type="homepage">https://github.com/depau/loak</url>
-	<url type="bugtracker">https://github.com/depau/loak/issues</url>
+	<url type="homepage">https://github.com/loakapp/loak</url>
+	<url type="bugtracker">https://github.com/loakapp/loak/issues</url>
 	<developer id="eu.depau">
 		<name>Davide Depau</name>
 	</developer>

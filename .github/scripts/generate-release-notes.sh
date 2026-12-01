@@ -24,7 +24,7 @@ apk="$5"
 ipa="$6"
 channel="${7:-stable}"
 
-dl() { printf '<a href="https://github.com/depau/loak/releases/download/%s/%s">%s</a>' "$tag" "$1" "$2"; }
+dl() { printf '<a href="https://github.com/loakapp/loak/releases/download/%s/%s">%s</a>' "$tag" "$1" "$2"; }
 
 urlencode() {
 	jq -rn --arg value "$1" '$value | @uri'
@@ -40,7 +40,7 @@ obtainium_link() {
 			--arg apk_regex "$3" \
 			'{
 				id: $id,
-				url: "https://github.com/depau/loak",
+				url: "https://github.com/loakapp/loak",
 				author: "depau",
 				name: $name,
 				additionalSettings: ({
@@ -68,10 +68,10 @@ altsource_link() {
 # and an Obtainium filter that selects only nightly APKs.
 if [[ "$channel" == "nightly" ]]; then
 	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Lo\.ak-nightly-.*\.apk$')"
-	altsource='https://github.com/depau/loak/releases/download/nightly/app-repo.json?raw=1'
+	altsource='https://github.com/loakapp/loak/releases/download/nightly/app-repo.json?raw=1'
 else
 	obtainium="$(obtainium_link "eu.depau.loak" "Lo'ak" '^Lo\.ak\.apk$')"
-	altsource='https://raw.githubusercontent.com/depau/loak/main/app-repo.json'
+	altsource='https://raw.githubusercontent.com/loakapp/loak/main/app-repo.json'
 fi
 cat <<EOF
 $title
@@ -122,7 +122,7 @@ if [[ "$channel" == "stable" ]]; then
 
 ```
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak remote-add --user --if-not-exists loak https://raw.githubusercontent.com/depau/loak/flatpak-index/loak.flatpakrepo
+flatpak remote-add --user --if-not-exists loak https://raw.githubusercontent.com/loakapp/loak/flatpak-index/loak.flatpakrepo
 flatpak install --user loak eu.depau.loak
 ```
 EOF

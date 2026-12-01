@@ -208,7 +208,7 @@ Releases are published as an OCI feed, not an OSTree repository: `publish-oci.sh
 two `.flatpak` bundles into single-image OCI layouts, pushes them to GHCR and writes the
 flatpak static index; `update-index-branch.sh` commits the index and `loak.flatpakrepo` to
 the `flatpak-index` branch. Users add
-`https://raw.githubusercontent.com/depau/loak/flatpak-index/loak.flatpakrepo`. The GHCR
+`https://raw.githubusercontent.com/loakapp/loak/flatpak-index/loak.flatpakrepo`. The GHCR
 package must be public (a private package makes every client 401); the index's
 `Registry`/`Name`/`Digest` indirect the images, so a GHCR move only needs a new index.
 `publish-oci.sh --skip-push` builds and indexes locally for testing.

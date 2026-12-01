@@ -34,9 +34,9 @@ class DesktopUpdaterManager : UpdateController {
 	private val updater: NucleusUpdater = NucleusUpdater {
 		val nightly = System.getProperty("loak.updateChannel") == "nightly"
 		provider = if (nightly) {
-			GenericProvider("https://github.com/depau/loak/releases/download/nightly")
+			GenericProvider("https://github.com/loakapp/loak/releases/download/nightly")
 		} else {
-			GitHubProvider(owner = "depau", repo = "loak")
+			GitHubProvider(owner = "loakapp", repo = "loak")
 		}
 		channel = if (nightly) "latest" else "alpha"
 	}

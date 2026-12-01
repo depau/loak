@@ -12,7 +12,7 @@
 #   --ipa       path to the archive (.ipa) just built (read only)
 #   --source    AltSource JSON to write (created/overwritten)
 #   --base      base URL the IPA is downloadable from (no trailing slash), e.g.
-#               https://github.com/depau/loak/releases/download/nightly
+#               https://github.com/loakapp/loak/releases/download/nightly
 #   --ipa-name  IPA filename the store should download (default "Loak.ipa").
 #               Nightly publishes "Loak-nightly.ipa" alongside its manifest.
 #
@@ -65,19 +65,19 @@ privacy_candidates = [
 ]
 privacy = {k: info[k] for k in privacy_candidates if k in info}
 
-icon_url = "https://raw.githubusercontent.com/depau/loak/main/fastlane/metadata/android/en-US/images/icon.png"
+icon_url = "https://raw.githubusercontent.com/loakapp/loak/main/fastlane/metadata/android/en-US/images/icon.png"
 screenshot_urls = [
-    "https://github.com/depau/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg?raw=true",
-    "https://github.com/depau/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg?raw=true",
-    "https://github.com/depau/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg?raw=true",
-    "https://github.com/depau/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg?raw=true",
+    "https://github.com/loakapp/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg?raw=true",
+    "https://github.com/loakapp/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg?raw=true",
+    "https://github.com/loakapp/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg?raw=true",
+    "https://github.com/loakapp/loak/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg?raw=true",
 ]
 now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 source = {
     "name": f"{name} Repository",
     "identifier": "eu.depau.loak.repo",
-    "website": "https://github.com/depau/loak",
+    "website": "https://github.com/loakapp/loak",
     "iconURL": icon_url,
     "apps": [{
         "name": name,

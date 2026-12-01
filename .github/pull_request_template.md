@@ -23,4 +23,4 @@ should be this:
 
 <!-- Use [x] to tick the boxes. -->
 
-- [ ] This pull request adheres to the rules and conventions in [CONTRIBUTING.md](https://github.com/depau/loak/blob/main/.github/CONTRIBUTING.md)
+- [ ] This pull request adheres to the rules and conventions in [CONTRIBUTING.md](https://github.com/loakapp/loak/blob/main/.github/CONTRIBUTING.md)

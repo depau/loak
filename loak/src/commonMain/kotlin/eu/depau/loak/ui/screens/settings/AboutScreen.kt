@@ -137,10 +137,10 @@ fun SettingsAboutScreen() {
 
 			SettingsGroup(title = { Text(stringResource(Res.string.title_links)) }) {
 				SettingsNavItem(
-					onClick = { linkToOpen = "https://github.com/depau/loak" },
+					onClick = { linkToOpen = "https://github.com/loakapp/loak" },
 					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2),
 					content = { Text(stringResource(Res.string.title_github)) },
-					supportingContent = { Text("github.com/depau/loak") }
+					supportingContent = { Text("github.com/loakapp/loak") }
 				)
 				SettingsNavItem(
 					onClick = { linkToOpen = "https://github.com/ssalggnikool/Navic" },

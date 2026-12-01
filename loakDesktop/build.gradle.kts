@@ -170,7 +170,7 @@ nucleus.application {
 		packageVersion = numericVersion
 		description = "Lo'ak — a modern Subsonic music client"
 		// electron-builder refuses a .deb without these
-		homepage = "https://github.com/depau/loak"
+		homepage = "https://github.com/loakapp/loak"
 		vendor = "Davide Depau"
 		// jlink builds a minimal per-OS runtime bundle; GraalVM native-image
 		// is a DESIGN_CHANGES backlog item. Kept lean: includeAllModules

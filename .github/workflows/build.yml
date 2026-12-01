@@ -666,7 +666,7 @@ jobs:
           .github/scripts/update-altsource.sh \
             --ipa ios/Loak-nightly.ipa \
             --source app-repo.json \
-            --base "https://github.com/depau/loak/releases/download/nightly" \
+            --base "https://github.com/loakapp/loak/releases/download/nightly" \
             --ipa-name Loak-nightly.ipa
           FILES+=( app-repo.json )
 
@@ -912,7 +912,7 @@ jobs:
           .github/scripts/update-altsource.sh \
             --ipa artifacts/release-assets-ios/Loak.ipa \
             --source app-repo.json \
-            --base "https://github.com/depau/loak/releases/download/${{ github.ref_name }}"
+            --base "https://github.com/loakapp/loak/releases/download/${{ github.ref_name }}"
 
           if [[ -n "$(git status --porcelain -- app-repo.json)" ]]; then
             git config user.name "github-actions[bot]"

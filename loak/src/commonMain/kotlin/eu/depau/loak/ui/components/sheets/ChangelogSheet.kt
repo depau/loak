@@ -176,8 +176,8 @@ class ChangelogViewModel(
 	}
 
 	private companion object {
-		const val RELEASES_URL = "https://api.github.com/repos/depau/loak/releases?per_page=100"
-		const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/depau/loak/releases/tags/nightly"
+		const val RELEASES_URL = "https://api.github.com/repos/loakapp/loak/releases?per_page=100"
+		const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/loakapp/loak/releases/tags/nightly"
 	}
 }
 
