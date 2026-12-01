@@ -32,6 +32,7 @@ class LyricsActionsOrderTest {
 					providerMenuOpen = false,
 					onProviderMenuOpenChange = {},
 					onSelectProvider = {},
+					onOpenSources = {},
 					onSync = {},
 					onToggleSelecting = {},
 					onShare = {},

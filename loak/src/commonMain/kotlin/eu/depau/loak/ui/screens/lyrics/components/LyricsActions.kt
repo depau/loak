@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -20,11 +21,13 @@ import eu.depau.loak.generated.resources.action_karaoke
 import eu.depau.loak.generated.resources.action_share_lyrics
 import eu.depau.loak.generated.resources.action_sync_lyrics
 import eu.depau.loak.generated.resources.info_searching_more_lyrics
+import eu.depau.loak.generated.resources.option_lyrics_sources
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Check
 import eu.depau.loak.icons.outlined.Close
 import eu.depau.loak.icons.outlined.Fullscreen
 import eu.depau.loak.icons.outlined.MoreVert
+import eu.depau.loak.icons.outlined.Settings
 import eu.depau.loak.generated.resources.action_more
 import eu.depau.loak.ui.components.layouts.TopBarMenu
 import eu.depau.loak.ui.components.sheets.FeedbackMenuItem
@@ -37,7 +40,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The lyrics action buttons. Order is a contract (and a regression victim): provider picker,
  * sync, share, full-screen — a highlighted menu keeps them visible while open. Then the ⋮
- * with Send feedback, in full screen (karaoke) too.
+ * with Send feedback, in full screen (karaoke) too. The picker is there even with no lyrics,
+ * since its menu also opens the lyrics sources.
  */
 @Composable
 fun LyricsActions(
@@ -50,6 +54,7 @@ fun LyricsActions(
 	providerMenuOpen: Boolean,
 	onProviderMenuOpenChange: (Boolean) -> Unit,
 	onSelectProvider: (Int) -> Unit,
+	onOpenSources: () -> Unit,
 	onSync: () -> Unit,
 	onToggleSelecting: () -> Unit,
 	onShare: () -> Unit,
@@ -58,7 +63,7 @@ fun LyricsActions(
 	val canSync = providerResults.getOrNull(selectedProviderIndex)?.isSynced == true && providerResults.isNotEmpty()
 
 	Row {
-		if (!isSelecting && providerResults.isNotEmpty()) {
+		if (!isSelecting) {
 			Box {
 				IconButton(onClick = { onProviderMenuOpenChange(true) }) {
 					Icon(
@@ -89,6 +94,15 @@ fun LyricsActions(
 						leadingIcon = { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
 						enabled = false,
 						onClick = {}
+					)
+					if (providerResults.isNotEmpty() || isSearching) HorizontalDivider()
+					DropdownMenuItem(
+						text = { Text(stringResource(Res.string.option_lyrics_sources)) },
+						leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+						onClick = {
+							onProviderMenuOpenChange(false)
+							onOpenSources()
+						}
 					)
 				}
 			}

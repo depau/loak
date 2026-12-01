@@ -49,6 +49,7 @@ import eu.depau.loak.ui.screens.lyrics.components.LyricsScreenPlaceholder
 import eu.depau.loak.ui.screens.lyrics.components.LyricsSyncTool
 import eu.depau.loak.ui.screens.lyrics.dialogs.LyricsShareSheet
 import eu.depau.loak.ui.screens.lyrics.viewmodels.LyricsScreenViewModel
+import eu.depau.loak.ui.screens.settings.dialogs.LyricsPrioritySheet
 import eu.depau.loak.ui.util.KeepScreenOn
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -83,6 +84,7 @@ fun LyricsScreen(
 	var shareSheetOpen by rememberSaveable { mutableStateOf(false) }
 	var syncToolOpen by rememberSaveable { mutableStateOf(false) }
 	var providerMenuOpen by rememberSaveable { mutableStateOf(false) }
+	var sourcesSheetOpen by rememberSaveable { mutableStateOf(false) }
 
 	val song = song ?: return LyricsScreenPlaceholder(
 		onRefresh = { viewModel.refreshResults() }
@@ -206,6 +208,7 @@ fun LyricsScreen(
 				providerMenuOpen = providerMenuOpen,
 				onProviderMenuOpenChange = { providerMenuOpen = it },
 				onSelectProvider = { viewModel.selectProvider(it) },
+				onOpenSources = { sourcesSheetOpen = true },
 				onSync = {
 					syncToolOpen = true
 					viewModel.beginSyncAdjustment()
@@ -235,5 +238,14 @@ fun LyricsScreen(
 				)
 			}
 		}
+
+		LyricsPrioritySheet(
+			presented = sourcesSheetOpen,
+			onDismissRequest = {
+				sourcesSheetOpen = false
+				// the sources may have changed: ask the ones now on
+				viewModel.refreshResults()
+			}
+		)
 	}
 }
