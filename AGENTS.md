@@ -60,7 +60,7 @@ Lo'ak repo root/
 │   └── src/
 │       ├── commonMain/  # shared code (the bulk of the app)
 │       │   ├── kotlin/eu/depau/loak/
-│       │   └── composeResources/     # font + strings.xml (per-locale dirs, Weblate managed)
+│       │   └── composeResources/     # font + strings.xml (English only, no translations yet)
 │       ├── androidMain/ # Android impls (Media3/ExoPlayer, managers, permission stuff)
 │       └── iosMain/     # iOS impls (AVFoundation player, UIKit managers)
 ├── loakApp/             # Pure Android application module (AGP), depends on :loak
@@ -295,7 +295,7 @@ For UI changes: **manually verify on different themes and form factors and inclu
 - **Formatting** (`.editorconfig`): tabs, indent 4 (`indent_style=tab`, `indent_size=4`), max line length 100, LF. YAML/Ruby use 2-space spaces.
 - **Commits**: [Conventional Commits](https://conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `refactor:`, ...) — matches existing history.
 - Branch naming in use: `feat/*`, `fix/*`, `night`, `dev`.
-- **Strings**: user-facing text goes in `loak/src/commonMain/composeResources/values/strings.xml`; translations are managed on Weblate — don't hand-edit the `values-*` locale dirs.
+- **Strings**: user-facing text goes in `loak/src/commonMain/composeResources/values/strings.xml`. Lo'ak is English-only for now: the translations inherited from Navic were dropped as out of date, and there's no translation platform yet.
 - **List items behave the same everywhere.** A row for the same kind of thing (song, album, artist, playlist…) responds to the same gestures in every list: if a song row opens the song sheet on long-press in one place, it does so in every list that shows songs (the queue, its Autoplay suggestions, search, collections…), and likewise for tap, swipe and drag. When adding a list, or a gesture to one, match the others; omit only actions that make no sense there (e.g. no "Remove from queue" for a song not in the queue).
 - **Keep PRs small and focused**; screenshots required for UI changes.
 - This is a **self-maintained fork**: upstream's old "no LLM-assisted contributions" rule does not apply.

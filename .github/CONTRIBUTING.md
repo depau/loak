@@ -27,7 +27,7 @@ Test mainly on Android; use iOS only for iOS-specific changes (Kotlin Native is 
   cherry-pick specific ones.
 * **Screenshots required for UI changes** — verify on different themes and form factors first.
 * **User-facing strings** go in `loak/src/commonMain/composeResources/values/strings.xml`.
-  Translations are managed on Weblate — don't hand-edit the `values-*` locale dirs.
+  Lo'ak is English-only for now; there's no translation platform yet.
 
 This repo has no automated test suite; the sanity gates are the compile/assemble tasks and manual
 UI verification.
