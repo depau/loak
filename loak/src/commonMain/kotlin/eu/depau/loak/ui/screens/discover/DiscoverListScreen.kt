@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,6 +74,7 @@ import eu.depau.loak.icons.outlined.Genre
 import eu.depau.loak.icons.outlined.PlaylistPlay
 import eu.depau.loak.icons.outlined.Radio
 import eu.depau.loak.ui.components.common.AlphabeticalScroller
+import eu.depau.loak.ui.components.common.AlphabeticalScrollerWidth
 import eu.depau.loak.ui.components.layouts.ArtGrid
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.RootBottomBar
@@ -339,7 +341,9 @@ private fun MoodsGrid(
 	Box(Modifier.fillMaxSize()) {
 		ArtGrid(
 			state = gridState,
-			contentPadding = padding.withoutTop(),
+			// the letter rail overlays the grid's end: keep the last column off its letters
+			contentPadding = padding.withoutTop() +
+				PaddingValues(end = AlphabeticalScrollerWidth),
 			columns = GridCells.Fixed(2),
 			verticalArrangement = if (grouped.isEmpty()) Arrangement.Center else Arrangement.spacedBy(12.dp)
 		) {

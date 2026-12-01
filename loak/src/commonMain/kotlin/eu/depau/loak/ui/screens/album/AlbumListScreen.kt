@@ -3,8 +3,10 @@ package eu.depau.loak.ui.screens.album
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import eu.depau.loak.domain.models.DomainSongCollection
 import eu.depau.loak.domain.models.settings.ListViewMode
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.ui.components.common.AlphabeticalScroller
+import eu.depau.loak.ui.components.common.AlphabeticalScrollerWidth
 import eu.depau.loak.ui.components.layouts.ArtGrid
 import eu.depau.loak.ui.components.layouts.NestedTopBar
 import eu.depau.loak.ui.components.layouts.PullToRefreshBox
@@ -156,7 +159,11 @@ fun AlbumListScreen(
 						Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
 					else Modifier,
 					state = viewModel.gridState,
-					contentPadding = innerPadding.withoutTop(),
+					// the letter rail overlays the grid's end: keep the last column off its letters
+					contentPadding = innerPadding.withoutTop() +
+						if (selectedSorting == DomainAlbumListType.AlphabeticalByName)
+							PaddingValues(end = AlphabeticalScrollerWidth)
+						else PaddingValues(),
 					verticalArrangement = if (albumsState.data?.isEmpty() == true) {
 						Arrangement.Center
 					} else if (selectedViewMode == ListViewMode.List) {

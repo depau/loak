@@ -38,6 +38,9 @@ import eu.depau.loak.di.LocalBottomBarScrollManager
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** The rail's width, so a grid it overlays can reserve it and not run under its letters. */
+val AlphabeticalScrollerWidth = 20.dp
+
 @Composable
 fun AlphabeticalScroller(
 	modifier: Modifier = Modifier,
@@ -91,7 +94,7 @@ fun AlphabeticalScroller(
 			// 28dp each, shrunk to an equal share of the height when they don't all fit
 			headers.forEachIndexed { i, (letter, _) ->
 				Box(
-					modifier = Modifier.width(20.dp).weight(1f, fill = false).height(28.dp)
+					modifier = Modifier.width(AlphabeticalScrollerWidth).weight(1f, fill = false).height(28.dp)
 						.onGloballyPositioned {
 							offsets[i] = it.positionInParent().y + (it.size.height / 2f)
 						},

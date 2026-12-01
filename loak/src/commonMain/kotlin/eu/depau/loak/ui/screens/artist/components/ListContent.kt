@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
@@ -33,6 +34,7 @@ import eu.depau.loak.domain.models.settings.ListViewMode
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Artist
 import eu.depau.loak.ui.components.common.AlphabeticalScroller
+import eu.depau.loak.ui.components.common.AlphabeticalScrollerWidth
 import eu.depau.loak.ui.components.common.ContentUnavailable
 import eu.depau.loak.ui.components.common.libraryEmptyLabel
 import eu.depau.loak.ui.components.layouts.ArtGrid
@@ -89,7 +91,11 @@ fun ArtistListScreenContent(
 					.nestedScroll(scrollBehavior.nestedScrollConnection)
 			else Modifier.fillMaxSize(),
 			state = gridState,
-			contentPadding = innerPadding.withoutTop(),
+			// the letter rail overlays the grid's end: keep the last column off its letters
+			contentPadding = innerPadding.withoutTop() +
+				if (selectedSorting == DomainArtistListType.AlphabeticalByName)
+					PaddingValues(end = AlphabeticalScrollerWidth)
+				else PaddingValues(),
 			verticalArrangement = if (grouped.isEmpty()) {
 				Arrangement.Center
 			} else if (selectedViewMode == ListViewMode.List) {
