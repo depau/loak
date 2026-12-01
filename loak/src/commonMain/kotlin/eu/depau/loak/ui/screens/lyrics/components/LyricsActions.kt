@@ -32,6 +32,7 @@ import eu.depau.loak.generated.resources.action_more
 import eu.depau.loak.ui.components.layouts.TopBarMenu
 import eu.depau.loak.ui.components.sheets.FeedbackMenuItem
 import eu.depau.loak.ui.components.sheets.sendFeedbackAction
+import eu.depau.loak.ui.util.lyricsProviderLabel
 import eu.depau.loak.icons.outlined.Lyrics
 import eu.depau.loak.icons.outlined.Share
 import eu.depau.loak.icons.outlined.SyncAlt
@@ -77,7 +78,7 @@ fun LyricsActions(
 				) {
 					providerResults.forEachIndexed { index, result ->
 						DropdownMenuItem(
-							text = { Text(result.providerName) },
+							text = { Text(lyricsProviderLabel(result.providerName)) },
 							leadingIcon = {
 								if (index == selectedProviderIndex) {
 									Icon(

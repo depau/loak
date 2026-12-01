@@ -42,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.info_lyrics_provider
+import eu.depau.loak.ui.util.lyricsProviderLabel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.depau.loak.domain.manager.PreferenceManager
@@ -336,7 +337,7 @@ fun LyricsScreenContent(
 				Text(
 					stringResource(
 						Res.string.info_lyrics_provider,
-						providerName
+						lyricsProviderLabel(providerName)
 					),
 					textAlign = TextAlign.Center,
 					modifier = Modifier.fillMaxWidth()

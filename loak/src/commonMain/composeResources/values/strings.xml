@@ -614,7 +614,7 @@
 	<string name="info_app_icon">Changing the app icon will close Lo'ak as Android requires this. Some icons may look identical on your home screen if your launcher dynamically theme the icons.</string>
 	<string name="info_equaliser_unsupported">Your device does not support this feature.</string>
 	<string name="info_equaliser_mode_not_builtin">Please adjust the external equalizer using its dedicated app.</string>
-	<string name="info_lyric_provider_disclaimer">Enabling LRCLIB, MusicMatch and/or LyricsPlus will make requests to external and unaffiliated web services.</string>
+	<string name="info_lyric_provider_disclaimer">Musixmatch, LRCLIB and LyricsPlus are external services, unaffiliated with Lo'ak: turning one on sends them the title, artist, album and length of the songs whose lyrics you open or download.</string>
 	<string name="info_duration_left">%1$s left</string>
 	<string name="title_connection">Connection</string>
 	<string name="title_server_features">Server features</string>

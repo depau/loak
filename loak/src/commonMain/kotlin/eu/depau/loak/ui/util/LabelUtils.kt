@@ -132,3 +132,7 @@ fun LyricsProvider.Id.label() = when (this) {
 	LyricsProvider.Id.LYRICS_PLUS -> "LyricsPlus"
 	LyricsProvider.Id.LRCLIB -> "LRCLIB"
 }
+
+/** A lyrics result's provider as people know it; saved lyrics keep their own name. */
+fun lyricsProviderLabel(providerName: String) =
+	LyricsProvider.Id.entries.firstOrNull { it.name == providerName }?.label() ?: providerName
