@@ -86,8 +86,7 @@ fun main(args: Array<String>) {
 		remember {
 			Toolkit.getDefaultToolkit()
 			initKoin()
-			// The packaged app's version (nucleus.app.properties); null under `./gradlew run`.
-			initializeSentry(release = NucleusApp.version ?: "desktop-dev")
+			initializeSentry()
 			addSentryBreadcrumb("startup", "koin_ready")
 		}
 		DecoratedWindow(

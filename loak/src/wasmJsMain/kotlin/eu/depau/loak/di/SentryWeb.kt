@@ -33,10 +33,10 @@ internal actual fun setWebSentryEnabled(enabled: Boolean) {
 	val running = watchdog
 	if (enabled && running == null) {
 		val env = webSentryEnv()
-		sentryBrowserInit(webSentryOptions(SENTRY_DSN, WEB_RELEASE, SENTRY_BUILD_COMMIT, ::censorWebText, env))
+		sentryBrowserInit(webSentryOptions(SENTRY_DSN, LOAK_VERSION, SENTRY_BUILD_COMMIT, SENTRY_ENVIRONMENT, ::censorWebText, env))
 		onWebFeedback(sentryBrowserGetClient(), env)
 		watchdog = Worker("hang-watchdog.js").also {
-			startWatchdog(it, SENTRY_DSN, WEB_RELEASE, SENTRY_BUILD_COMMIT, env)
+			startWatchdog(it, SENTRY_DSN, LOAK_VERSION, SENTRY_BUILD_COMMIT, SENTRY_ENVIRONMENT, env)
 		}
 	} else if (!enabled && running != null) {
 		sentryBrowserClose()
@@ -44,8 +44,6 @@ internal actual fun setWebSentryEnabled(enabled: Boolean) {
 		watchdog = null
 	}
 }
-
-private const val WEB_RELEASE = "web"
 
 internal actual fun captureWebSentryError(throwable: Throwable) {
 	if (watchdog == null) return
@@ -118,9 +116,8 @@ private fun censorWebText(raw: String): String =
 private external fun webSentryEnv(): JsAny
 
 @JsFun(
-	"""(dsn, release, dist, censor, env) => ({
-	dsn, release, dist,
-	environment: 'production',
+	"""(dsn, release, dist, environment, censor, env) => ({
+	dsn, release, dist, environment,
 	// No PII (v11's replacement for sendDefaultPii): no IP address, cookies,
 	// headers or URL query params.
 	dataCollection: { userInfo: false, cookies: false, httpHeaders: false, urlQueryParams: false },
@@ -157,13 +154,14 @@ private external fun webSentryOptions(
 	dsn: String,
 	release: String,
 	dist: String,
+	environment: String,
 	censor: (String) -> String,
 	env: JsAny,
 ): JsAny
 
 @JsFun(
-	"""(worker, dsn, release, dist, env) => {
-	worker.postMessage({ config: { dsn, release, dist, environment: 'production' } });
+	"""(worker, dsn, release, dist, environment, env) => {
+	worker.postMessage({ config: { dsn, release, dist, environment } });
 	// the main thread's busy share of the last minute: the time a 50 ms timer ran over
 	// 50 ms late (a stall a user feels) while the tab was visible. Longer than a minute
 	// late is the machine sleeping, not a stall
@@ -187,7 +185,14 @@ private external fun webSentryOptions(
 	document.addEventListener('visibilitychange', worker.onVisibility);
 }"""
 )
-private external fun startWatchdog(worker: Worker, dsn: String, release: String, dist: String, env: JsAny)
+private external fun startWatchdog(
+	worker: Worker,
+	dsn: String,
+	release: String,
+	dist: String,
+	environment: String,
+	env: JsAny,
+)
 
 @JsFun(
 	"""(worker) => {

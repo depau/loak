@@ -6,24 +6,25 @@ import kotlin.test.assertNull
 
 class ChangelogUpdateTest {
 	@Test
-	fun stableVersionsUseNumericAlphaOrdering() {
-		val alpha100 = Release(tag = "v1.0.0-alpha100")
-		val releases = listOf(
-			Release(tag = "nightly"),
-			Release(tag = "v1.0.0-alpha9"),
-			alpha100,
-			Release(tag = "v1.0.0-alpha99")
-		)
+	fun releasesCompareCalVerNumerically() {
+		val latest = Release(tag = "v26.12.10")
 
-		assertEquals(alpha100, selectUpdate("v1.0.0-alpha99", "release", "ignored", releases))
-		assertNull(selectUpdate("v1.0.0-alpha100", "release", "ignored", releases))
+		assertEquals(latest, selectUpdate("26.12.9", "release", "ignored", latest))
+		assertEquals(latest, selectUpdate("26.9.3", "release", "ignored", latest))
+		assertNull(selectUpdate("26.12.10", "release", "ignored", latest))
+		assertNull(selectUpdate("27.1.0", "release", "ignored", latest))
 	}
 
 	@Test
-	fun nightlyVersionsUseThePublishedCommit() {
+	fun nightliesUseThePublishedCommit() {
 		val nightly = Release(tag = "nightly", targetCommit = "abcdef1234567890")
 
-		assertNull(selectUpdate("ignored", "nightly", "abcdef12", listOf(nightly)))
-		assertEquals(nightly, selectUpdate("ignored", "nightly", "12345678", listOf(nightly)))
+		assertNull(selectUpdate("ignored", "nightly", "abcdef12", nightly))
+		assertEquals(nightly, selectUpdate("ignored", "nightly", "12345678", nightly))
+	}
+
+	@Test
+	fun devBuildsNeverOfferUpdates() {
+		assertNull(selectUpdate("1.0.0", "dev", "ignored", Release(tag = "v26.12.0")))
 	}
 }

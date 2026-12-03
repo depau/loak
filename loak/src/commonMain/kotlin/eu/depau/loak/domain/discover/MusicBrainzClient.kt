@@ -1,5 +1,6 @@
 package eu.depau.loak.domain.discover
 
+import eu.depau.loak.di.LOAK_VERSION
 import eu.depau.loak.util.IoDispatcher
 import eu.depau.loak.util.LoakHttpClient
 import io.ktor.client.request.get
@@ -22,7 +23,7 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 
 /** Descriptive identity and contact shared by MusicBrainz and ListenBrainz API requests. */
-internal const val USER_AGENT = "Lo'ak/1.0.0 ( https://github.com/loakapp/loak )"
+internal const val USER_AGENT = "Lo'ak/$LOAK_VERSION ( https://loak.app )"
 
 /**
  * MusicBrainz identity lookup for Discover (Milestone M6): maps Deezer tracks

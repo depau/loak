@@ -40,6 +40,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # nightly versions count main's commits
+
+      # the version the bundle reports (About, crash reports): see .github/scripts/version.sh
+      - name: Compute version
+        run: .github/scripts/version.sh --env | tee -a "$GITHUB_ENV"
 
       - name: Setup Gradle
         uses: ./.github/actions/setup-gradle

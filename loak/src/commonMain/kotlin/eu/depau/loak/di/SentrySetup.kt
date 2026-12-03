@@ -42,10 +42,14 @@ fun isSentryEnabled(): Boolean {
 	return settings.get(SENTRY_ENABLED_KEY, true)
 }
 
-private var sentryRelease: String? = null
+/** Releases report to `production`, as they always have; nightlies and dev builds apart. */
+internal val SENTRY_ENVIRONMENT = when (LOAK_CHANNEL) {
+	"stable" -> "production"
+	"nightly" -> "nightly"
+	else -> "development"
+}
 
-fun initializeSentry(release: String? = null) {
-	sentryRelease = release
+fun initializeSentry() {
 	if (isSentryEnabled()) startSentry()
 }
 
@@ -58,12 +62,11 @@ internal fun setCrashReportingEnabled(enabled: Boolean) {
 private fun startSentry() {
 	Sentry.init { options ->
 		options.dsn = SENTRY_DSN
-		options.environment = "production"
-		// Attribute issues to the exact build: release = human version (nightlies
-		// already embed `…-nightly.<sha>`; release builds the tag), dist = the
+		options.environment = SENTRY_ENVIRONMENT
+		// Attribute issues to the exact build: release = the version, dist = the
 		// short git commit baked in at compile time. Every event, including
-		// nightlies and desktop dev builds, is traceable back to a commit.
-		options.release = sentryRelease ?: "unknown"
+		// nightlies and dev builds, is traceable back to a commit.
+		options.release = LOAK_VERSION
 		options.dist = SENTRY_BUILD_COMMIT
 		options.attachStackTrace = true
 		options.attachThreads = true

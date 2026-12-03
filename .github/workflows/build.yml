@@ -52,9 +52,33 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # The build's CalVer version, code and channel (.github/scripts/version.sh), handed to every
+  # build through LOAK_VERSION, LOAK_VERSION_CODE and LOAK_CHANNEL (see buildSrc/LoakVersion.kt).
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      code: ${{ steps.version.outputs.code }}
+      channel: ${{ steps.version.outputs.channel }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # nightly versions count main's commits
+
+      - name: Compute version
+        id: version
+        run: .github/scripts/version.sh | tee -a "$GITHUB_OUTPUT"
+
   build-android:
     name: Android
+    needs: version
     runs-on: ubuntu-latest
+    env:
+      LOAK_VERSION: ${{ needs.version.outputs.version }}
+      LOAK_VERSION_CODE: ${{ needs.version.outputs.code }}
+      LOAK_CHANNEL: ${{ needs.version.outputs.channel }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -71,9 +95,10 @@ jobs:
           sed -i 's/-Xmx8g -Xms8g$/-Xmx4g/' gradle.properties
           test "$(grep -c -- '-Xmx4g$' gradle.properties)" = 2
 
+      # releases and branch pushes; main builds the nightly below instead
       - name: Build with Gradle (release)
         id: build_release
-        if: github.event_name == 'push' && env.SIGNING_KEY_ALIAS
+        if: github.event_name == 'push' && env.SIGNING_KEY_ALIAS && github.ref != 'refs/heads/main'
         env:
           SIGNING_KEY_ALIAS: ${{ vars.KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -102,10 +127,7 @@ jobs:
           SENTRY_PROJECT: loak
         run: |
           echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
-          version_code=$(( $(git show -s --format=%ct HEAD) / 60 ))
-          version_name="v1.0.0-alpha.58-nightly.${GITHUB_SHA::7}"
-          ./gradlew :loakApp:packageRelease -Pnightly=true \
-            -PversionCode="$version_code" -PversionName="$version_name" --stacktrace
+          ./gradlew :loakApp:packageRelease --stacktrace
           mkdir -p nightly
           nightly_apk="Lo.ak-nightly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk"
           mv loakApp/build/outputs/apk/**/*.apk "nightly/$nightly_apk"
@@ -138,7 +160,12 @@ jobs:
 
   build-ios:
     name: iOS
+    needs: version
     runs-on: macos-26
+    env:
+      LOAK_VERSION: ${{ needs.version.outputs.version }}
+      LOAK_VERSION_CODE: ${{ needs.version.outputs.code }}
+      LOAK_CHANNEL: ${{ needs.version.outputs.channel }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -202,16 +229,20 @@ jobs:
           mkdir -p Payload ios
 
           ipa_name="Loak.ipa"
-          # Expanded with `${arr[@]+...}` below: bash 3.2 (macOS' /bin/bash) treats
-          # `"${arr[@]}"` on an empty array as an unbound variable under `set -u`,
-          # which is every run where IS_NIGHTLY is false -- manual dispatch, v* tags.
-          xcode_overrides=()
+          # The version goes in as build settings: Xcode exports them to the Gradle build
+          # its script phase runs, too. Expanded with `${arr[@]+...}` below: bash 3.2
+          # (macOS' /bin/bash) treats `"${arr[@]}"` on an empty array as unbound under `set -u`.
+          xcode_overrides=(
+            LOAK_PROJECT_VERSION="$LOAK_VERSION"
+            LOAK_PROJECT_BUILD_VERSION="$LOAK_VERSION_CODE"
+            LOAK_VERSION="$LOAK_VERSION"
+            LOAK_CHANNEL="$LOAK_CHANNEL"
+          )
           if [[ "$IS_NIGHTLY" == "true" ]]; then
             ipa_name="Loak-nightly.ipa"
             xcode_overrides+=(
               LOAK_DISPLAY_NAME="Loak Nightly"
               LOAK_PRODUCT_BUNDLE_IDENTIFIER="eu.depau.loak.nightly"
-              LOAK_PROJECT_BUILD_VERSION="$GITHUB_RUN_NUMBER"
             )
           fi
 
@@ -332,7 +363,12 @@ jobs:
 
   build-desktop:
     name: Desktop ${{ matrix.os }}
+    needs: version
     runs-on: ${{ matrix.os }}
+    env:
+      LOAK_VERSION: ${{ needs.version.outputs.version }}
+      LOAK_VERSION_CODE: ${{ needs.version.outputs.code }}
+      LOAK_CHANNEL: ${{ needs.version.outputs.channel }}
     strategy:
       matrix:
         # macos-15-intel is the last GitHub-hosted Intel macOS image (to Aug 2027);
@@ -400,27 +436,6 @@ jobs:
             build/navidrome-fixture/large/navidrome.log
           if-no-files-found: ignore
 
-      # Tagged packages use the tag version. Main builds get a monotonically increasing
-      # numeric semver so jpackage accepts it and the fixed `nightly` release can update
-      # one nightly installation to the next. The separate channel property selects the
-      # nightly updater at runtime.
-      - name: Compute package version
-        id: version
-        shell: bash
-        run: |
-          channel="release"
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version="${GITHUB_REF_NAME#v}"
-          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            version="1.0.${GITHUB_RUN_NUMBER}"
-            channel="nightly"
-          else
-            version="1.0.0"
-            channel="dev"
-          fi
-          echo "package_version=$version" >> "$GITHUB_OUTPUT"
-          echo "update_channel=$channel" >> "$GITHUB_OUTPUT"
-
       - name: Build desktop package
         shell: bash
         run: |
@@ -442,17 +457,17 @@ jobs:
           # multi-format packageDistributionForCurrentOS task graph collides.
           case "${{ runner.os }}" in
             macOS)
-              retry ./gradlew :loakDesktop:packageDmg --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
-              retry ./gradlew :loakDesktop:packageZip --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
+              retry ./gradlew :loakDesktop:packageDmg --stacktrace
+              retry ./gradlew :loakDesktop:packageZip --stacktrace
               ;;
             Windows)
-              retry ./gradlew :loakDesktop:packageMsi --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
-              retry ./gradlew :loakDesktop:packageExe --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
+              retry ./gradlew :loakDesktop:packageMsi --stacktrace
+              retry ./gradlew :loakDesktop:packageExe --stacktrace
               ;;
               *)
-              retry ./gradlew :loakDesktop:packageDeb --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
-              retry ./gradlew :loakDesktop:packageRpm --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
-              retry ./gradlew :loakDesktop:packageAppImage --stacktrace -PpackageVersion="${{ steps.version.outputs.package_version }}" -PupdateChannel="${{ steps.version.outputs.update_channel }}"
+              retry ./gradlew :loakDesktop:packageDeb --stacktrace
+              retry ./gradlew :loakDesktop:packageRpm --stacktrace
+              retry ./gradlew :loakDesktop:packageAppImage --stacktrace
               ;;
           esac
       - name: Build portable archive
@@ -501,7 +516,7 @@ jobs:
           # installed before them the Linux desktop flows stalled (the app reads theme and accent
           # through the portal), every large-library sync timing out
           sudo apt-get install -y --no-install-recommends flatpak ostree
-          packaging/flatpak/build-bundle.sh --version "${{ steps.version.outputs.package_version }}"
+          packaging/flatpak/build-bundle.sh --version "$LOAK_VERSION"
 
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v6
@@ -514,7 +529,7 @@ jobs:
   publish-nightly:
     name: Publish Nightly Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/main')
-    needs: [ test, ui-flows-android, build-android, build-ios, build-desktop ]
+    needs: [ version, test, ui-flows-android, build-android, build-ios, build-desktop ]
     runs-on: ubuntu-latest
     concurrency:
       # Serializes publishers and never interrupts one: the release and its tag
@@ -586,11 +601,6 @@ jobs:
           path: artifacts/release-assets-windows
           merge-multiple: true
 
-      - name: Compute nightly version
-        id: nightly_version
-        shell: bash
-        run: echo "version=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-
       # Portable archives cannot self-update and are renamed below. Keep them out
       # of the installer manifest so every listed URL remains valid. Flatpak bundles
       # are not Nucleus installers either; nightlies keep them as an asset but stay
@@ -614,7 +624,7 @@ jobs:
         uses: NucleusFramework/Nucleus/.github/actions/generate-update-yml@v3.0.0-dev-202610230652
         with:
           artifacts-path: artifacts
-          version: ${{ steps.nightly_version.outputs.version }}
+          version: ${{ needs.version.outputs.version }}
           channel: latest
 
       - name: Restore portable nightly archives
@@ -674,7 +684,7 @@ jobs:
             .github/scripts/generate-release-notes.sh \
               "Nightly build of \`main\` (${GITHUB_SHA::7})." \
               nightly \
-              "loak-${{ steps.nightly_version.outputs.version }}-" \
+              "loak-${{ needs.version.outputs.version }}-" \
               "Loak-${token}-" \
               "Lo.ak-${token}.apk" \
               "Loak-nightly.ipa" \
@@ -697,7 +707,7 @@ jobs:
   create-release:
     name: Create GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [ test, ui-flows-android, build-android, build-ios, build-desktop ]
+    needs: [ version, test, ui-flows-android, build-android, build-ios, build-desktop ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -766,24 +776,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Keep the semantic tag version in updater metadata. Installer names use the
-      # numeric package version derived by loakDesktop/build.gradle.kts.
-      - name: Compute release version
-        id: version
-        shell: bash
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          base="${version%%-*}"
-          IFS=. read -r major minor patch <<< "$base"
-          build="$patch"
-          if [[ "$version" == *-* && "$patch" == 0 ]]; then
-            prerelease="${version#*-}"
-            digits="${prerelease//[!0-9]/}"
-            [ -z "$digits" ] || build="$digits"
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "package_version=$major.$minor.$build" >> "$GITHUB_OUTPUT"
-
       - name: Exclude portable archives from update metadata
         shell: bash
         run: |
@@ -805,8 +797,8 @@ jobs:
         uses: NucleusFramework/Nucleus/.github/actions/generate-update-yml@v3.0.0-dev-202610230652
         with:
           artifacts-path: artifacts
-          version: ${{ steps.version.outputs.version }}
-          channel: alpha
+          version: ${{ needs.version.outputs.version }}
+          channel: latest
 
       - name: Restore portable release archives
         shell: bash
@@ -826,9 +818,9 @@ jobs:
         run: |
           notes="$(
             .github/scripts/generate-release-notes.sh \
-              "Lo'ak v${{ steps.version.outputs.version }}" \
+              "Lo'ak ${{ needs.version.outputs.version }}" \
               "${{ github.ref_name }}" \
-              "loak-${{ steps.version.outputs.package_version }}-" \
+              "loak-${{ needs.version.outputs.version }}-" \
               "Loak-" \
               "Lo.ak.apk" \
               "Loak.ipa" \
@@ -881,7 +873,7 @@ jobs:
           echo "$GH_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
           packaging/flatpak/publish-oci.sh \
             --bundles artifacts/release-assets-flatpak \
-            --version "${{ steps.version.outputs.package_version }}" \
+            --version "${{ needs.version.outputs.version }}" \
             --repository "${GITHUB_REPOSITORY,,}" \
             --index-dir artifacts/flatpak-index
 
@@ -918,7 +910,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app-repo.json
-            git commit -m "chore: update AltStore source for v${{ steps.version.outputs.version }}"
+            git commit -m "chore: update AltStore source for ${{ github.ref_name }}"
             git pull --rebase origin main --autostash
             git push origin main
           fi

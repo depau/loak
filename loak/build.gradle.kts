@@ -65,27 +65,31 @@ valkyrie {
 
 tasks.withType<KotlinCompilationTask<*>>().configureEach {
 	dependsOn("generateValkyrieImageVector")
-	dependsOn(generateSentryBuildInfo)
+	dependsOn(generateBuildInfo)
 }
 
 // no idea why ksp tasks depend on valkyrie
 tasks.withType<KspAATask>().configureEach {
 	dependsOn("generateValkyrieImageVector")
-	dependsOn(generateSentryBuildInfo)
+	dependsOn(generateBuildInfo)
 }
 
-// The exact commit this build came from, baked in as a commonMain constant so
-// Sentry events (`options.dist`) can be traced back to a source commit even for
-// nightlies and desktop dev builds. Read every time the task runs; a checkout
-// without a HEAD (shallow/pristine archive) falls back to the short GitHub SHA.
-val generateSentryBuildInfo = tasks.register("generateSentryBuildInfo") {
-	val outDir = layout.buildDirectory.dir("generated/sentryBuildInfo/commonMain/kotlin/eu/depau/loak/di")
+// The build's identity, baked in as commonMain constants: the version and channel CI sets
+// (see LoakVersion.kt), and the exact commit, so Sentry events (`options.dist`) trace back to
+// a source commit even for nightlies and dev builds. A checkout without a HEAD
+// (shallow/pristine archive) falls back to the short GitHub SHA.
+val generateBuildInfo = tasks.register("generateBuildInfo") {
+	val outDir = layout.buildDirectory.dir("generated/buildInfo/commonMain/kotlin/eu/depau/loak/di")
 	val projDir = rootProject.projectDir
+	val version = loakVersion
+	val channel = loakChannel
 	inputs.property("commit", providers.environmentVariable("GITHUB_SHA").orElse("unknown"))
+	inputs.property("version", version)
+	inputs.property("channel", channel)
 	outputs.dir(outDir)
-	// make the baked-in commit visible to commonMain compilations; like the iOS
+	// make the constants visible to commonMain compilations; like the iOS
 	// workaround below, the generated source set has to be wired explicitly.
-	kotlin.sourceSets["commonMain"].kotlin.srcDir(layout.buildDirectory.dir("generated/sentryBuildInfo/commonMain/kotlin"))
+	kotlin.sourceSets["commonMain"].kotlin.srcDir(layout.buildDirectory.dir("generated/buildInfo/commonMain/kotlin"))
 
 	doLast {
 		val sha = runCatching {
@@ -98,12 +102,18 @@ val generateSentryBuildInfo = tasks.register("generateSentryBuildInfo") {
 			?: "unknown"
 
 		outDir.get().asFile.mkdirs()
-		outDir.get().file("SentryBuildInfo.kt").asFile.writeText(
+		outDir.get().file("BuildInfo.kt").asFile.writeText(
 			"""
 package eu.depau.loak.di
 
 /** Baked-in short git SHA (or "unknown") for Sentry build attribution. */
 internal const val SENTRY_BUILD_COMMIT: String = "$sha"
+
+/** The app version, CalVer `YY.M.N` (1.0.0 for local builds). */
+internal const val LOAK_VERSION: String = "$version"
+
+/** `stable`, `nightly` or `dev`. */
+internal const val LOAK_CHANNEL: String = "$channel"
 """
 		)
 	}

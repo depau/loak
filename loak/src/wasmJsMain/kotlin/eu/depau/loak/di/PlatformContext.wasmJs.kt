@@ -18,8 +18,8 @@ actual fun rememberPlatformContext(): PlatformContext {
 		object : PlatformContext {
 			override val platformType = PlatformType.Web
 			override val name = "Web"
-			override val appVersion = "web"
-			override val buildVariant = "web"
+			override val appVersion = LOAK_VERSION
+			override val buildVariant = CHANNEL_BUILD_VARIANT
 			override val sizeClass = sizeClass
 
 			@Composable

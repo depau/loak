@@ -44,6 +44,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.PlatformContext
+import eu.depau.loak.di.PlatformType
 import eu.depau.loak.di.SENTRY_BUILD_COMMIT
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.generated.resources.Res
@@ -69,58 +70,37 @@ data class Release(
 	val body: String? = null
 )
 
-internal data class AppVersion(
-	val major: Int,
-	val minor: Int,
-	val patch: Int,
-	val alpha: Int?
-) : Comparable<AppVersion> {
-	override fun compareTo(other: AppVersion): Int {
-		compareValues(major, other.major).takeIf { it != 0 }?.let { return it }
-		compareValues(minor, other.minor).takeIf { it != 0 }?.let { return it }
-		compareValues(patch, other.patch).takeIf { it != 0 }?.let { return it }
-		return when {
-			alpha == null && other.alpha == null -> 0
-			alpha == null -> 1
-			other.alpha == null -> -1
-			else -> alpha.compareTo(other.alpha)
-		}
-	}
+internal data class AppVersion(val year: Int, val month: Int, val n: Int) : Comparable<AppVersion> {
+	override fun compareTo(other: AppVersion) = compareValuesBy(this, other, { it.year }, { it.month }, { it.n })
 }
 
-private val APP_VERSION = Regex(
-	"""^v?(\d+)\.(\d+)\.(\d+)(?:-alpha\.?(\d+))?(?:[-+].*)?$"""
-)
+private val APP_VERSION = Regex("""^v?(\d+)\.(\d+)\.(\d+)$""")
 
+/** A CalVer `YY.M.N` version or release tag (`vYY.M.N`). */
 internal fun parseAppVersion(value: String): AppVersion? {
-	val match = APP_VERSION.matchEntire(value) ?: return null
-	return AppVersion(
-		major = match.groupValues[1].toInt(),
-		minor = match.groupValues[2].toInt(),
-		patch = match.groupValues[3].toInt(),
-		alpha = match.groupValues[4].takeIf(String::isNotEmpty)?.toInt()
-	)
+	val (year, month, n) = APP_VERSION.matchEntire(value)?.destructured ?: return null
+	return AppVersion(year.toInt(), month.toInt(), n.toInt())
 }
 
+/**
+ * The release to offer, if any: for a release build the latest release when it's newer, for a
+ * nightly the `nightly` release when it was built from another commit. Other builds never ask.
+ */
 internal fun selectUpdate(
 	currentVersion: String,
 	buildVariant: String,
 	buildCommit: String,
-	releases: List<Release>
-): Release? {
-	if (buildVariant == "nightly") {
-		return releases.firstOrNull { release ->
-			release.tag == "nightly"
-				&& release.targetCommit?.startsWith(buildCommit, ignoreCase = true) == false
-		}
+	latest: Release
+): Release? = when (buildVariant) {
+	"nightly" -> latest.takeIf {
+		it.tag == "nightly" && it.targetCommit?.startsWith(buildCommit, ignoreCase = true) == false
 	}
-
-	val current = parseAppVersion(currentVersion) ?: return null
-	return releases
-		.mapNotNull { release -> parseAppVersion(release.tag ?: "")?.let { release to it } }
-		.maxByOrNull { it.second }
-		?.takeIf { it.second > current }
-		?.first
+	"release" -> {
+		val current = parseAppVersion(currentVersion)
+		val offered = parseAppVersion(latest.tag ?: "")
+		latest.takeIf { current != null && offered != null && offered > current }
+	}
+	else -> null
 }
 
 class ChangelogViewModel(
@@ -136,11 +116,14 @@ class ChangelogViewModel(
 	}
 
 	init {
-		checkForUpdates(
-			currentVersion = platformContext.appVersion,
-			buildVariant = platformContext.buildVariant,
-			buildCommit = SENTRY_BUILD_COMMIT
-		)
+		// the web app is always the deployed one
+		if (platformContext.platformType != PlatformType.Web) {
+			checkForUpdates(
+				currentVersion = platformContext.appVersion,
+				buildVariant = platformContext.buildVariant,
+				buildCommit = SENTRY_BUILD_COMMIT
+			)
+		}
 	}
 
 	private fun checkForUpdates(
@@ -150,20 +133,14 @@ class ChangelogViewModel(
 	) {
 		viewModelScope.launch {
 			release.value = try {
-				val nightly = buildVariant == "nightly"
 				val response: HttpResponse = updateClient.get(
-					if (nightly) NIGHTLY_RELEASE_URL else RELEASES_URL
+					if (buildVariant == "nightly") NIGHTLY_RELEASE_URL else LATEST_RELEASE_URL
 				)
 				if (!response.status.isSuccess()) {
 					Logger.i("ChangelogViewModel", "update check failed (HTTP ${response.status.value})")
 					return@launch
 				}
-				val releases = if (nightly) {
-					listOf(response.body<Release>())
-				} else {
-					response.body<List<Release>>()
-				}
-				selectUpdate(currentVersion, buildVariant, buildCommit, releases)
+				selectUpdate(currentVersion, buildVariant, buildCommit, response.body<Release>())
 			} catch (e: Exception) {
 				Logger.e("ChangelogViewModel", "couldn't check for updates", e)
 				null
@@ -176,7 +153,7 @@ class ChangelogViewModel(
 	}
 
 	private companion object {
-		const val RELEASES_URL = "https://api.github.com/repos/loakapp/loak/releases?per_page=100"
+		const val LATEST_RELEASE_URL = "https://api.github.com/repos/loakapp/loak/releases/latest"
 		const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/loakapp/loak/releases/tags/nightly"
 	}
 }

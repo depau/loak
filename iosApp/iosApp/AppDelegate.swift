@@ -22,8 +22,7 @@ struct ComposeView: UIViewControllerRepresentable {
 struct ComposeApp: App {
 	init() {
 		KoinInitKt.doInitKoin()
-		let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-		SentrySetupKt.initializeSentry(release: version)
+		SentrySetupKt.initializeSentry()
 	}
 
 	var body: some Scene {

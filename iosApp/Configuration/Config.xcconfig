@@ -7,7 +7,7 @@ LOAK_DISPLAY_NAME=Loak
 LOAK_PRODUCT_BUNDLE_IDENTIFIER=eu.depau.loak
 
 LOAK_PROJECT_VERSION=1.0.0
-LOAK_PROJECT_BUILD_VERSION=58
+LOAK_PROJECT_BUILD_VERSION=1
 
 // The `LOAK_DISAMBIGUATOR` configuration is to make it easier to build
 // and run the project. Once you set your project's development team,

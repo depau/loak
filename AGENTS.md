@@ -32,7 +32,7 @@ This file gives an agent (or any new contributor) everything needed to navigate 
 - Kotlin Multiplatform (KMP) + **Compose Multiplatform** — one shared codebase for Android + iOS UI and logic.
 - Kotlin package / application id: **`eu.depau.loak`**; default branch: `main`.
 - The Gradle root project is `LoakMusic` (`settings.gradle.kts`) — "Lo'ak" can't be a Gradle project name (apostrophe breaks the type-safe accessors, and "Loak" would collide with the `:loak` module's accessor).
-- Current version: `v1.0.0-alpha.58` (`versionCode 58`), GPL-3.0 licensed. Release tags are `v1.0.0-alpha.N`: the desktop updater (Nucleus) reads a pre-release's channel up to the first dot, so `alphaN` would be a channel of its own that `alpha` clients never take.
+- GPL-3.0 licensed. Versions are **CalVer `YY.M.N`** (no leading zeros: `v26.12.0`, never `v26.01.0`), computed only by `.github/scripts/version.sh` and handed to every build as `LOAK_VERSION`/`LOAK_VERSION_CODE`/`LOAK_CHANNEL` (`buildSrc/.../LoakVersion.kt`; the shared code reads `LOAK_VERSION`/`LOAK_CHANNEL` from the generated `BuildInfo.kt`). A `vYY.M.N` tag is a release (`N` counts that month's releases, < 100; versionCode `YY·10000 + M·100 + N`); a `main` push is the nightly `YY.M.<commits on main>`; anything else, local builds included, is `1.0.0` on the `dev` channel. The numbers stay numeric everywhere because jpackage, MSI (≤ 255.255.65535) and iOS require it.
 
 ## Tech stack (from `gradle/libs.versions.toml`)
 
@@ -195,8 +195,8 @@ A **free** developer team works for the device recipe above, with iOS' own limit
 repackages it (needs `flatpak`, `ostree` and `python3`, no runtime or SDK):
 ```bash
 ./gradlew :loakDesktop:packageDeb
-packaging/flatpak/build-bundle.sh --version 1.0.58
-# -> dist/loak-1.0.58-linux-x86_64.flatpak
+packaging/flatpak/build-bundle.sh --version 26.12.0
+# -> dist/loak-26.12.0-linux-x86_64.flatpak
 ```
 The script wraps the metainfo into the AppStream catalog layout the bundle builder reads
 (`share/app-info/xmls`, plus 64/128 px icons in `packaging/flatpak/icons`), so both the

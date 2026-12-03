@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import eu.depau.loak.di.LOAK_CHANNEL
 import eu.depau.loak.ui.util.UpdateController
 import eu.depau.loak.ui.util.UpdatePhase
 import eu.depau.loak.ui.util.UpdateState
@@ -22,8 +23,8 @@ import eu.depau.loak.util.Logger
 import java.io.File
 
 /**
- * Desktop auto-update via Nucleus. Tagged builds use Lo'ak's alpha release channel; nightly
- * builds use the manifests attached to the moving `nightly` release.
+ * Desktop auto-update via Nucleus. Releases follow Lo'ak's GitHub releases; nightly builds
+ * use the manifests attached to the moving `nightly` release.
  *
  * [NucleusUpdater] reads the packaged `nucleus.app.version`, so the same code is inert under
  * `./gradlew run`, where no self-updatable executable or published version exists.
@@ -32,13 +33,12 @@ class DesktopUpdaterManager : UpdateController {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 	private val updater: NucleusUpdater = NucleusUpdater {
-		val nightly = System.getProperty("loak.updateChannel") == "nightly"
-		provider = if (nightly) {
+		provider = if (LOAK_CHANNEL == "nightly") {
 			GenericProvider("https://github.com/loakapp/loak/releases/download/nightly")
 		} else {
 			GitHubProvider(owner = "loakapp", repo = "loak")
 		}
-		channel = if (nightly) "latest" else "alpha"
+		channel = "latest"
 	}
 
 	/** The UpdateInfo chosen by the last check; kept for [download]. */

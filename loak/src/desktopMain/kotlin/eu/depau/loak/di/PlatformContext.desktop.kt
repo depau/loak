@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
-import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.systemcolor.systemAccentColor
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.models.settings.Theme
@@ -33,14 +32,8 @@ actual fun rememberPlatformContext(): PlatformContext {
 		object : PlatformContext {
 			override val platformType = PlatformType.Desktop
 			override val name = name
-			// The packaged app's version (nucleus.app.properties); null under
-			// `./gradlew run`, so fall back to a stable label.
-			override val appVersion = NucleusApp.version ?: "desktop"
-			override val buildVariant = when {
-				NucleusApp.version == null -> "dev"
-				System.getProperty("loak.updateChannel") == "nightly" -> "nightly"
-				else -> "release"
-			}
+			override val appVersion = LOAK_VERSION
+			override val buildVariant = CHANNEL_BUILD_VARIANT
 			override val sizeClass = sizeClass
 
 			@Composable

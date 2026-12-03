@@ -8,35 +8,9 @@ plugins {
 	alias(libs.plugins.nucleus)
 }
 
-// ---------------------------------------------------------------------------
-// Version plumbing for auto-update.
-//
-// `packageVersion` is the semantic app version the Nucleus updater compares
-// against its release manifest. jpackage only accepts numeric versions, so the
-// native package uses `numericVersion` while a JVM property restores the full
-// semantic version at runtime. CI nightlies are already numeric `1.0.<run>`.
-// `updateChannel` is baked into the JVM options so the packaged app can select
-// the fixed nightly release instead of the stable GitHub release stream.
-//
-// Strict installer metadata and artifact names also use the derived numeric
-// version. The updater reads the manifest version and `nucleus.app.version`,
-// never the installer filename.
-// ---------------------------------------------------------------------------
-val releaseVersion: String = project.findProperty("packageVersion") as String? ?: "1.0.0"
-val updateChannel: String = project.findProperty("updateChannel") as String? ?: "release"
-
-/** Converts release and nightly versions to the numeric MAJOR.MINOR.BUILD installers require. */
-fun numericBuildVersion(version: String): String {
-	val base = version.substringBefore('-').split('.')
-	val major = base.getOrNull(0)?.toIntOrNull() ?: 1
-	val minor = base.getOrNull(1)?.toIntOrNull() ?: 0
-	val patch = base.getOrNull(2)?.toIntOrNull() ?: 0
-	val prereleaseBuild = version.substringAfter('-', "").filter(Char::isDigit).toIntOrNull()
-	val build = if (patch == 0) prereleaseBuild ?: 0 else patch
-	return "$major.$minor.$build"
-}
-
-val numericVersion = numericBuildVersion(releaseVersion)
+// The version the Nucleus updater compares with its release manifests, and the installers'
+// version: CalVer YY.M.N from CI (LoakVersion.kt), numeric as jpackage and the installer
+// formats require. Which updater a build uses comes from its channel (LOAK_CHANNEL).
 
 kotlin {
 	jvm("desktop") {
@@ -150,7 +124,7 @@ swapNucleusNatives(
 
 nucleus.application {
 	mainClass = "eu.depau.loak.desktopapp.MainKt"
-	jvmArgs("-Dnucleus.app.version=$releaseVersion", "-Dloak.updateChannel=$updateChannel")
+	jvmArgs("-Dnucleus.app.version=$loakVersion")
 
 	nativeDistributions {
 		// one package task per format (packageDmg, packageAppImage, ...); electron-builder
@@ -165,9 +139,7 @@ nucleus.application {
 			TargetFormat.AppImage
 		)
 		packageName = "Loak"
-		// jpackage requires this numeric value; nucleus.app.version above keeps
-		// prerelease identifiers for updater comparisons.
-		packageVersion = numericVersion
+		packageVersion = loakVersion
 		description = "Lo'ak — a modern Subsonic music client"
 		// electron-builder refuses a .deb without these
 		homepage = "https://github.com/loakapp/loak"
@@ -190,10 +162,6 @@ nucleus.application {
 			debMaintainer = "Davide Depau <davide@depau.eu>"
 			// the jpackage launcher is named after packageName, which sets the X11 WM_CLASS
 			startupWMClass = "Loak"
-			// Debian/RPM versions must be numeric: Debian rejects embedded dashes in the
-			// upstream version and RPM forbids '-' entirely, both present in alpha tags.
-			debPackageVersion = numericVersion
-			rpmPackageVersion = numericVersion.replace('-', '.')
 			// the 256px rendering of icons/macos/AppIcon.icns (iconutil -c iconset); Linux
 			// desktops don't shape app icons, so it carries its own rounded square
 			iconFile.set(project.file("icons/loak.png"))
@@ -201,16 +169,9 @@ nucleus.application {
 		windows {
 			iconFile.set(project.file("icons/loak.ico"))
 			menuGroup = "Lo'ak"
-			// MSI/EXE are version-validated as MAJOR.MINOR.BUILD; alpha tags would
-			// otherwise fail. The updater still gets the full version via
-			// nucleus.app.version and matches a release by its numeric tag too.
-			msiPackageVersion = numericVersion
-			exePackageVersion = numericVersion
 		}
 		macOS {
 			bundleID = "eu.depau.loak.desktopapp"
-			// DMG is version-validated as MAJOR[.MINOR][.PATCH]; alpha tags would fail
-			dmgPackageVersion = numericVersion
 			// AppIcon.icns is the pre-rendered fallback for macOS < 26; on 26 the plugin compiles
 			// the Icon Composer icon into Assets.car with actool (Xcode 26+)
 			iconFile.set(project.file("icons/macos/AppIcon.icns"))

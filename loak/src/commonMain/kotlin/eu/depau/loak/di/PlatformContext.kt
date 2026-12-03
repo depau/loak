@@ -19,6 +19,13 @@ interface PlatformContext {
 	fun systemColorScheme(isDark: Boolean): ColorScheme?
 }
 
+/** [PlatformContext.buildVariant] from the channel the build was made for. */
+internal val CHANNEL_BUILD_VARIANT = when (LOAK_CHANNEL) {
+	"stable" -> "release"
+	"nightly" -> "nightly"
+	else -> "dev"
+}
+
 @Composable
 fun PlatformContext.isLandscape() = remember(sizeClass) {
 	sizeClass.widthSizeClass >= WindowWidthSizeClass.Medium

@@ -11,14 +11,8 @@ plugins {
 
 val isTaskRelease = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 
-val nightly = System.getenv("NIGHTLY") == "true" || providers.gradleProperty("nightly")
-	.map { it.toBoolean() }
-	.getOrElse(false)
-
-// Optional version overrides, used by the nightly build. Falls back to the hardcoded release
-// versions when absent (Gradle also allows `-PversionCode=… -PversionName=…` from the CLI).
-val versionCodeOverride = providers.gradleProperty("versionCode").map { it.toInt() }.orNull
-val versionNameOverride = providers.gradleProperty("versionName").orNull
+// nightlies install next to releases, as their own app
+val nightly = loakChannel == "nightly"
 
 extensions.configure<ApplicationExtension> {
 	namespace = "eu.depau.loak.androidApp"
@@ -32,8 +26,8 @@ extensions.configure<ApplicationExtension> {
 		applicationId = "eu.depau.loak"
 		minSdk = libs.versions.android.minSdk.get().toInt()
 		targetSdk = libs.versions.android.targetSdk.get().toInt()
-		versionCode = versionCodeOverride ?: 58
-		versionName = versionNameOverride ?: "v1.0.0-alpha.58"
+		versionCode = loakVersionCode
+		versionName = loakVersion
 
 		// the user flows (src/androidTest): crash reporting off, a fresh install per flow
 		testInstrumentationRunner = "eu.depau.loak.androidApp.UserFlowsRunner"
