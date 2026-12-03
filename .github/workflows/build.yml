@@ -54,9 +54,14 @@ concurrency:
 jobs:
   # The build's CalVer version, code and channel (.github/scripts/version.sh), handed to every
   # build through LOAK_VERSION, LOAK_VERSION_CODE and LOAK_CHANNEL (see buildSrc/LoakVersion.kt).
+  # On a release tag it also checks the commit is a nightly that passed on main, so nothing
+  # else starts otherwise, and the release skips the tests that already ran there.
   version:
     name: Version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # the guard reads main's runs
     outputs:
       version: ${{ steps.version.outputs.version }}
       code: ${{ steps.version.outputs.code }}
@@ -70,6 +75,12 @@ jobs:
       - name: Compute version
         id: version
         run: .github/scripts/version.sh | tee -a "$GITHUB_OUTPUT"
+
+      - name: Check the release is a tested nightly
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/check-release-commit.sh build.yml
 
   build-android:
     name: Android
@@ -286,8 +297,10 @@ jobs:
 
   test:
     name: Tests
+    # releases build a commit whose nightly already passed them (see the version job)
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
-    # Shared-logic unit tests. Runs on every PR/push and gates nightlies + releases;
+    # Shared-logic unit tests. Runs on every PR/push and gates nightlies;
     # the UI tests and user flows run per OS in build-desktop.
     steps:
       - name: Checkout repository
@@ -304,10 +317,11 @@ jobs:
 
   ui-flows-android:
     name: User flows (Android)
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     # The user flows on the real Android app, R8-minified like the nightly (the `minified`
     # build type), in a Gradle-managed headless emulator, against the Navidrome fixture on
-    # the host. Gates nightlies + releases.
+    # the host. Gates nightlies.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -397,19 +411,21 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       # The desktop UI tests, user flows included: the real app against a pinned Navidrome
-      # (see loakUiTest), on every OS the installers are built for. A failure blocks the nightly.
+      # (see loakUiTest), on every OS the installers are built for. A failure blocks the nightly;
+      # releases skip them, their commit's nightly passed them.
       # The user flows check playback actually starts wherever there's an audio output:
       # give the runners a virtual one (no driver for Windows on ARM: its flows only
       # check the player picks the song up)
       - name: Set up a virtual audio output (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !startsWith(github.ref, 'refs/tags/')
         run: .github/scripts/setup-virtual-audio.sh
 
       - name: Set up a virtual audio output (macOS, Windows x64)
-        if: runner.os == 'macOS' || matrix.os == 'windows-latest'
+        if: (runner.os == 'macOS' || matrix.os == 'windows-latest') && !startsWith(github.ref, 'refs/tags/')
         uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf # v1.0.4
 
       - name: Run UI tests and user flows
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         shell: bash
         run: |
           # The windows-11-arm Gradle shutdown flake (see "Build desktop package") also hits
@@ -707,7 +723,7 @@ jobs:
   create-release:
     name: Create GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [ version, test, ui-flows-android, build-android, build-ios, build-desktop ]
+    needs: [ version, build-android, build-ios, build-desktop ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -727,8 +743,8 @@ jobs:
 
       # The Nucleus generate-update-yml/publish-release composite actions scan
       # for `release-assets-*` directories; one per OS keeps the per-platform
-      # latest-*.yml / alpha-*.yml manifests unambiguous (desktop artifacts
-      # keep their `.blockmap` companions from the build-desktop step).
+      # latest-*.yml manifests unambiguous (desktop artifacts keep their
+      # `.blockmap` companions from the build-desktop step).
       - name: Download Linux desktop artifacts
         uses: actions/download-artifact@v7
         with:
@@ -828,40 +844,38 @@ jobs:
           )"
           printf '%s\n' "$notes" > release-notes.md
 
-      # Published as `prerelease` on purpose (publish-release auto-generates
-      # notes): GitHub's /releases/latest/* endpoints and the alpha channel
-      # lookup only resolve published, non-draft releases — the auto-updater
-      # cannot reach a draft. Pre-create with our download-table body (publish-release
-      # then only uploads assets --clobber and leaves the body as-is).
-      - name: Pre-create release with download table
+      # Built as a draft, which nothing reads (Obtainium, the desktop updater and
+      # /releases/latest skip drafts): every asset and feed file lands first, then the
+      # release goes public in one step. The body is our download table (publish-release
+      # only uploads assets --clobber into an existing release). On a re-run the
+      # release exists already, and every step below repeats harmlessly.
+      - name: Create the draft release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ github.ref_name }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "${{ github.ref_name }}" \
-            --notes-file release-notes.md \
-            --prerelease \
-            --verify-tag \
-            || true # already published by publish-release on a re-run; nothing to do
+          gh release view "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "${{ github.ref_name }}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Lo'ak ${{ needs.version.outputs.version }}" \
+              --notes-file release-notes.md \
+              --draft \
+              --verify-tag
 
-      - name: Publish Release
+      - name: Upload the release assets
         uses: NucleusFramework/Nucleus/.github/actions/publish-release@v3.0.0-dev-202610230652
         with:
           artifacts-path: artifacts
           tag: ${{ github.ref_name }}
-          release-type: prerelease
 
-      # The Flatpak feed is an OCI index on the `flatpak-index` branch; the images
-      # live in GHCR (packages: write above). Publishing before the AltSource step
-      # keeps this checkout on the release tag, so the scripts match the release.
       - name: Install Flatpak publishing tools
         shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak ostree skopeo
 
+      # The images live in GHCR (packages: write above); their static OCI index goes up
+      # as a release asset, which the repo.loak.app deploy serves as the Flatpak feed.
       # The package must be public after its first push: the index names it, and a
       # private GHCR package makes every Flatpak client's pull fail with 401. Flip
       # it once in the package settings (or with `gh api`).
@@ -876,41 +890,24 @@ jobs:
             --version "${{ needs.version.outputs.version }}" \
             --repository "${GITHUB_REPOSITORY,,}" \
             --index-dir artifacts/flatpak-index
+          cp artifacts/flatpak-index/index/static flatpak-index.json
 
-      - name: Update the Flatpak index branch
+      # The stable AltSource, made from the very IPA users will install; the repo.loak.app
+      # deploy serves it from the latest release, as the nightly's from the nightly release.
+      - name: Generate the AltSource
         shell: bash
         run: |
-          packaging/flatpak/update-index-branch.sh \
-            --index artifacts/flatpak-index/index/static \
-            --repository "$GITHUB_REPOSITORY" \
-            --tag "${{ github.ref_name }}"
-
-      - name: Update stable AltSource and commit
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          # Move the checkout to main so the manifest is committed against the
-          # integration branch (the runner arrived detached at the tag).
-          git fetch origin main
-          git checkout main
-
-          # The release IPA is live under /releases/download/{tag}; regenerate the
-          # stable AltSource from the very file users will install and commit it to
-          # main so the long-lived raw.githubusercontent URL stays current. The
-          # generated file carries a fresh timestamp each run, so the push is
-          # idempotent.
           .github/scripts/update-altsource.sh \
             --ipa artifacts/release-assets-ios/Loak.ipa \
             --source app-repo.json \
             --base "https://github.com/loakapp/loak/releases/download/${{ github.ref_name }}"
 
-          if [[ -n "$(git status --porcelain -- app-repo.json)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app-repo.json
-            git commit -m "chore: update AltStore source for ${{ github.ref_name }}"
-            git pull --rebase origin main --autostash
-            git push origin main
-          fi
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" flatpak-index.json app-repo.json \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" \
+            --draft=false --latest
