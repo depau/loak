@@ -4,8 +4,8 @@ A free, open-source (Open)Subsonic music player for Android, iOS, Linux, macOS, 
 
 Fork of [Navic](https://github.com/ssalggnikool/Navic).
 
-[Try it in your browser][WEB_DEMO] · [Add to Obtainium][ADD_TO_OBTAINIUM] ·
-[AltSource for iOS sideloaders][ALTSOURCE] · [Latest release][LATEST_RELEASE]
+[loak.app](https://loak.app) · [Try it in your browser][WEB_DEMO] · [Add to Obtainium][ADD_TO_OBTAINIUM] ·
+[AltSource for iOS sideloaders][ALTSOURCE] · [All downloads](https://loak.app/download/)
 
 </div>
 

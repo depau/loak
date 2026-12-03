@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Lo'ak</title>
+<meta name="description" content="What Lo'ak and loak.app send, to whom, and how to turn it off.">
+<meta name="theme-color" content="#F6F6FF">
+<link rel="canonical" href="https://loak.app/privacy/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<header class="nav">
+	<a class="nav-home" href="/" aria-label="Lo'ak home">
+		<span class="lockup" role="img" aria-label="Lo'ak"><svg class="lockup-mark" viewBox="0 0 56.38 48" aria-hidden="true"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg><span class="lockup-wm" aria-hidden="true"><svg class="lockup-lo" viewBox="0 14 48.3 34"><path d="M12.37 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36ZM30.29 36A6 6 0 1 0 42.29 36A6 6 0 1 0 30.29 36Z"/></svg><span class="lockup-tick"></span>ak</span></span>
+	</a>
+	<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Menu"><span class="ic ic-menu"></span></button>
+	<div class="nav-panel" id="nav-panel">
+		<nav class="nav-links" aria-label="Main">
+			<a href="/#features">Features</a>
+			<a href="/download/">Download</a>
+			<a href="/#faq">FAQ</a>
+		</nav>
+		<div class="nav-actions">
+			<a class="nav-github" href="https://github.com/loakapp/loak" aria-label="Lo'ak on GitHub"><span class="ic ic-github"></span></a>
+			<a class="btn btn-sm btn-tonal" href="https://web.loak.app">Open web app</a>
+		</div>
+	</div>
+</header>
+
+<main class="wrap prose-page">
+	<div class="intro">
+		<p class="eyebrow">Privacy</p>
+		<h1>What Lo'ak sends, and to whom.</h1>
+		<p class="lead">Lo'ak has no account with us and no ads. It talks to your own music server, to the services you turn on, and, unless you switch it off, sends crash reports. This page says what each of them gets.</p>
+	</div>
+
+	<div class="prose">
+		<h2>This website</h2>
+		<p>loak.app sets no cookies, runs no analytics and loads nothing from other sites: its fonts and images are served from loak.app itself. It is hosted on Cloudflare, which delivers the pages to your browser.</p>
+		<p>The download page asks repo.loak.app for the version number of the latest release, and its download buttons point there too, which forwards you to the file. The "Add to" buttons hand you over to Obtainium, AltDirect or your sideloader.</p>
+
+		<h2>Your music server</h2>
+		<p>Lo'ak plays music from the (Open)Subsonic server you sign in to, and talks to it directly. Your library, playlists, play counts and saved queue live on that server, run by you or whoever runs it for you. We never see them.</p>
+
+		<h2 id="crash-reports">Crash reports</h2>
+		<p>When the app crashes, freezes or hits an error, it sends a report to <a href="https://sentry.io">Sentry</a>, in Sentry's EU region (Germany). Crash reports are <strong>on by default</strong>. Turn them off in <strong>Settings › Server &amp; account › Send crash reports</strong> (the setup wizard offers the same switch); they stop at once, no restart needed.</p>
+		<p>A report holds:</p>
+		<ul>
+			<li>the error and its stack trace, and the app's version and build;</li>
+			<li>your device and system: model, operating system and version, screen, and on desktop also the architecture, processor count, memory, language and (on Linux) the distribution, display server and desktop; in the web app, the browser and its version;</li>
+			<li>the app's last few actions before the error, such as which screen you opened or that playback started;</li>
+			<li>addresses that turn up in an error message, censored as described below;</li>
+			<li>for a small share of sessions, timings of a few operations such as a library sync or loading a song's audio, as plain counts and durations.</li>
+		</ul>
+		<p>Every report is scrubbed on your device before it leaves:</p>
+		<ul>
+			<li>server addresses become <code>subsonic.redacted</code> (or <code>lidarr.redacted</code>, and so on), keeping only the port and the API call, so <code>https://music.example.org:4533/navidrome/rest/getPlaylist.view?u=…</code> leaves as <code>https://subsonic.redacted:4533/rest/getPlaylist.view</code>;</li>
+			<li>usernames, passwords, tokens, API keys and custom headers you enter are removed wherever they appear, and so are query strings;</li>
+			<li>file paths and file names go, keeping only the audio format (<code>[REDACTED_PATH].flac</code>), so nothing says what you listen to;</li>
+			<li>other hostnames and IP addresses are replaced with <code>redacted</code>; only public services Lo'ak calls itself, such as Deezer or MusicBrainz, stay readable.</li>
+		</ul>
+		<p>Lo'ak doesn't ask Sentry to store your IP address and sets no user on reports. Sentry still sees the IP address the report comes from; on Android, desktop and the web the app stops Sentry deriving a location from it, while reports from iPhone and iPad can still show an approximate city. On Android, Sentry's SDK tags reports with a random ID for the installation, which tells reports from the same install apart and says nothing about who you are.</p>
+
+		<h3>Feedback</h3>
+		<p>"Send feedback" in the app sends your message through Sentry too, with your email address only if you type one, and a screenshot and the app's recent logs (with server addresses and credentials removed) only if you leave those boxes ticked. It works only while crash reports are on.</p>
+
+		<h2>Services you connect</h2>
+		<p>Lidarr, ListenBrainz, Last.fm, Koito and AudioMuse-AI hear from Lo'ak only once you connect them in Settings or in the setup wizard, and only get what their feature needs: for example, Last.fm, ListenBrainz and Koito are asked for your listening history, and Lidarr gets the albums you pick. Their own privacy policies apply to what they keep.</p>
+
+		<h2>Lyrics</h2>
+		<p>Lyrics come from your server. Musixmatch, LRCLIB and LyricsPlus are <strong>off by default</strong>. When you turn one on in Settings, Lo'ak asks it for a song's lyrics whenever you open them or download the song, sending the song's title and artist and, depending on the provider, its album and length.</p>
+
+		<h2>Discover</h2>
+		<p>Discover only appears once you connect Lidarr, and isn't in the web app.</p>
+		<ul>
+			<li><strong>Deezer</strong>, without an account, supplies Discover's charts, genres, search, album and artist pages and 30-second previews. It receives what you type in Discover's search, the songs, albums and artists Discover shows pages or previews for, and, when the chart country is set to automatic, a request that lets it work out your country from your IP address. Deezer is on by default within Discover; you can turn it off in Discover's settings (Search, previews &amp; charts), and Discover then searches MusicBrainz instead, without previews or charts.</li>
+			<li><strong>MusicBrainz</strong> and its Cover Art Archive identify albums for Lidarr. While Lidarr is connected, opening a song's or an album's menu in your library looks it up there (by ISRC, or by title and artist; or by the album's MusicBrainz ID) to link it to Lidarr; album and artist pages in Discover and adding music to Lidarr do the same. Requests to MusicBrainz name Lo'ak in their User-Agent, as MusicBrainz asks.</li>
+		</ul>
+
+		<h2>Updates</h2>
+		<p>To tell you when a new version is out, the apps ask GitHub for Lo'ak's latest release. Turn that off in <strong>Settings › About Lo'ak › Check for updates</strong>. Obtainium, sideloaders and Flatpak check for updates on their own.</p>
+
+		<h2>The web app</h2>
+		<p>The web app at web.loak.app keeps its settings and its copy of your library in your browser's storage, on your device. Your browser talks to your server directly.</p>
+
+		<h2>Questions</h2>
+		<p>Ask in <a href="https://github.com/loakapp/loak/discussions">GitHub Discussions</a>, or open an <a href="https://github.com/loakapp/loak/issues">issue on GitHub</a>. Lo'ak is open source: everything on this page can be checked in <a href="https://github.com/loakapp/loak">its code</a>.</p>
+
+		<p class="updated">Last updated 3 December 2026.</p>
+	</div>
+</main>
+
+<footer class="footer">
+	<div class="footer-top">
+		<div class="footer-brand">
+			<span class="lockup" role="img" aria-label="Lo'ak"><svg class="lockup-mark" viewBox="0 0 56.38 48" aria-hidden="true"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg><span class="lockup-wm" aria-hidden="true"><svg class="lockup-lo" viewBox="0 14 48.3 34"><path d="M12.37 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36ZM30.29 36A6 6 0 1 0 42.29 36A6 6 0 1 0 30.29 36Z"/></svg><span class="lockup-tick"></span>ak</span></span>
+			<p>A music player for your own Subsonic server, on every screen.</p>
+		</div>
+		<nav aria-labelledby="footer-get"><h2 id="footer-get">Get Lo'ak</h2><ul>
+			<li><a href="/download/">Download</a></li>
+			<li><a href="https://web.loak.app">Web app</a></li>
+			<li><a href="https://github.com/loakapp/loak/releases">Release notes</a></li>
+		</ul></nav>
+		<nav aria-labelledby="footer-project"><h2 id="footer-project">Project</h2><ul>
+			<li><a href="https://github.com/loakapp/loak">GitHub</a></li>
+			<li><a href="https://github.com/loakapp/loak/issues">Report a bug</a></li>
+			<li><a href="https://github.com/loakapp/loak/blob/main/.github/CONTRIBUTING.md">Contributing</a></li>
+		</ul></nav>
+		<nav aria-labelledby="footer-about"><h2 id="footer-about">About</h2><ul>
+			<li><a href="https://github.com/loakapp/loak/blob/main/LICENSE">Licence: GPL-3.0</a></li>
+			<li><a href="/privacy/" aria-current="page">Privacy</a></li>
+			<li><a href="https://github.com/ssalggnikool/Navic">Forked from Navic</a></li>
+		</ul></nav>
+	</div>
+	<div class="footer-bottom"><span>Lo'ak is free software under the GNU GPL-3.0.</span><a href="/">loak.app</a></div>
+</footer>
+</body>
+</html>

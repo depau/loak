@@ -73,7 +73,9 @@ Lo'ak repo root/
 ├── gradle/libs.versions.toml          # single source of dependency truth
 ├── packaging/flatpak/   # Flatpak bundle + OCI index feed (manifest data lives here)
 ├── fastlane/            # iOS resign + TestFlight upload (release tooling)
-└── .github/workflows/   # build, checks, web
+├── website/             # loak.app: plain static HTML/CSS, deployed as-is (no build step)
+├── deploy/              # Cloudflare Workers configs: loak.app, web(-nightly).loak.app, repo.loak.app
+└── .github/workflows/   # build, web, deploy, checks
 ```
 
 Four Gradle modules are included (`settings.gradle.kts`): `:loak`, `:loakApp`, `:loakDesktop` and `:webApp`.
@@ -336,3 +338,4 @@ For UI changes: **manually verify on different themes and form factors and inclu
 - *Where do I add a setting?* → `domain/manager/PreferenceManager.kt` + settings UI under `ui/screens/settings/`.
 - *Adding an optional integration (a scrobbler, a service, a switch for something the server can do)?* → add it to `Feature` in `domain/manager/FeatureCatalog.kt` (a stable id, where it's available, when it counts as set up) and give it a card in `ui/screens/setup/FeatureCards.kt`. That puts it on the setup wizard's last page and Settings › Integrations, and shows existing users "New in Lo'ak" once. Never skip this: Koito went unannounced because the old page was a hand-kept list.
 - *Building for iOS?* → macOS + Apple Silicon + Xcode required; see the iOS build section.
+- *Changing the website?* → edit `website/` (one stylesheet, `assets/site.css`; preview with `python3 -m http.server -d website`); a push to `main` deploys it to loak.app. Download buttons link `https://repo.loak.app/{stable,nightly}/<key>`, never GitHub asset names, which change every release. Keep it free of third-party requests (fonts, icons and images are self-hosted) and keep `privacy/` true when the app starts talking to something new.

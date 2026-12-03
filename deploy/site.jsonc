@@ -1,0 +1,14 @@
+// loak.app, the website: website/ as it is (deploy.yml, on changes to website/ on main).
+// A static-assets-only Cloudflare Worker; wrangler attaches the custom domain on deploy.
+{
+	"$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+	"name": "loak-site",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "../website",
+		"not_found_handling": "404-page"
+	},
+	"routes": [{ "pattern": "loak.app", "custom_domain": true }],
+	"workers_dev": false,
+	"preview_urls": false
+}

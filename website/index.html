@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo'ak: your music, from your own server</title>
+<meta name="description" content="A free, open-source player for Navidrome and other (Open)Subsonic servers. On your phone, in your car, on your desktop.">
+<meta name="theme-color" content="#000C2C">
+<meta property="og:title" content="Lo'ak: your music, from your own server">
+<meta property="og:description" content="A free, open-source player for Navidrome and other (Open)Subsonic servers. On your phone, in your car, on your desktop.">
+<meta property="og:url" content="https://loak.app/">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://loak.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="top-dark">
+	<header class="nav nav-dark">
+		<a class="nav-home" href="/" aria-label="Lo'ak home">
+			<span class="lockup" role="img" aria-label="Lo'ak"><svg class="lockup-mark" viewBox="0 0 56.38 48" aria-hidden="true"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg><span class="lockup-wm" aria-hidden="true"><svg class="lockup-lo" viewBox="0 14 48.3 34"><path d="M12.37 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36ZM30.29 36A6 6 0 1 0 42.29 36A6 6 0 1 0 30.29 36Z"/></svg><span class="lockup-tick"></span>ak</span></span>
+		</a>
+		<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Menu"><span class="ic ic-menu"></span></button>
+		<div class="nav-panel" id="nav-panel">
+			<nav class="nav-links" aria-label="Main">
+				<a href="/#features">Features</a>
+				<a href="/download/">Download</a>
+				<a href="/#faq">FAQ</a>
+			</nav>
+			<div class="nav-actions">
+				<a class="nav-github" href="https://github.com/loakapp/loak" aria-label="Lo'ak on GitHub"><span class="ic ic-github"></span></a>
+				<a class="btn btn-sm btn-ghost" href="https://web.loak.app">Open web app</a>
+			</div>
+		</div>
+	</header>
+
+	<section class="hero">
+		<div class="hero-tile"></div>
+		<div class="hero-grid">
+			<div class="hero-text">
+				<h1>Your music, <br>from <span class="highlight">your own</span> <br>server.</h1>
+				<p class="hero-lead">A free, open-source player for Navidrome and other (Open)Subsonic servers. On your phone, in your car, on your desktop.</p>
+				<div class="btn-row">
+					<a class="btn btn-lg btn-light" href="/download/" data-android-href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D" data-android-label="Add to Obtainium"><span>Download</span><span class="ic ic-arrow"></span></a>
+					<a class="btn btn-lg btn-ghost" href="https://web.loak.app" data-android-href="/download/" data-android-label="Other platforms"><span>Open web app</span></a>
+				</div>
+				<p class="platforms">
+					<span class="platform-icons" aria-hidden="true"><span class="ic ic-android"></span><span class="ic ic-apple"></span><span class="ic ic-linux"></span><span class="ic ic-windows"></span><span class="ic ic-web"></span></span>
+					Android, iPhone, Linux, macOS, Windows and the web
+				</p>
+			</div>
+			<div class="hero-art">
+				<div class="phone hero-phone-back"><div class="phone-body"><img src="/assets/img/now-playing.webp" width="640" height="1428" alt="Lo'ak's player on a phone, playing Strobe by deadmau5"></div></div>
+				<div class="phone hero-phone-front"><div class="phone-body"><img src="/assets/img/home.webp" width="640" height="1428" alt="Lo'ak's Home screen on a phone: genre chips, speed dial and quick picks"></div></div>
+			</div>
+		</div>
+	</section>
+</div>
+
+<main>
+	<p class="wrap works-with">
+		<span>Works with</span>
+		<span class="chip chip-tonal">Navidrome</span>
+		<span class="chip">gonic</span>
+		<span class="chip">LMS</span>
+		<span class="chip">other (Open)Subsonic servers</span>
+		<span>Tested most on Navidrome.</span>
+	</p>
+
+	<section class="wrap integrations" id="features">
+		<div class="intro">
+			<p class="eyebrow">Integrations</p>
+			<h2>Plays well with your stack.</h2>
+			<p class="lead">Connect the services you already run and Lo'ak puts them to work. Every one is optional: the setup wizard offers them, and Settings keeps them.</p>
+		</div>
+		<div class="card-grid">
+			<article class="integration">
+				<div class="logos"><span class="logo-chip"><img src="/assets/logos/navidrome.png" width="22" height="22" alt="">Navidrome</span></div>
+				<h3>Smart playlists</h3>
+				<p>Playlists that fill themselves from rules, created and edited right in Lo'ak.</p>
+				<p class="needs">Needs Navidrome 0.62 or newer</p>
+			</article>
+			<article class="integration">
+				<div class="logos"><span class="logo-chip"><img src="/assets/logos/audiomuse-ai.webp" width="22" height="22" alt="">AudioMuse-AI</span></div>
+				<h3>Sonic mixes and AI playlists</h3>
+				<p>Songs that sound alike, alchemy between songs, and mixes you describe: “calm piano with rain”.</p>
+				<p class="needs">Needs an AudioMuse-AI server · Web app needs additional setup</p>
+			</article>
+			<article class="integration">
+				<div class="logos">
+					<span class="logo-chip"><img src="/assets/logos/lidarr.png" width="22" height="22" alt="">Lidarr</span>
+					<span class="logo-chip"><img src="/assets/logos/listenbrainz.png" width="22" height="22" alt="">ListenBrainz</span>
+					<span class="logo-chip"><img src="/assets/logos/deezer.png" width="22" height="22" alt="">Deezer</span>
+				</div>
+				<h3>Discover new music</h3>
+				<p>Find albums you don't have yet, preview them, and Lidarr downloads the ones you pick.</p>
+				<p class="needs">Not in the web app</p>
+			</article>
+			<article class="integration">
+				<div class="logos">
+					<span class="logo-chip"><img src="/assets/logos/koito.webp" width="22" height="22" alt="">Koito</span>
+					<span class="logo-chip"><img src="/assets/logos/lastfm.png" width="22" height="22" alt="">Last.fm</span>
+					<span class="logo-chip"><img src="/assets/logos/listenbrainz.png" width="22" height="22" alt="">ListenBrainz</span>
+				</div>
+				<h3>Listening history</h3>
+				<p>Your plays from other apps feed Quick picks and your Recap.</p>
+				<p class="needs">Not in the web app</p>
+			</article>
+		</div>
+	</section>
+
+	<section class="wrap car on-dark">
+		<div class="car-text">
+			<div class="car-badges" aria-hidden="true">
+				<span class="car-tile"><span class="ic ic-car"></span></span>
+				<span class="app-icon"><svg viewBox="0 0 56.38 48"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg></span>
+			</div>
+			<div class="intro">
+				<p class="eyebrow">In the car</p>
+				<h2>Android Auto, built in.</h2>
+				<p class="lead">Your library, mixes and downloads on the car's screen. On cars running Android Automotive, Lo'ak runs on the car itself.</p>
+			</div>
+			<ul class="points">
+				<li>Home shelves, Library and Downloads, laid out for the dashboard</li>
+				<li>Shuffle anything with one tap</li>
+				<li>“Play” by voice, with the queue, Autoplay and ReplayGain still on</li>
+			</ul>
+		</div>
+		<div class="car-art" aria-hidden="true">
+			<span class="app-icon"><svg viewBox="0 0 56.38 48"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg></span>
+			<span class="car-tile"><span class="ic ic-car"></span></span>
+		</div>
+	</section>
+
+	<section class="wrap every-screen">
+		<div class="split-text">
+			<div class="intro">
+				<p class="eyebrow">Every screen</p>
+				<h2>Pick up where you left off.</h2>
+				<p class="lead">Lo'ak saves your queue to your server as you listen. Open it on another device and carry on: the same songs, from the same spot.</p>
+			</div>
+			<ul class="points">
+				<li>Android, iPhone and iPad, Linux, macOS, Windows and the web</li>
+				<li>Layouts made for each: phones, tablets, desktops, the car</li>
+				<li>Your settings come along on Android through system backup</li>
+			</ul>
+		</div>
+		<div class="devices">
+			<div class="tablet"><div class="tablet-body"><img src="/assets/img/tablet.webp" width="1280" height="800" alt="Lo'ak on a tablet: an album page with the queue beside it" loading="lazy"></div></div>
+			<div class="phone"><div class="phone-body"><img src="/assets/img/now-playing.webp" width="640" height="1428" alt="The same song playing on a phone" loading="lazy"></div></div>
+		</div>
+	</section>
+
+	<section class="wrap feature-row">
+		<div class="lyrics-panel panel">
+			<div class="phone"><div class="phone-body"><img src="/assets/img/lyrics.webp" width="640" height="1428" alt="Synced lyrics on a phone, the current line highlighted" loading="lazy"></div></div>
+		</div>
+		<div>
+			<div class="intro">
+				<p class="eyebrow">Lyrics</p>
+				<h2>Lyrics that follow the singer.</h2>
+				<p class="lead">Synced lyrics, highlighted word by word, from your server, or from LRCLIB and other providers you turn on.</p>
+			</div>
+			<ul class="points">
+				<li>Word-by-word timing where the lyrics have it</li>
+				<li>Adjust the offset when a file runs early or late</li>
+				<li>Share lyrics, or read along full screen</li>
+			</ul>
+		</div>
+	</section>
+
+	<section class="wrap colours">
+		<div class="colours-panel panel">
+			<div class="phone"><div class="phone-body"><img src="/assets/img/theme-a.webp" width="640" height="1428" alt="Lo'ak's Appearance settings: colour themes and styles" loading="lazy"></div></div>
+			<div class="phone"><div class="phone-body"><img src="/assets/img/theme-b.webp" width="640" height="1428" alt="An album page coloured after its artwork" loading="lazy"></div></div>
+		</div>
+		<div class="colours-text">
+			<div class="intro">
+				<p class="eyebrow">Your colours</p>
+				<h2>Make it yours.</h2>
+				<p class="lead">Pick a palette, follow your wallpaper, or let each album and artist page take its artwork's colours. Light, dark, or whatever your system is doing.</p>
+			</div>
+			<ul class="swatches" aria-hidden="true">
+				<li style="--swatch:#3F7FD0"></li>
+				<li style="--swatch:#1E9E9A"></li>
+				<li style="--swatch:#3E8E4E"></li>
+				<li style="--swatch:#D9A520"></li>
+				<li style="--swatch:#C4577A"></li>
+				<li style="--swatch:conic-gradient(#3F7FD0,#C4577A,#D9A520,#3E8E4E,#1E9E9A,#3F7FD0)"></li>
+			</ul>
+		</div>
+	</section>
+
+	<section class="wrap more">
+		<div class="intro intro-center">
+			<p class="eyebrow">And more</p>
+			<h2>Small things that add up.</h2>
+			<p class="lead">The details that make a player feel like yours.</p>
+		</div>
+		<div class="card-grid">
+			<article class="feature"><span class="feature-icon"><span class="ic ic-offline"></span></span><h3>Offline</h3><p>Download albums and playlists; scrobbles wait until you're back online.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-radio"></span></span><h3>Instant mixes</h3><p>Start a mix from any song, album or artist. No extra setup.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-download"></span></span><h3>New album alerts</h3><p>A heads-up on Android when your server's Recently added grows.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-widgets"></span></span><h3>Widgets</h3><p>Home screen widgets on Android show and control what's playing.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-share"></span></span><h3>Share</h3><p>Send a link to a song or an album through your server's sharing.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-swipe"></span></span><h3>Gestures</h3><p>Swipe songs to queue them, drag to reorder, swipe the player away.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-privacy"></span></span><h3>Private</h3><p>No account with us. Crash reports carry no names, servers or songs, and you can turn them off.</p></article>
+			<article class="feature"><span class="feature-icon"><span class="ic ic-code"></span></span><h3>Open source</h3><p>GPL-3.0, built in the open on GitHub. Forked from Navic.</p></article>
+		</div>
+	</section>
+
+	<section class="wrap faq" id="faq">
+		<div class="faq-aside">
+			<div class="intro">
+				<p class="eyebrow">FAQ</p>
+				<h2>Questions, answered.</h2>
+			</div>
+			<p>Something missing? <a class="text-link" href="https://github.com/loakapp/loak/discussions">Ask in GitHub Discussions</a>.</p>
+		</div>
+		<div>
+			<div class="faq-item">
+				<h3>Do I need a server?</h3>
+				<p>Yes. Lo'ak plays the music on your own (Open)Subsonic server, such as Navidrome. It doesn't sell or stream music of its own.</p>
+			</div>
+			<div class="faq-item">
+				<h3>Is it free?</h3>
+				<p>Yes: free of charge, no ads, no subscription. The code is GPL-3.0 on <a href="https://github.com/loakapp/loak">GitHub</a>.</p>
+			</div>
+			<div class="faq-item">
+				<h3>Which servers work?</h3>
+				<p>Lo'ak is built and tested against Navidrome. Other Subsonic servers should work for the basics; tell us <a href="https://github.com/loakapp/loak/issues">on GitHub</a> when something doesn't.</p>
+			</div>
+			<div class="faq-item">
+				<h3>How do updates work?</h3>
+				<p><a href="/download/">Obtainium, AltStore-style sideloaders and Flatpak</a> update Lo'ak for you. Otherwise the apps tell you when a release is out, and the desktop apps update themselves.</p>
+			</div>
+			<div class="faq-item">
+				<h3>Does Lo'ak collect anything?</h3>
+				<p>Crash reports, unless you turn them off (Settings › Send crash reports). When the app crashes or hits an error, it sends Sentry, hosted in the EU, the error, the app version and your device's model, OS and screen. Never usernames, server addresses, file paths or song titles. <a href="/privacy/">Privacy policy</a></p>
+			</div>
+			<div class="faq-item">
+				<h3>Why does Discover talk to Deezer?</h3>
+				<p>Discover's charts, search, album and artist pages, and 30-second previews come from Deezer, without an account. Deezer sees what you look up there, the country you pick for charts, and your IP address.</p>
+			</div>
+			<div class="faq-item">
+				<h3>Where do lyrics come from?</h3>
+				<p>From your server. You can also turn on Musixmatch, LRCLIB and LyricsPlus in Settings: Lo'ak then asks them for the song's lyrics with its title, artist, album and length, whenever you open a song's lyrics or download it.</p>
+			</div>
+			<div class="faq-item">
+				<h3>What about the services I connect?</h3>
+				<p>Lidarr, ListenBrainz, Last.fm, Koito and AudioMuse-AI only hear from Lo'ak once you connect them, and only get what their feature needs.</p>
+			</div>
+			<div class="faq-item">
+				<h3>How is it related to Navic?</h3>
+				<p>Lo'ak started as a fork of <a href="https://github.com/ssalggnikool/Navic">Navic</a>, the Subsonic player, and is developed separately.</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="wrap cta">
+		<div>
+			<h2 class="h2">Get Lo'ak.</h2>
+			<p>Free on every platform. Bring your own server.</p>
+			<div class="platform-icons" aria-hidden="true"><span class="ic ic-android"></span><span class="ic ic-apple"></span><span class="ic ic-linux"></span><span class="ic ic-windows"></span><span class="ic ic-web"></span></div>
+		</div>
+		<div class="btn-row">
+			<a class="btn btn-lg btn-light" href="/download/"><span>Download</span><span class="ic ic-arrow"></span></a>
+			<a class="btn btn-lg btn-ghost" href="https://web.loak.app">Open web app</a>
+		</div>
+	</section>
+</main>
+
+<footer class="footer">
+	<div class="footer-top">
+		<div class="footer-brand">
+			<span class="lockup" role="img" aria-label="Lo'ak"><svg class="lockup-mark" viewBox="0 0 56.38 48" aria-hidden="true"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg><span class="lockup-wm" aria-hidden="true"><svg class="lockup-lo" viewBox="0 14 48.3 34"><path d="M12.37 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36ZM30.29 36A6 6 0 1 0 42.29 36A6 6 0 1 0 30.29 36Z"/></svg><span class="lockup-tick"></span>ak</span></span>
+			<p>A music player for your own Subsonic server, on every screen.</p>
+		</div>
+		<nav aria-labelledby="footer-get"><h2 id="footer-get">Get Lo'ak</h2><ul>
+			<li><a href="/download/">Download</a></li>
+			<li><a href="https://web.loak.app">Web app</a></li>
+			<li><a href="https://github.com/loakapp/loak/releases">Release notes</a></li>
+		</ul></nav>
+		<nav aria-labelledby="footer-project"><h2 id="footer-project">Project</h2><ul>
+			<li><a href="https://github.com/loakapp/loak">GitHub</a></li>
+			<li><a href="https://github.com/loakapp/loak/issues">Report a bug</a></li>
+			<li><a href="https://github.com/loakapp/loak/blob/main/.github/CONTRIBUTING.md">Contributing</a></li>
+		</ul></nav>
+		<nav aria-labelledby="footer-about"><h2 id="footer-about">About</h2><ul>
+			<li><a href="https://github.com/loakapp/loak/blob/main/LICENSE">Licence: GPL-3.0</a></li>
+			<li><a href="/privacy/">Privacy</a></li>
+			<li><a href="https://github.com/ssalggnikool/Navic">Forked from Navic</a></li>
+		</ul></nav>
+	</div>
+	<div class="footer-bottom"><span>Lo'ak is free software under the GNU GPL-3.0.</span><a href="/">loak.app</a></div>
+</footer>
+</body>
+</html>

@@ -5,13 +5,19 @@ name: Deploy
 #   web.loak.app          the Web workflow's bundle, after it passes on a release tag
 #   repo.loak.app         rebuilt from the GitHub releases after each passing Build on main or a
 #                         release tag, i.e. after every nightly and release is published
-# workflow_dispatch redeploys repo.loak.app.
+#   loak.app              website/, on changes to it on main
+# workflow_dispatch redeploys repo.loak.app and loak.app.
 # Needs the CLOUDFLARE_API_TOKEN secret and the CLOUDFLARE_ACCOUNT_ID variable.
 
 on:
   workflow_run:
     workflows: [ Build, Web ]
     types: [ completed ]
+  push:
+    branches: [ main ]
+    paths:
+      - website/**
+      - deploy/site.jsonc
   workflow_dispatch:
 
 jobs:
@@ -128,5 +134,23 @@ jobs:
         uses: ./.github/actions/deploy-cloudflare
         with:
           site: repo
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  site:
+    name: loak.app
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Deploy
+        uses: ./.github/actions/deploy-cloudflare
+        with:
+          site: site
           api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

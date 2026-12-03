@@ -1,0 +1,60 @@
+// Phone menu
+const nav = document.querySelector(".nav");
+const toggle = nav?.querySelector(".nav-toggle");
+toggle?.addEventListener("click", () => {
+	toggle.setAttribute("aria-expanded", nav.classList.toggle("is-open"));
+});
+nav?.querySelectorAll(".nav-links a").forEach((a) => a.addEventListener("click", () => {
+	nav.classList.remove("is-open");
+	toggle.setAttribute("aria-expanded", "false");
+}));
+
+// Android phones get Obtainium first, as the phone design has it
+if (/Android/i.test(navigator.userAgent)) {
+	for (const a of document.querySelectorAll("[data-android-href]")) {
+		a.href = a.dataset.androidHref;
+		a.querySelector("span").textContent = a.dataset.androidLabel;
+	}
+}
+
+// Download page: Stable/Nightly switch (#nightly opens Nightly) and each channel's latest release
+const tabs = document.querySelectorAll("[data-channel-tab]");
+if (tabs.length) {
+	const show = (channel) => {
+		document.documentElement.dataset.channel = channel;
+		for (const tab of tabs) tab.setAttribute("aria-selected", tab.dataset.channelTab === channel);
+	};
+	const fromHash = () => show(location.hash === "#nightly" ? "nightly" : "stable");
+	for (const tab of tabs) {
+		tab.addEventListener("click", (event) => {
+			event.preventDefault();
+			const channel = tab.dataset.channelTab;
+			history.replaceState(null, "", channel === "nightly" ? "#nightly" : location.pathname);
+			show(channel);
+		});
+	}
+	addEventListener("hashchange", fromHash);
+	fromHash();
+
+	const ago = (date) => {
+		const minutes = (date - Date.now()) / 60000;
+		const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+		if (minutes > -60) return rtf.format(Math.round(minutes), "minute");
+		if (minutes > -60 * 24) return rtf.format(Math.round(minutes / 60), "hour");
+		return rtf.format(Math.round(minutes / 1440), "day");
+	};
+	for (const channel of ["stable", "nightly"]) {
+		fetch(`https://repo.loak.app/${channel}/release.json`)
+			.then((response) => (response.ok ? response.json() : null))
+			.then((release) => {
+				if (!release?.version) return;
+				const date = new Date(release.date);
+				for (const el of document.querySelectorAll(`[data-release="${channel}"]`)) {
+					el.textContent = el.dataset.releaseTemplate
+						.replace("{version}", release.version)
+						.replace("{ago}", isNaN(date) ? "" : ` ${ago(date)}`);
+				}
+			})
+			.catch(() => {});
+	}
+}
