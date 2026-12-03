@@ -9,6 +9,7 @@ Navidrome. It runs on Android, iOS, Linux, macOS, Windows and the web.</p>
 	<li>Equaliser, ReplayGain and transcoding</li>
 	<li>Android Auto and Android Automotive</li>
 	<li>Your queue follows you between devices</li>
+	<li>Internet radio stations</li>
 	<li>Optional integrations: Navidrome smart playlists, AudioMuse-AI, Lidarr, ListenBrainz,
 	Last.fm and Koito</li>
 	<li>Material 3 Expressive themes and home screen widgets</li>
