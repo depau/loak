@@ -1,0 +1,11 @@
+// web-nightly.loak.app, the web app as of main: the Web workflow's bundle for each push to
+// main (deploy.yml puts it in build/deploy/web).
+{
+	"$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+	"name": "loak-web-nightly",
+	"compatibility_date": "2026-12-01",
+	"assets": { "directory": "../build/deploy/web" },
+	"routes": [{ "pattern": "web-nightly.loak.app", "custom_domain": true }],
+	"workers_dev": false,
+	"preview_urls": false
+}

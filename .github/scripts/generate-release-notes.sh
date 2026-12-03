@@ -38,13 +38,14 @@ obtainium_link() {
 			--arg id "$1" \
 			--arg name "$2" \
 			--arg apk_regex "$3" \
+			--argjson prereleases "$4" \
 			'{
 				id: $id,
 				url: "https://github.com/loakapp/loak",
 				author: "depau",
 				name: $name,
 				additionalSettings: ({
-					includePrereleases: true,
+					includePrereleases: $prereleases,
 					fallbackToOlderReleases: true,
 					verifyLatestTag: false,
 					sortMethodChoice: "date",
@@ -65,13 +66,14 @@ altsource_link() {
 
 # GitHub strips custom URL schemes, so iOS links use AltDirect HTTPS redirects.
 # Nightly is a separate app/package (eu.depau.loak.nightly), with its own source
-# and an Obtainium filter that selects only nightly APKs.
+# and an Obtainium filter that selects only nightly APKs (the nightly release is a
+# pre-release; releases are not).
 if [[ "$channel" == "nightly" ]]; then
-	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Lo\.ak-nightly-.*\.apk$')"
-	altsource='https://github.com/loakapp/loak/releases/download/nightly/app-repo.json?raw=1'
+	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Lo\.ak-nightly-.*\.apk$' true)"
+	altsource='https://repo.loak.app/altstore/nightly.json'
 else
-	obtainium="$(obtainium_link "eu.depau.loak" "Lo'ak" '^Lo\.ak\.apk$')"
-	altsource='https://raw.githubusercontent.com/loakapp/loak/main/app-repo.json'
+	obtainium="$(obtainium_link "eu.depau.loak" "Lo'ak" '^Lo\.ak\.apk$' false)"
+	altsource='https://repo.loak.app/altstore/stable.json'
 fi
 cat <<EOF
 $title
@@ -113,8 +115,8 @@ metadata, not downloads.
 EOF
 
 # Nightly builds also carry a .flatpak bundle, but the feed's one branch is what
-# `flatpak update` offers, so only releases are added to it. The branch is the
-# OCI index `create-release` publishes; the images live in GHCR.
+# `flatpak update` offers, so only releases are added to it: repo.loak.app serves the
+# OCI index `create-release` attaches; the images live in GHCR.
 if [[ "$channel" == "stable" ]]; then
 	cat <<'EOF'
 
@@ -122,7 +124,7 @@ if [[ "$channel" == "stable" ]]; then
 
 ```
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak remote-add --user --if-not-exists loak https://raw.githubusercontent.com/loakapp/loak/flatpak-index/loak.flatpakrepo
+flatpak remote-add --user --if-not-exists loak https://repo.loak.app/flatpak/loak.flatpakrepo
 flatpak install --user loak eu.depau.loak
 ```
 EOF

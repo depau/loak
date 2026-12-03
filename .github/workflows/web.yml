@@ -13,6 +13,8 @@ on:
       - .github/actions/**
       - .github/workflows/web.yml
       - "!**/strings.xml"
+    tags:
+      - 'v*'
     branches:
       - '*'
   pull_request:
@@ -33,10 +35,15 @@ concurrency:
   group: web-${{ github.ref }}
   cancel-in-progress: true
 
+# The bundle this builds is deployed by deploy.yml: web-nightly.loak.app from main, web.loak.app
+# from a release tag.
 jobs:
   build-web:
     name: Kotlin/Wasm bundle
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # the release guard reads main's runs
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -47,6 +54,13 @@ jobs:
       - name: Compute version
         run: .github/scripts/version.sh --env | tee -a "$GITHUB_ENV"
 
+      # a release deploys the bundle of a commit whose flows passed on main, without rerunning them
+      - name: Check the release is a tested nightly
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/check-release-commit.sh web.yml
+
       - name: Setup Gradle
         uses: ./.github/actions/setup-gradle
         with:
@@ -54,11 +68,13 @@ jobs:
 
       # The flows check playback starts: the browsers need an audio output to play to
       - name: Set up a virtual audio output
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: .github/scripts/setup-virtual-audio.sh
 
       # WebKit for the flows: Playwright's build of it and its system libraries, from the
       # Playwright version the build pins (gradle/libs.versions.toml)
       - name: Install WebKit
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: |
           ./gradlew kotlinWasmNpmInstall --no-daemon
           build/wasm/node_modules/.bin/playwright install --with-deps webkit
@@ -68,6 +84,7 @@ jobs:
       # runner press the flows' main-thread stall check past its 2 s (the hang watchdog's
       # threshold), failing flows that stall only because the host is busy.
       - name: Run user flows
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: |
           for browser in chrome firefox webkit; do
             echo "::group::$browser"
@@ -95,30 +112,3 @@ jobs:
           name: lo-web
           path: webApp/build/dist/wasmJs/productionExecutable/
           if-no-files-found: error
-
-  deploy-pages:
-    name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build-web
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Download web bundle
-        uses: actions/download-artifact@v7
-        with:
-          name: lo-web
-          path: site
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

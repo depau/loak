@@ -1,0 +1,24 @@
+name: Deploy to Cloudflare
+description: Deploys one of the static-assets Workers in deploy/ with wrangler.
+
+inputs:
+  site:
+    description: 'The config to deploy: deploy/<site>.jsonc'
+    required: true
+  api-token:
+    description: 'Cloudflare API token (Workers Scripts: Edit; Workers Routes: Edit on loak.app)'
+    required: true
+  account-id:
+    description: Cloudflare account ID
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy ${{ inputs.site }}
+      shell: bash
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ inputs.api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.account-id }}
+        WRANGLER_SEND_METRICS: 'false'
+      run: npx --yes wrangler@4.170.0 deploy --config "deploy/${{ inputs.site }}.jsonc"

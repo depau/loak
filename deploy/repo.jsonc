@@ -1,0 +1,12 @@
+// repo.loak.app: the AltSources, the Flatpak remote and the download redirects, rebuilt from
+// the GitHub releases after every nightly and release (.github/scripts/build-repo-site.py,
+// into build/deploy/repo).
+{
+	"$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+	"name": "loak-repo",
+	"compatibility_date": "2026-12-01",
+	"assets": { "directory": "../build/deploy/repo" },
+	"routes": [{ "pattern": "repo.loak.app", "custom_domain": true }],
+	"workers_dev": false,
+	"preview_urls": false
+}

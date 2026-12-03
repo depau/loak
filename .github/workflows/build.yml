@@ -686,9 +686,8 @@ jobs:
           done < <(find artifacts/release-assets-* -type f -print0)
 
           # The Nightly AltSource is paired with the Nightly IPA it points to;
-          # both are re-published together under the same `nightly` tag. The
-          # manifest sits in the release so its URL stays stable while the IPA
-          # underneath it rotates.
+          # both are re-published together under the same `nightly` tag, and
+          # repo.loak.app/altstore/nightly.json serves the manifest (deploy.yml).
           .github/scripts/update-altsource.sh \
             --ipa ios/Loak-nightly.ipa \
             --source app-repo.json \

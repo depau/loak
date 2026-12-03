@@ -49,7 +49,11 @@ bundle_id = info["CFBundleIdentifier"]
 short = info["CFBundleShortVersionString"]
 build = info["CFBundleVersion"]
 min_os = info["MinimumOSVersion"]
-name = "Lo'ak"
+# the nightly is its own app (eu.depau.loak.nightly), so its source is a separate one too:
+# AltStore refuses two sources with the same identifier
+nightly = bundle_id.endswith(".nightly")
+name = "Lo'ak Nightly" if nightly else "Lo'ak"
+source_id = "eu.depau.loak.nightly.repo" if nightly else "eu.depau.loak.repo"
 
 # Privacy usage strings AltStore checks installs against (only what exists).
 privacy_candidates = [
@@ -76,18 +80,18 @@ now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 source = {
     "name": f"{name} Repository",
-    "identifier": "eu.depau.loak.repo",
-    "website": "https://github.com/loakapp/loak",
+    "identifier": source_id,
+    "website": "https://loak.app",
     "iconURL": icon_url,
     "apps": [{
         "name": name,
         "bundleIdentifier": bundle_id,
         "developerName": "depau",
-        "subtitle": "Subsonic music streaming app",
-        "localizedDescription": f"{name} is a modern Subsonic/OpenSubsonic music "
-            "streaming client for Android and iOS. Stream and download music, "
-            "scrobble to your server, listen with lyrics, radio, ReplayGain, "
-            "equaliser, and more.",
+        "subtitle": "Music player for your own (Open)Subsonic server",
+        "localizedDescription": "Lo'ak is a free, open-source music player for your own "
+            "(Open)Subsonic server, such as Navidrome. Your whole library offline, synced "
+            "lyrics word by word, equaliser and ReplayGain, internet radio, and optional "
+            "integrations with ListenBrainz, Last.fm and more.",
         "category": "entertainment",
         "iconURL": icon_url,
         "versions": [{
@@ -104,14 +108,14 @@ source = {
             "privacy": privacy,
         },
         "screenshots": [{"imageURL": u} for u in screenshot_urls],
-        "tintColor": "ffffff",
+        "tintColor": "3F7FD0",
     }],
     "news": [{
         "title": "New version available",
         "identifier": f"{bundle_id}-{build}",
         "caption": f"{name} {short} ({build}) is ready to update.",
         "date": now,
-        "tintColor": "#F54F32",
+        "tintColor": "#3F7FD0",
         "appID": bundle_id,
         "notify": True,
     }],
