@@ -19,6 +19,15 @@ if (/Android/i.test(navigator.userAgent)) {
 
 // Download page: Stable/Nightly switch (#nightly opens Nightly) and each channel's latest release
 const tabs = document.querySelectorAll("[data-channel-tab]");
+const ua = navigator.userAgent;
+const platform = navigator.userAgentData?.platform || ua;
+document.documentElement.dataset.platform =
+	/CrOS/i.test(ua) ? "web" :
+	/Android/i.test(platform) ? "android" :
+	/iPhone|iPad|iPod/i.test(platform) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1) ? "ios" :
+	/Windows/i.test(platform) ? "windows" :
+	/Mac/i.test(platform) ? "macos" :
+	/Linux|X11/i.test(platform) ? "linux" : "web";
 if (tabs.length) {
 	const switching = document.querySelectorAll("main a[data-nightly-href]");
 	for (const a of switching) a.dataset.stableHref = a.href;

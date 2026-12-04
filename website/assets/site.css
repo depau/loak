@@ -424,6 +424,14 @@ html[data-channel="nightly"] [data-channel-only="stable"] { display: none !impor
 .platform-note { margin-top: auto; font-size: var(--text-xs); line-height: 1.45; color: var(--color-on-surface-variant); }
 .platform-note a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
 .platform-featured { background: var(--color-brand-tile); color: #fff; }
+.platform-featured[data-platform] { display: none; }
+html:not([data-platform]) .platform-featured[data-platform="web"],
+html[data-platform="web"] .platform-featured[data-platform="web"],
+html[data-platform="android"] .platform-featured[data-platform="android"],
+html[data-platform="ios"] .platform-featured[data-platform="ios"],
+html[data-platform="linux"] .platform-featured[data-platform="linux"],
+html[data-platform="macos"] .platform-featured[data-platform="macos"],
+html[data-platform="windows"] .platform-featured[data-platform="windows"] { display: flex; }
 .platform-featured .platform-icon { background: rgba(255, 255, 255, .14); color: var(--color-brand-glyph); }
 .platform-featured .platform-formats, .platform-featured .platform-note { color: rgba(238, 242, 255, .78); }
 .platform-icon-app .app-icon { width: 100%; }
