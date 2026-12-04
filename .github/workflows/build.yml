@@ -496,7 +496,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfuse2t64 rpm libgtk-3-dev libdbus-1-dev libx11-dev libglib2.0-dev libasound2-dev pkg-config
+          sudo apt-get install -y libfuse2t64 rpm debsigs debsig-verify libgtk-3-dev libdbus-1-dev libx11-dev libglib2.0-dev libasound2-dev pkg-config
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -591,6 +591,13 @@ jobs:
           # This job is separate from the UI tests, so installing the portal cannot stall them.
           sudo apt-get install -y --no-install-recommends flatpak ostree
           packaging/flatpak/build-bundle.sh --version "$LOAK_VERSION"
+
+      - name: Sign Linux packages
+        if: runner.os == 'Linux'
+        env:
+          LOAK_SIGNING_KEY: ${{ secrets.LOAK_SIGNING_KEY }}
+          LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
+        run: packaging/signing/sign-linux.sh dist
 
       # Rename before generating manifests so the updater uses the published names.
       - name: Name downloadable assets
@@ -691,7 +698,7 @@ jobs:
         run: |
           mkdir -p artifacts/portable-assets
           find artifacts/release-assets-* -type f \
-            \( -name 'loak-*-linux-*.tar.gz' -o -name 'Loak-*-win-*.zip' \) \
+            \( -name 'loak-*-linux-*.tar.gz' -o -name 'Loak-*-win-*.zip' -o -name '*.AppImage.asc' \) \
             -exec mv {} artifacts/portable-assets/ \;
 
       - name: Exclude Flatpak bundles from nightly update metadata
@@ -874,7 +881,7 @@ jobs:
         run: |
           mkdir -p artifacts/portable-assets
           find artifacts/release-assets-* -type f \
-            \( -name 'loak-*-linux-*.tar.gz' -o -name 'Loak-*-win-*.zip' \) \
+            \( -name 'loak-*-linux-*.tar.gz' -o -name 'Loak-*-win-*.zip' -o -name '*.AppImage.asc' \) \
             -exec mv {} artifacts/portable-assets/ \;
 
       # Flatpak bundles are not Nucleus installers (they update through the Flatpak

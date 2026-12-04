@@ -24,7 +24,8 @@ for path in "$dir"/*; do
 		*)
 			suffix=""
 			stem=$base
-			if [[ $stem == *.blockmap ]]; then suffix=.blockmap; stem=${stem%.blockmap}; fi
+			if [[ $stem == *.blockmap ]]; then suffix=.blockmap; stem=${stem%.blockmap}
+			elif [[ $stem == *.AppImage.asc ]]; then suffix=.asc; stem=${stem%.asc}; fi
 			if [[ $stem =~ ^[Ll]oak(-?[Nn]ightly|-?[Dd]ev)?-${version//./\.}-linux-(x86_64|x64|amd64|arm64|aarch64)\.(AppImage|flatpak)$ ]]; then
 				arch=${BASH_REMATCH[2]}; format=${BASH_REMATCH[3]}
 				case $arch in x64|amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; esac
