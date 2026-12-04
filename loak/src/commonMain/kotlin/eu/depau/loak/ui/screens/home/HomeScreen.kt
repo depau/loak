@@ -173,8 +173,10 @@ fun HomeFeed(
 	innerPadding: PaddingValues,
 	footer: (LazyGridScope.() -> Unit)? = null
 ) {
-	val state by viewModel.state.collectAsStateWithLifecycle()
-	val sync by viewModel.sync.collectAsStateWithLifecycle()
+	// The grid builds its intervals during measurement. Capture one composition's values,
+	// rather than letting a sync update change its item count midway through that measure.
+	val state = viewModel.state.collectAsStateWithLifecycle().value
+	val sync = viewModel.sync.collectAsStateWithLifecycle().value
 	val selectedGenre by viewModel.selectedGenre.collectAsStateWithLifecycle()
 	val player = koinInject<MediaPlayerViewModel>()
 	val audioMuse = koinInject<PreferenceManager>().audioMuseIntegration
