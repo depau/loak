@@ -6,7 +6,7 @@ inputs:
     description: 'The config to deploy: deploy/<site>.jsonc'
     required: true
   api-token:
-    description: 'Cloudflare API token (Workers Scripts: Edit; Workers Routes: Edit on loak.app)'
+    description: 'Cloudflare API token: the Workers Editor role on the four loak-* Workers only'
     required: true
   account-id:
     description: Cloudflare account ID
