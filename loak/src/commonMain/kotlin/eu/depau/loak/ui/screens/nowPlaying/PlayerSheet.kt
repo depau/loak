@@ -408,8 +408,12 @@ fun PlayerLayer(state: PlayerSheetState) {
 	val playerDragEnabled = LocalWindowChrome.current == null
 
 	BoxWithConstraints(Modifier.fillMaxSize()) {
-		val fullW = constraints.maxWidth
-		val fullH = constraints.maxHeight
+		// An unbounded measure (a web scene layer, the shared transition's lookahead pass) is
+		// not a size: an unbounded max is Int.MAX_VALUE, and Compose refuses to lay out more
+		// than 2^24 px, so copying it into layout() crashed the page (LOAK-3J). The player has
+		// no size to take there; the real measure follows.
+		val fullW = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+		val fullH = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
 		val full = Rect(0f, 0f, fullW.toFloat(), fullH.toFloat())
 		val pill = state.pill.takeUnless { it.isEmpty }
 			?: Rect(0f, full.bottom - with(density) { 80.dp.toPx() }, full.right, full.bottom)
