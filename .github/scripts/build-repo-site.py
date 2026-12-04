@@ -138,6 +138,26 @@ def merge_flatpak(out: pathlib.Path, indexes: list[pathlib.Path]) -> None:
 		"Homepage=https://loak.app\n"
 		f"Url=oci+{SITE}/flatpak\n"
 	)
+	refs = {ref for images in results.values() for _, ref in images}
+	for app_id, title in (("eu.depau.loak", "Lo'ak"), ("eu.depau.loak.nightly", "Lo'ak Nightly")):
+		if not any(re.fullmatch(rf"app/{re.escape(app_id)}/[^/]+/stable", ref) for ref in refs):
+			continue
+		# OCI remotes do not use GPG keys.
+		(out / "flatpak" / f"{app_id}.flatpakref").write_text(
+			"[Flatpak Ref]\n"
+			f"Name={app_id}\n"
+			"Branch=stable\n"
+			f"Title={title}\n"
+			f"Url=oci+{SITE}/flatpak\n"
+			"SuggestRemoteName=loak\n"
+			"RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo\n"
+			"IsRuntime=false\n"
+			"Homepage=https://loak.app\n"
+			"Comment=Lo'ak releases and nightlies\n"
+			"Description=The official Flatpak repository of Lo'ak, a music player for "
+			"(Open)Subsonic servers\n"
+		)
+
 
 
 INDEX = """<!doctype html>
@@ -172,6 +192,12 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 HEADERS = """/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+
+/flatpak/*.flatpakref
+  Content-Type: application/vnd.flatpak.ref
+
+/flatpak/*.flatpakrepo
+  Content-Type: application/vnd.flatpak.repo
 """
 
 
