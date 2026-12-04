@@ -13,13 +13,15 @@ plugins {
 // formats require. Which updater a build uses comes from its channel (LOAK_CHANNEL).
 
 // Nightly and dev builds install next to the stable app: their own package name (and so
-// installer identity, launcher and WM_CLASS) and macOS bundle ID.
+// installer identity, launcher and WM_CLASS) and macOS bundle ID. Nucleus derives the Linux
+// deb/rpm package name by lowercasing it (its linux.packageName is never used), so the
+// hyphen is what makes it loak-nightly.
 val variantSuffix = when (loakChannel) {
 	"nightly" -> "Nightly"
 	"dev" -> "Dev"
 	else -> ""
 }
-val desktopPackageName = "Loak$variantSuffix"
+val desktopPackageName = if (variantSuffix.isEmpty()) "Loak" else "Loak-$variantSuffix"
 val desktopBundleSuffix = if (variantSuffix.isEmpty()) "" else ".${loakChannel}"
 val iconSuffix = if (loakChannel == "stable") "" else "-preview"
 

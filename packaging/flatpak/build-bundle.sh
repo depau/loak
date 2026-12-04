@@ -15,8 +15,8 @@ trap 'echo "build-bundle.sh: line $LINENO: \"$BASH_COMMAND\" failed (exit $?)" >
 
 case "${LOAK_CHANNEL:-dev}" in
 	stable) APP_ID=eu.depau.loak; LAUNCHER_NAME=Loak; DISPLAY_NAME="Lo'ak"; LABEL=Loak; MPRIS=loak ;;
-	nightly) APP_ID=eu.depau.loak.nightly; LAUNCHER_NAME=LoakNightly; DISPLAY_NAME="Lo'ak Nightly"; LABEL="Loak Nightly"; MPRIS=loak.nightly ;;
-	dev) APP_ID=eu.depau.loak.dev; LAUNCHER_NAME=LoakDev; DISPLAY_NAME="Lo'ak Dev"; LABEL="Loak Dev"; MPRIS=loak.dev ;;
+	nightly) APP_ID=eu.depau.loak.nightly; LAUNCHER_NAME=Loak-Nightly; DISPLAY_NAME="Lo'ak Nightly"; LABEL="Loak Nightly"; MPRIS=loak.nightly ;;
+	dev) APP_ID=eu.depau.loak.dev; LAUNCHER_NAME=Loak-Dev; DISPLAY_NAME="Lo'ak Dev"; LABEL="Loak Dev"; MPRIS=loak.dev ;;
 	*) echo "error: unknown LOAK_CHANNEL: $LOAK_CHANNEL" >&2; exit 2 ;;
 esac
 ICON_SUFFIX=""

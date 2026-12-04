@@ -26,8 +26,6 @@ dl() {
 			Loak-Setup-*) name="Loak-Setup-nightly-${name#Loak-Setup-}" ;;
 			Loak-*) name="Loak-nightly-${name#Loak-}" ;;
 			Loak.*) name="Loak-nightly.${name#Loak.}" ;;
-			loak_*) name="loaknightly${name#loak}" ;;
-			loak.*.rpm) name="loaknightly${name#loak}" ;;
 			loak*) name="loak-nightly${name#loak}" ;;
 		esac
 	fi

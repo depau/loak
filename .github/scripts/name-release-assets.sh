@@ -25,15 +25,15 @@ for path in "$dir"/*; do
 			suffix=""
 			stem=$base
 			if [[ $stem == *.blockmap ]]; then suffix=.blockmap; stem=${stem%.blockmap}; fi
-			if [[ $stem =~ ^[Ll]oak([Nn]ightly|[Dd]ev)?-${version//./\.}-linux-(x86_64|x64|amd64|arm64|aarch64)\.(AppImage|flatpak)$ ]]; then
+			if [[ $stem =~ ^[Ll]oak(-?[Nn]ightly|-?[Dd]ev)?-${version//./\.}-linux-(x86_64|x64|amd64|arm64|aarch64)\.(AppImage|flatpak)$ ]]; then
 				arch=${BASH_REMATCH[2]}; format=${BASH_REMATCH[3]}
 				case $arch in x64|amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; esac
 				name="Loak-${label}-${arch}.${format}${suffix}"
-			elif [[ $stem =~ ^[Ll]oak([Nn]ightly|[Dd]ev)?-${version//./\.}-mac-(x64|x86_64|arm64|aarch64)\.(dmg|zip)$ ]]; then
+			elif [[ $stem =~ ^[Ll]oak(-?[Nn]ightly|-?[Dd]ev)?-${version//./\.}-mac-(x64|x86_64|arm64|aarch64)\.(dmg|zip)$ ]]; then
 				arch=${BASH_REMATCH[2]}; format=${BASH_REMATCH[3]}
 				case $arch in x64) arch=x86_64 ;; aarch64) arch=arm64 ;; esac
 				name="Loak-${label}-${arch}.${format}${suffix}"
-			elif [[ $stem =~ ^[Ll]oak([Nn]ightly|[Dd]ev)?-${version//./\.}-win-(x64|x86_64|arm64|aarch64)\.(exe|msi)$ ]]; then
+			elif [[ $stem =~ ^[Ll]oak(-?[Nn]ightly|-?[Dd]ev)?-${version//./\.}-win-(x64|x86_64|arm64|aarch64)\.(exe|msi)$ ]]; then
 				arch=${BASH_REMATCH[2]}; format=${BASH_REMATCH[3]}
 				case $arch in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; esac
 				if [[ $format == exe ]]; then name="Loak-Setup-${label}-${arch}.exe${suffix}"; else name="Loak-${label}-${arch}.msi${suffix}"; fi
