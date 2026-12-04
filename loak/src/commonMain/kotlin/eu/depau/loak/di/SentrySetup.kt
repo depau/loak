@@ -131,13 +131,15 @@ internal expect fun sendSentryFeedback(message: String, email: String?, screensh
  * True for exceptions that are expected at runtime and pollute Sentry: offline /
  * transient network failures, cancelled coroutines, unsupported media the player
  * already handles, the desktop hot-reload stale-continuation NoClassDefFoundError,
- * and the artist-missing-in-DB sentinel.
+ * the artist-missing-in-DB sentinel, and the server answering "not allowed" / "nothing
+ * here" (the app shows those to the user, so they aren't crash reports).
  * Each one is already handled or logged locally; there is nothing actionable in reporting it.
  *
  * [type] is the exception class name as Sentry records it (fully-qualified for
  * JVM, e.g. `java.net.ConnectException` / `kotlinx.coroutines.JobCancellationException`);
  * [value] is its message, when the exception type alone isn't specific enough
- * (a generic IOException / NoClassDefFoundError is only noise for one message).
+ * (a generic IOException / NoClassDefFoundError is only noise for one message, and a
+ * Subsonic error only for the codes the app handles as normal answers).
  *
  * The JVM actuals drop events whose exceptions all match this; the KMP Apple
  * beforeSend can't drop (returns a non-null event), but the connectivity text is
@@ -152,6 +154,9 @@ internal fun isNoiseEvent(type: String?, value: String?): Boolean {
 		"DiagnosticCoroutineContextException",
 		"ConnectException",
 		"SocketTimeoutException",
+		// Ktor's own timeouts (LOAK-2Q/38): the server was unreachable, as for the two above
+		"ConnectTimeoutException",
+		"HttpRequestTimeoutException",
 		"UnknownHostException",
 		"SocketException",
 		"FetchException",
@@ -162,7 +167,11 @@ internal fun isNoiseEvent(type: String?, value: String?): Boolean {
 	val v = value ?: return false
 	return (type == "java.io.IOException" && v.contains("SETTINGS preface")) ||
 		// desktop dev hot-reload only: a stale $...$N continuation class, never a real one
-		(type == "java.lang.NoClassDefFoundError" && v.contains("\$"))
+		(type == "java.lang.NoClassDefFoundError" && v.contains("\$")) ||
+		// an answer from a working server: the session may not do this, or the library is
+		// empty. Shown to the user, nothing to fix in the app (LOAK-3A/2K)
+		(type.substringAfterLast('.') == "SubsonicException" &&
+			(v.startsWith("UNAUTHORIZED") || v.startsWith("DATA_NOT_FOUND")))
 }
 
 /** For raw [Throwable] sources: adapt the class name into [isNoiseEvent]. */
