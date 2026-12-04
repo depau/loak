@@ -78,8 +78,11 @@ tasks.withType<KspAATask>().configureEach {
 // (see LoakVersion.kt), and the exact commit, so Sentry events (`options.dist`) trace back to
 // a source commit even for nightlies and dev builds. A checkout without a HEAD
 // (shallow/pristine archive) falls back to the short GitHub SHA.
+// The same identity is also written as version.json for the web build (:webApp copies it
+// next to index.html), which a running page fetches to notice a newer deployment.
 val generateBuildInfo = tasks.register("generateBuildInfo") {
 	val outDir = layout.buildDirectory.dir("generated/buildInfo/commonMain/kotlin/eu/depau/loak/di")
+	val jsonFile = layout.buildDirectory.file("generated/buildInfo/version.json")
 	val projDir = rootProject.projectDir
 	val version = loakVersion
 	val channel = loakChannel
@@ -87,19 +90,13 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
 	inputs.property("version", version)
 	inputs.property("channel", channel)
 	outputs.dir(outDir)
+	outputs.file(jsonFile)
 	// make the constants visible to commonMain compilations; like the iOS
 	// workaround below, the generated source set has to be wired explicitly.
 	kotlin.sourceSets["commonMain"].kotlin.srcDir(layout.buildDirectory.dir("generated/buildInfo/commonMain/kotlin"))
 
 	doLast {
-		val sha = runCatching {
-			ProcessBuilder("git", "rev-parse", "--short=8", "HEAD")
-				.directory(projDir)
-				.start()
-				.inputStream.bufferedReader().readText().trim()
-		}.getOrNull()?.takeIf { it.matches(Regex("[0-9a-fA-F]{7,40}")) }
-			?: System.getenv("GITHUB_SHA")?.takeLast(8)
-			?: "unknown"
+		val sha = resolveBuildCommit(projDir)
 
 		outDir.get().asFile.mkdirs()
 		outDir.get().file("BuildInfo.kt").asFile.writeText(
@@ -122,6 +119,9 @@ val LOAK_APP_NAME: String = when (LOAK_CHANNEL) {
 	else -> "Lo'ak"
 }
 """
+		)
+		jsonFile.get().asFile.writeText(
+			"""{"commit":"$sha","version":"$version","channel":"$channel"}""" + "\n"
 		)
 	}
 }

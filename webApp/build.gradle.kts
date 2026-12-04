@@ -41,6 +41,18 @@ kotlin {
 	}
 }
 
+// The deployment's identity, served next to index.html: a running page fetches it to notice
+// a newer build (see WebUpdateChecker). :loak's generateBuildInfo writes it from the same
+// values it bakes into the binary, so the file and the running app can't disagree.
+val versionJsonDir = layout.buildDirectory.dir("generated/versionJson")
+val copyWebVersionJson = tasks.register<Copy>("copyWebVersionJson") {
+	dependsOn(":loak:generateBuildInfo")
+	from(project(":loak").layout.buildDirectory.file("generated/buildInfo/version.json"))
+	into(versionJsonDir)
+}
+kotlin.sourceSets["wasmJsMain"].resources.srcDir(versionJsonDir)
+tasks.named("wasmJsProcessResources") { dependsOn(copyWebVersionJson) }
+
 tasks.named<KotlinJsTest>("wasmJsBrowserTest") {
 	usesNavidrome(this)
 	// the large-library flows only on demand (WebLargeLibraryFlows): -Ploak.webLargeLibrary

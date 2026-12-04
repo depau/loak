@@ -301,6 +301,7 @@
 	<string name="info_delete_audiomuse_rebuilt">AudioMuse-AI makes it again on its next run</string>
 	<string name="action_cancel">Cancel</string>
 	<string name="action_refresh">Refresh</string>
+	<string name="action_reload">Reload</string>
 	<string name="action_share">Share</string>
 	<string name="action_save">Save</string>
 	<string name="action_track_info">View track info</string>
@@ -558,6 +559,7 @@
 	<string name="info_offline_not_on_wifi">Not on Wi-Fi · Downloads only</string>
 	<string name="info_offline_server_unreachable">Can’t reach server · Downloads only</string>
 	<string name="info_back_online">Back online</string>
+	<string name="info_web_update_available">A new version of Lo'ak is ready</string>
 	<string name="action_retry">Retry</string>
 	<plurals name="notice_skipped_not_downloaded">
 		<item quantity="one">Skipped %1$d song that isn’t downloaded</item>
