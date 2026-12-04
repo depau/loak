@@ -8,8 +8,8 @@
 #       [--app-id ID] [--branch BRANCH] [--tag-prefix PREFIX] \
 #       [--arches "x86_64 aarch64"] [--skip-push]
 #
-# Each `Loak-linux-<arch>.flatpak` (or the older `loak-*-linux-<arch>.flatpak`)
-# bundle is imported into a throwaway OSTree repository and exported as a
+# Each `Loak-<version or channel>-<arch>.flatpak` bundle is imported into a
+# throwaway OSTree repository and exported as a
 # single-image OCI layout with `flatpak build-bundle --oci`. The image is pushed
 # with skopeo (already logged in) to
 # `docker://<registry>/<repository>:<prefix><version>-<arch>`; the nightly passes
@@ -117,10 +117,10 @@ EOF
 
 for arch in $ARCHES; do
 	bundle="$(find "$BUNDLES" -maxdepth 1 -type f \
-		\( -name "Loak-linux-$arch.flatpak" -o -name "loak-*-linux-$arch.flatpak" \) |
+		-name "Loak-*-$arch.flatpak" |
 		head -n 1)"
 	[ -n "$bundle" ] || {
-		echo "error: no Loak-linux-$arch.flatpak in $BUNDLES" >&2
+		echo "error: no Loak-*-$arch.flatpak in $BUNDLES" >&2
 		exit 1
 	}
 

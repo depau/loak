@@ -51,8 +51,8 @@
 				<div><h2 class="h3-like">Android</h2><p class="platform-formats"><span data-channel-only="stable">Recommended for your Android phone</span><span data-channel-only="nightly">Lo'ak Nightly for your Android phone</span></p></div>
 			</div>
 			<div class="btn-row">
-				<a class="btn btn-light" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D" data-nightly-href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak-nightly%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D">Add to Obtainium</a>
-				<a class="btn btn-light" href="https://github.com/loakapp/loak/releases/latest/download/Lo.ak.apk" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Lo.ak-nightly.apk">Download APK</a>
+				<a class="btn btn-light" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELoak-%5B0-9.%5D%2B%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D" data-nightly-href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELoak-nightly%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D">Add to Obtainium</a>
+				<a class="btn btn-light" href="https://repo.loak.app/stable/Loak.apk" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly.apk">Download APK</a>
 			</div>
 			<p class="platform-note" data-channel-only="stable" data-release="stable" data-release-template="Version {version} · Android 7 and later">Android 7 and later</p>
 			<p class="platform-note" data-channel-only="nightly" data-release="nightly" data-release-template="Nightly {version} · built from main{ago}">Built from main</p>
@@ -71,9 +71,7 @@
 		</div>
 	</div>
 
-	<!-- One grid for both channels. Links to stable release assets
-	     (releases/latest/download/…) switch to the nightly release on their own; any other
-	     link that differs carries its nightly target in data-nightly-href (site.js). -->
+	<!-- Links that differ by channel carry their nightly target in data-nightly-href. -->
 	<div class="card-grid platform-grid">
 		<article class="platform">
 			<div class="platform-head">
@@ -81,8 +79,8 @@
 				<div><h3>Android</h3><p class="platform-formats">Android 7 and later</p></div>
 			</div>
 			<div class="btn-row">
-				<a class="btn btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D" data-nightly-href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak-nightly%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D">Add to Obtainium</a>
-				<a class="btn btn-sm btn-outline" href="https://github.com/loakapp/loak/releases/latest/download/Lo.ak.apk" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Lo.ak-nightly.apk">Download APK</a>
+				<a class="btn btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELoak-%5B0-9.%5D%2B%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D" data-nightly-href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELoak-nightly%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D">Add to Obtainium</a>
+				<a class="btn btn-sm btn-outline" href="https://repo.loak.app/stable/Loak.apk" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly.apk">Download APK</a>
 			</div>
 			<p class="platform-note">We recommend <a href="https://obtainium.imranr.dev">Obtainium</a>.</p>
 		</article>
@@ -93,7 +91,7 @@
 			</div>
 			<div class="btn-row">
 				<a class="btn btn-sm" href="https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fstable.json&amp;r=altstore" data-nightly-href="https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fnightly.json&amp;r=altstore">Add to sideloader</a>
-				<a class="btn btn-sm btn-outline" href="https://github.com/loakapp/loak/releases/latest/download/Loak.ipa" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly.ipa">Download IPA</a>
+				<a class="btn btn-sm btn-outline" href="https://repo.loak.app/stable/Loak.ipa" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly.ipa">Download IPA</a>
 			</div>
 			<p class="platform-note">AltStore PAL is not supported.</p>
 		</article>
@@ -120,25 +118,25 @@
 						<div class="code"><code>flatpak run eu.depau.loak<span data-channel-only="nightly">.nightly</span></code><button class="copy" type="button" aria-label="Copy"><span class="ic ic-copy"></span></button></div>
 					</div>
 				</details>
-				<a class="btn btn-sm btn-outline" href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-x86_64.AppImage">AppImage · x86-64</a>
+				<a class="btn btn-sm btn-outline" href="https://repo.loak.app/stable/Loak-x86_64.AppImage" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x86_64.AppImage">AppImage · x86-64</a>
 			</div>
 			<details class="dropdown dropdown-end other-options">
 				<summary>Other options<span class="ic ic-expand"></span></summary>
 				<div class="popover">
 					<h4>Other options</h4>
 					<section><h5>x86-64</h5><ul>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-x86_64.AppImage">AppImage</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-amd64.deb">DEB</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-x86_64.rpm">RPM</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-x86_64.flatpak">Flatpak bundle</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-X64-Linux.tar.gz">tar.gz</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-x86_64.AppImage" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x86_64.AppImage">AppImage</a></li>
+						<li><a href="https://repo.loak.app/stable/loak_amd64.deb" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/loaknightly_amd64.deb">DEB</a></li>
+						<li><a href="https://repo.loak.app/stable/loak.x86_64.rpm" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/loaknightly.x86_64.rpm">RPM</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-x86_64.flatpak" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x86_64.flatpak">Flatpak bundle</a></li>
+						<li><a href="https://repo.loak.app/stable/loak-linux-x86_64.tar.gz" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/loak-nightly-linux-x86_64.tar.gz">tar.gz</a></li>
 					</ul></section>
 					<section><h5>Arm64</h5><ul>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-arm64.AppImage">AppImage</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-arm64.deb">DEB</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-aarch64.rpm">RPM</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-linux-aarch64.flatpak">Flatpak bundle</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-ARM64-Linux.tar.gz">tar.gz</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-aarch64.AppImage" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-aarch64.AppImage">AppImage</a></li>
+						<li><a href="https://repo.loak.app/stable/loak_arm64.deb" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/loaknightly_arm64.deb">DEB</a></li>
+						<li><a href="https://repo.loak.app/stable/loak.aarch64.rpm" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/loaknightly.aarch64.rpm">RPM</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-aarch64.flatpak" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-aarch64.flatpak">Flatpak bundle</a></li>
+						<li><a href="https://repo.loak.app/stable/loak-linux-aarch64.tar.gz" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/loak-nightly-linux-aarch64.tar.gz">tar.gz</a></li>
 					</ul></section>
 				</div>
 			</details>
@@ -150,19 +148,19 @@
 				<div><h3>macOS</h3><p class="platform-formats">Apple Silicon and Intel</p></div>
 			</div>
 			<div class="btn-row">
-				<a class="btn btn-sm" href="https://github.com/loakapp/loak/releases/latest/download/Loak-mac-arm64.dmg">DMG · Apple Silicon</a>
+				<a class="btn btn-sm" href="https://repo.loak.app/stable/Loak-arm64.dmg" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-arm64.dmg">DMG · Apple Silicon</a>
 			</div>
 			<details class="dropdown other-options">
 				<summary>Other options<span class="ic ic-expand"></span></summary>
 				<div class="popover">
 					<h4>Other options</h4>
 					<section><h5>Apple Silicon</h5><ul>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-mac-arm64.dmg">DMG</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-mac-arm64.zip">ZIP</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-arm64.dmg" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-arm64.dmg">DMG</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-arm64.zip" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-arm64.zip">ZIP</a></li>
 					</ul></section>
 					<section><h5>Intel</h5><ul>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-mac-x64.dmg">DMG</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-mac-x64.zip">ZIP</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-x86_64.dmg" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x86_64.dmg">DMG</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-x86_64.zip" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x86_64.zip">ZIP</a></li>
 					</ul></section>
 				</div>
 			</details>
@@ -174,21 +172,21 @@
 				<div><h3>Windows</h3><p class="platform-formats">x64 and Arm64</p></div>
 			</div>
 			<div class="btn-row">
-				<a class="btn btn-sm" href="https://github.com/loakapp/loak/releases/latest/download/Loak-win-x64.exe">Installer · x64</a>
+				<a class="btn btn-sm" href="https://repo.loak.app/stable/Loak-Setup-x64.exe" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-Setup-nightly-x64.exe">Installer · x64</a>
 			</div>
 			<details class="dropdown other-options">
 				<summary>Other options<span class="ic ic-expand"></span></summary>
 				<div class="popover">
 					<h4>Other options</h4>
 					<section><h5>x64</h5><ul>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-win-x64.exe">Installer (.exe)</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-win-x64.msi">MSI</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-X64-Windows.zip">Portable .zip</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-Setup-x64.exe" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-Setup-nightly-x64.exe">Installer (.exe)</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-x64.msi" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x64.msi">MSI</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-win-x64.zip" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-win-x64.zip">Portable .zip</a></li>
 					</ul></section>
 					<section><h5>Arm64</h5><ul>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-win-arm64.exe">Installer (.exe)</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-win-arm64.msi">MSI</a></li>
-						<li><a href="https://github.com/loakapp/loak/releases/latest/download/Loak-ARM64-Windows.zip">Portable .zip</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-Setup-arm64.exe" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-Setup-nightly-arm64.exe">Installer (.exe)</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-arm64.msi" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-arm64.msi">MSI</a></li>
+						<li><a href="https://repo.loak.app/stable/Loak-win-arm64.zip" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-win-arm64.zip">Portable .zip</a></li>
 					</ul></section>
 				</div>
 			</details>

@@ -20,16 +20,7 @@ if (/Android/i.test(navigator.userAgent)) {
 // Download page: Stable/Nightly switch (#nightly opens Nightly) and each channel's latest release
 const tabs = document.querySelectorAll("[data-channel-tab]");
 if (tabs.length) {
-	// Links to stable release assets have nightly twins under the same file name; other
-	// links that differ name their nightly target in data-nightly-href
-	const STABLE = "/releases/latest/download/";
-	const NIGHTLY = "/releases/download/nightly/";
-	const switching = [...document.querySelectorAll("main a[href]")].filter((a) => {
-		if (a.dataset.nightlyHref) return true;
-		if (!a.href.includes(STABLE)) return false;
-		a.dataset.nightlyHref = a.href.replace(STABLE, NIGHTLY);
-		return true;
-	});
+	const switching = document.querySelectorAll("main a[data-nightly-href]");
 	for (const a of switching) a.dataset.stableHref = a.href;
 	const show = (channel) => {
 		document.documentElement.dataset.channel = channel;

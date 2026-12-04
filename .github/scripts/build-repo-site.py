@@ -14,8 +14,7 @@ state), so it can be redeployed at any time:
     /{stable,nightly}/release.json  {"version", "date", "url"}
     /{stable,nightly}/              302 to the release page
 
-Downloads are not redirected here: the website links GitHub release assets directly, under
-names that do not carry a version (see .github/scripts/fixed-asset-names.sh).
+    /stable/<key>                  302 to the matching versioned release asset
 
 Needs the GitHub CLI with GH_TOKEN, and GITHUB_REPOSITORY (default loakapp/loak).
 """
@@ -74,6 +73,17 @@ def channel(
 
 	info = {"version": version_of(rel, altsource), "date": rel["published_at"], "url": rel["html_url"]}
 	(out / name / "release.json").write_text(json.dumps(info, indent=2) + "\n")
+
+	if name == "stable":
+		version = version_of(rel, altsource)
+		# the key is the asset name without its version: Loak-V-x86_64.AppImage, loak_V_amd64.deb
+		# and loak-V-<release>.x86_64.rpm become Loak-x86_64.AppImage, loak_amd64.deb, loak.x86_64.rpm
+		v = re.escape(version)
+		for asset in rel["assets"]:
+			filename = asset["name"]
+			key = re.sub(rf"-{v}-[^.]+(?=\.[^.]+\.rpm$)|_{v}(?=_)|-{v}", "", filename, count=1)
+			if key != filename:
+				redirects.append(f"/stable/{key} {asset['browser_download_url']} 302")
 	redirects += [f"/{name} {rel['html_url']} 302", f"/{name}/ {rel['html_url']} 302"]
 
 	if "flatpak-index.json" not in assets:

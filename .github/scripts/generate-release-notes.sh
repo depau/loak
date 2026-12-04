@@ -3,26 +3,36 @@
 #
 # Usage: generate-release-notes.sh TITLE TAG [CHANNEL]
 #   TITLE    first line of the description (user-facing, e.g. the version label)
-#   TAG      release tag (the nightly's fixed tag; stable links use GitHub's `latest`)
+#   TAG      release tag (nightly links use the fixed tag)
 #   CHANNEL  "stable" (tags) or "nightly" (the fixed nightly tag): picks the
 #            asset names and mobile package-manager deep links. Defaults to "stable".
 #
-# Rendered as HTML so the Android row can span both arch columns (markdown tables
-# cannot colspan). Asset names are the fixed ones .github/scripts/fixed-asset-names.sh
-# gives the desktop artifacts, so links keep working from one release to the next.
+# Rendered as HTML so the Android row can span both arch columns.
 set -euo pipefail
 
 title="$1"
 tag="$2"
 channel="${3:-stable}"
 
-# Stable uses GitHub's `latest` alias, nightly its re-created fixed tag.
 if [[ "$channel" == "stable" ]]; then
-	dl_base="https://github.com/loakapp/loak/releases/latest/download"
+	dl_base="https://repo.loak.app/stable"
 else
 	dl_base="https://github.com/loakapp/loak/releases/download/$tag"
 fi
-dl() { printf '<a href="%s/%s">%s</a>' "$dl_base" "$1" "$2"; }
+dl() {
+	local name="$1"
+	if [[ "$channel" == "nightly" ]]; then
+		case "$name" in
+			Loak-Setup-*) name="Loak-Setup-nightly-${name#Loak-Setup-}" ;;
+			Loak-*) name="Loak-nightly-${name#Loak-}" ;;
+			Loak.*) name="Loak-nightly.${name#Loak.}" ;;
+			loak_*) name="loaknightly${name#loak}" ;;
+			loak.*.rpm) name="loaknightly${name#loak}" ;;
+			loak*) name="loak-nightly${name#loak}" ;;
+		esac
+	fi
+	printf '<a href="%s/%s">%s</a>' "$dl_base" "$name" "$2"
+}
 
 urlencode() {
 	jq -rn --arg value "$1" '$value | @uri'
@@ -67,14 +77,14 @@ altsource_link() {
 # and an Obtainium filter that selects only nightly APKs (the nightly release is a
 # pre-release; releases are not).
 if [[ "$channel" == "nightly" ]]; then
-	apk="Lo.ak-nightly.apk"
-	ipa="Loak-nightly.ipa"
-	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Lo\.ak-nightly\.apk$' true)"
+	apk="Loak.apk"
+	ipa="Loak.ipa"
+	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Loak-nightly\.apk$' true)"
 	altsource='https://repo.loak.app/altstore/nightly.json'
 else
-	apk="Lo.ak.apk"
+	apk="Loak.apk"
 	ipa="Loak.ipa"
-	obtainium="$(obtainium_link "eu.depau.loak" "Lo'ak" '^Lo\.ak\.apk$' false)"
+	obtainium="$(obtainium_link "eu.depau.loak" "Lo'ak" '^Loak-[0-9.]+\.apk$' false)"
 	altsource='https://repo.loak.app/altstore/stable.json'
 fi
 cat <<EOF
@@ -87,18 +97,18 @@ $title
 <tbody>
 <tr>
 <td><strong>Linux</strong></td>
-<td>$(dl "Loak-linux-x86_64.AppImage" "AppImage") · $(dl "Loak-linux-amd64.deb" "DEB") · $(dl "Loak-linux-x86_64.rpm" "RPM") · $(dl "Loak-linux-x86_64.flatpak" "Flatpak") · $(dl "Loak-X64-Linux.tar.gz" "tar.gz")</td>
-<td>$(dl "Loak-linux-arm64.AppImage" "AppImage") · $(dl "Loak-linux-arm64.deb" "DEB") · $(dl "Loak-linux-aarch64.rpm" "RPM") · $(dl "Loak-linux-aarch64.flatpak" "Flatpak") · $(dl "Loak-ARM64-Linux.tar.gz" "tar.gz")</td>
+<td>$(dl "Loak-x86_64.AppImage" "AppImage") · $(dl "loak_amd64.deb" "DEB") · $(dl "loak.x86_64.rpm" "RPM") · $(dl "Loak-x86_64.flatpak" "Flatpak") · $(dl "loak-linux-x86_64.tar.gz" "tar.gz")</td>
+<td>$(dl "Loak-aarch64.AppImage" "AppImage") · $(dl "loak_arm64.deb" "DEB") · $(dl "loak.aarch64.rpm" "RPM") · $(dl "Loak-aarch64.flatpak" "Flatpak") · $(dl "loak-linux-aarch64.tar.gz" "tar.gz")</td>
 </tr>
 <tr>
 <td><strong>macOS</strong></td>
-<td>$(dl "Loak-mac-x64.dmg" "DMG") · $(dl "Loak-mac-x64.zip" "ZIP")</td>
-<td>$(dl "Loak-mac-arm64.dmg" "DMG") · $(dl "Loak-mac-arm64.zip" "ZIP")</td>
+<td>$(dl "Loak-x86_64.dmg" "DMG") · $(dl "Loak-x86_64.zip" "ZIP")</td>
+<td>$(dl "Loak-arm64.dmg" "DMG") · $(dl "Loak-arm64.zip" "ZIP")</td>
 </tr>
 <tr>
 <td><strong>Windows</strong></td>
-<td>$(dl "Loak-win-x64.exe" "EXE") · $(dl "Loak-win-x64.msi" "MSI") · $(dl "Loak-X64-Windows.zip" "zip")</td>
-<td>$(dl "Loak-win-arm64.exe" "EXE") · $(dl "Loak-win-arm64.msi" "MSI") · $(dl "Loak-ARM64-Windows.zip" "zip")</td>
+<td>$(dl "Loak-Setup-x64.exe" "EXE") · $(dl "Loak-x64.msi" "MSI") · $(dl "Loak-win-x64.zip" "zip")</td>
+<td>$(dl "Loak-Setup-arm64.exe" "EXE") · $(dl "Loak-arm64.msi" "MSI") · $(dl "Loak-win-arm64.zip" "zip")</td>
 </tr>
 <tr>
 <td><strong>Android</strong></td>

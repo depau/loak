@@ -121,10 +121,9 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
           ./gradlew :loakApp:packageRelease --stacktrace
-          # apostrophe-free asset name: releases/latest/download/Lo.ak.apk
-          mv loakApp/build/outputs/apk/**/*.apk "Lo.ak.apk"
+          mv loakApp/build/outputs/apk/**/*.apk "Loak-$LOAK_VERSION.apk"
           rm release.keystore
-          .github/scripts/upload-sentry-mapping.sh "Lo.ak.apk"
+          .github/scripts/upload-sentry-mapping.sh "Loak-$LOAK_VERSION.apk"
 
       - name: Build with Gradle (nightly)
         id: build_nightly
@@ -141,11 +140,9 @@ jobs:
           echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
           ./gradlew :loakApp:packageRelease --stacktrace
           mkdir -p nightly
-          # Fixed name: releases/download/nightly/Lo.ak-nightly.apk always resolves to the
-          # newest nightly (the release and tag are re-created on every main push).
-          mv loakApp/build/outputs/apk/**/*.apk "nightly/Lo.ak-nightly.apk"
+          mv loakApp/build/outputs/apk/**/*.apk "nightly/Loak-nightly.apk"
           rm release.keystore
-          .github/scripts/upload-sentry-mapping.sh "nightly/Lo.ak-nightly.apk"
+          .github/scripts/upload-sentry-mapping.sh "nightly/Loak-nightly.apk"
 
       - name: Build with Gradle (debug)
         id: build_debug
@@ -241,7 +238,7 @@ jobs:
           rm -rf Payload ios
           mkdir -p Payload ios
 
-          ipa_name="Loak.ipa"
+          ipa_name="Loak-$LOAK_VERSION.ipa"
           # The version goes in as build settings: Xcode exports them to the Gradle build
           # its script phase runs, too. Expanded with `${arr[@]+...}` below: bash 3.2
           # (macOS' /bin/bash) treats `"${arr[@]}"` on an empty array as unbound under `set -u`.
@@ -544,12 +541,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends flatpak ostree
           packaging/flatpak/build-bundle.sh --version "$LOAK_VERSION"
 
-      # Downloads link GitHub release assets directly, so every installer, Flatpak bundle
-      # and block map drops the version from its name (generate-update-yml then writes a
-      # manifest pointing at those names).
-      - name: Give downloadable assets fixed names
+      # Rename before generating manifests so the updater uses the published names.
+      - name: Name downloadable assets
         shell: bash
-        run: .github/scripts/fixed-asset-names.sh dist
+        run: .github/scripts/name-release-assets.sh dist
 
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v6
@@ -643,7 +638,7 @@ jobs:
         run: |
           mkdir -p artifacts/portable-assets
           find artifacts/release-assets-* -type f \
-            \( -name 'Loak-*-Linux.tar.gz' -o -name 'Loak-*-Windows.zip' \) \
+            \( -name 'loak-*-linux-*.tar.gz' -o -name 'Loak-*-win-*.zip' \) \
             -exec mv {} artifacts/portable-assets/ \;
 
       - name: Exclude Flatpak bundles from nightly update metadata
@@ -818,7 +813,7 @@ jobs:
         run: |
           mkdir -p artifacts/portable-assets
           find artifacts/release-assets-* -type f \
-            \( -name 'Loak-*-Linux.tar.gz' -o -name 'Loak-*-Windows.zip' \) \
+            \( -name 'loak-*-linux-*.tar.gz' -o -name 'Loak-*-win-*.zip' \) \
             -exec mv {} artifacts/portable-assets/ \;
 
       # Flatpak bundles are not Nucleus installers (they update through the Flatpak
@@ -845,8 +840,7 @@ jobs:
             -exec mv {} artifacts/release-assets-portable/ \;
           rmdir artifacts/portable-assets
 
-      # Body with the per-platform download table: rendered as HTML so the Android
-      # row can span both arch columns. Assets use fixed, version-free names.
+      # Body with the per-platform download table, rendered as HTML for the Android row.
       # Written to a file: the HTML anchor tags contain double quotes, which would
       # break shell quoting if inlined as an expression.
       - name: Generate release description
@@ -915,9 +909,10 @@ jobs:
         shell: bash
         run: |
           .github/scripts/update-altsource.sh \
-            --ipa artifacts/release-assets-ios/Loak.ipa \
+            --ipa "artifacts/release-assets-ios/Loak-${{ needs.version.outputs.version }}.ipa" \
             --source app-repo.json \
-            --base "https://github.com/loakapp/loak/releases/download/${{ github.ref_name }}"
+            --base "https://github.com/loakapp/loak/releases/download/${{ github.ref_name }}" \
+            --ipa-name "Loak-${{ needs.version.outputs.version }}.ipa"
 
       - name: Publish the release
         shell: bash
