@@ -80,8 +80,8 @@ class AudioStoreTest {
 		// a stored file gone meanwhile doesn't play
 		File(store.pathOf(s3)).delete()
 		assertNull(store.bestComplete("s3"))
-		restarted.close()
-		store.close()
+		restarted.closeAndJoin()
+		store.closeAndJoin()
 		db.close()
 	}
 
@@ -125,7 +125,7 @@ class AudioStoreTest {
 		store.unpin(listOf("s1"))
 		assertEquals(emptyList(), store.pendingDownloads())
 		assertEquals(setOf("s2"), store.downloadedIds())
-		store.close()
+		store.closeAndJoin()
 		db.close()
 	}
 
@@ -162,7 +162,7 @@ class AudioStoreTest {
 			setOf("al1", "ar-s1", "albumArtist", "p1"),
 			store.storedCollections.first { it.isNotEmpty() }
 		)
-		store.close()
+		store.closeAndJoin()
 		db.close()
 	}
 }

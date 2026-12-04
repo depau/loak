@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -109,13 +111,21 @@ class AudioStore(
 	}
 
 	/**
-	 * Cancels the store's background collectors (Room `observe*` flows) and the startup sweep.
-	 * Production keeps a single app-lifetime store and never calls this; tests must, so a store
-	 * abandoned with its Room DB closed doesn't leak a "connection pool is closed" exception onto
-	 * the real IO dispatcher and into the next test's coroutine-scheduler boundary.
+	 * Cancels the store's background work (Room `observe*` collectors, the startup sweep,
+	 * discards of damaged copies). Production keeps a single app-lifetime store and only
+	 * closes it with its Koin graph.
 	 */
 	fun close() {
 		scope.cancel()
+	}
+
+	/**
+	 * [close], then waits for the work to stop: what tests call before closing the Room DB.
+	 * Cancellation doesn't interrupt a JDBC call, so work still mid-query would fail with
+	 * "connection is closed" on the real IO dispatcher and land in the next test's `runTest`.
+	 */
+	suspend fun closeAndJoin() {
+		scope.coroutineContext.job.cancelAndJoin()
 	}
 
 	/** The highest-quality complete file for [songId], to play or share instead of streaming. */
