@@ -252,7 +252,11 @@ abstract class UserFlows {
 		navigateUp()
 		// the setting is process-wide: back online for the other flows
 		click("Go online")
-		waitForText("Back online")
+		// the strip's "Back online" lasts 2 s, which a step can spend waiting for the app to go
+		// idle (a marquee keeps it busy for half a minute): check the offline notice left instead
+		await({ "Still offline" }) {
+			onAllNodes(text("Offline mode · Downloads only")).fetchSemanticsNodes().isEmpty()
+		}
 	}
 
 	@Test
