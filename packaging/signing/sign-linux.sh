@@ -37,7 +37,8 @@ shopt -s nullglob
 for file in "$dir"/*.rpm; do
   rpmsign --define '__gpg /usr/bin/gpg' --define "_gpg_name $fingerprint" --addsign "$file"
   rpm --define "_dbpath $work/rpmdb" -Kv "$file" | tee "$work/rpm-result"
-  grep -Eq 'Signature.*: OK' "$work/rpm-result"
+  # rpm 4 prints "Header V4 … Signature, key ID …: OK", rpm 6 "Header OpenPGP V4 … signature, key fingerprint: …: OK"
+  grep -Eiq 'signature.*: OK$' "$work/rpm-result"
 done
 for file in "$dir"/*.deb; do
   debsigs --sign=origin --default-key="$fingerprint" "$file"
