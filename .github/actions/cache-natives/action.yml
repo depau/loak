@@ -1,0 +1,30 @@
+name: Restore patched natives
+description: Restore only native outputs built from the same sources and toolchain.
+outputs:
+  cache-hit:
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-key:
+    value: ${{ steps.key.outputs.key }}
+runs:
+  using: composite
+  steps:
+    - name: Identify native toolchain
+      id: key
+      shell: bash
+      env:
+        INPUT_HASH: ${{ hashFiles('buildSrc/src/main/kotlin/NucleusNatives.kt', 'loakDesktop/build.gradle.kts', 'loakDesktop/nucleus/**', 'gradle/libs.versions.toml') }}
+      run: |
+        toolchain=$(rustc -vV | sha256sum | cut -d ' ' -f 1)
+        echo "key=natives-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS}-${toolchain}-${INPUT_HASH}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore native outputs
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: loakDesktop/build/nucleus-natives
+        key: ${{ steps.key.outputs.key }}
+
+    - name: Mark restored outputs
+      if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: echo 'LOAK_NATIVE_CACHE_HIT=true' >> "$GITHUB_ENV"

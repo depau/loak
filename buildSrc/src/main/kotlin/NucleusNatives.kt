@@ -103,8 +103,18 @@ abstract class BuildPatchedNative @Inject constructor(
 	@get:Input
 	val platform = HostPlatform.current.name
 
+	@get:Input
+	val rustcVersion = project.providers.exec { commandLine("rustc", "-vV") }.standardOutput.asText
+
 	@get:OutputDirectory
 	abstract val outputDir: DirectoryProperty
+
+	init {
+		// CI restores these outputs only with an exact key covering the native inputs and toolchain.
+		onlyIf("native outputs were not restored by CI") {
+			System.getenv("LOAK_NATIVE_CACHE_HIT") != "true" || !outputDir.get().asFile.exists()
+		}
+	}
 
 	@TaskAction
 	fun build() {
