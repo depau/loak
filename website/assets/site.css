@@ -519,8 +519,9 @@ html[data-channel="nightly"] .platform-featured {
 .flatpak-options section:first-of-type { margin-top: 24px; }
 .flatpak-options h3 { font-size: var(--text-lg); font-weight: 600; }
 .flatpak-options section p { color: var(--color-on-surface-variant); font-size: var(--text-sm); line-height: 1.5; }
-.flatpak-options section p a { color: var(--color-primary); font-weight: 600; }
+.flatpak-options section p a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
 .flatpak-options .code { align-self: stretch; }
+
 /* =================================================================
    Prose pages (privacy, 404)
    ================================================================= */
