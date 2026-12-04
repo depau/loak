@@ -1,5 +1,8 @@
 name: Deploy to Cloudflare
-description: Deploys one of the static-assets Workers in deploy/ with wrangler.
+description: >-
+  Uploads a new version of one of the static-assets Workers in deploy/ and rolls it out to all
+  traffic. Unlike `wrangler deploy`, this never touches the Worker's custom domains, which CI's
+  token has no right to (they're set up by hand: see AGENTS.md, deploy.yml).
 
 inputs:
   site:
@@ -21,4 +24,10 @@ runs:
         CLOUDFLARE_API_TOKEN: ${{ inputs.api-token }}
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.account-id }}
         WRANGLER_SEND_METRICS: 'false'
-      run: npx --yes wrangler@4.170.0 deploy --config "deploy/${{ inputs.site }}.jsonc"
+        CONFIG: deploy/${{ inputs.site }}.jsonc
+        TAG: ${{ github.workflow }}-${{ github.run_id }}-${{ github.run_attempt }}
+        MESSAGE: ${{ github.workflow }} run ${{ github.run_id }}
+      run: |
+        npx --yes wrangler@4.170.0 versions upload --config "$CONFIG" --tag "$TAG" --message "$MESSAGE"
+        npx --yes wrangler@4.170.0 versions deploy --config "$CONFIG" --version-tag "$TAG@100" \
+          --message "$MESSAGE" --yes
