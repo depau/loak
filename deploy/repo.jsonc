@@ -6,7 +6,8 @@
 	"$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
 	"name": "loak-repo",
 	"compatibility_date": "2026-12-01",
-	"assets": { "directory": "../build/deploy/repo" },
+	"main": "repo-worker.mjs",
+	"assets": { "directory": "../build/deploy/repo", "binding": "ASSETS", "run_worker_first": ["/v2/*"] },
 	"routes": [{ "pattern": "repo.loak.app", "custom_domain": true }],
 	"workers_dev": false,
 	"preview_urls": false

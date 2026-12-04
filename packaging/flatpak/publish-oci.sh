@@ -12,10 +12,11 @@
 # throwaway OSTree repository and exported as a
 # single-image OCI layout with `flatpak build-bundle --oci`. The image is pushed
 # with skopeo (already logged in) to
-# `docker://<registry>/<repository>:<prefix><version>-<arch>`; the nightly passes
-# `--tag-prefix nightly-` so its tags can never collide with a release's. The
-# registry's stored manifest and config are then read back, so the index carries
-# the digest the registry actually serves, not the local layout's.
+# `docker://<registry>/<repository>:<prefix><version>-<arch>`, with dots in
+# version replaced by underscores for Flatpak's signature identity check. The
+# stored manifest and config are read back, then the manifest is signed for
+# `repo.loak.app/<repository>:<tag>` and indexed under that proxy registry.
+# The lookaside signatures go in `<index-dir>/sigs`.
 #
 # `--app-id` and `--branch` are the bundle's Flatpak ref (`app/<id>/<arch>/<branch>`).
 # Stable and nightly are separate app ids sharing one image repository: the index
@@ -69,7 +70,27 @@ if [ "$PUSH" = 1 ]; then
 fi
 
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+trap 'if [ -n "${GNUPGHOME:-}" ] && [ "$GNUPGHOME" = "$WORK/gnupg" ]; then gpgconf --kill all >/dev/null 2>&1 || true; fi; rm -rf "$WORK"' EXIT
+
+if [ "$PUSH" = 1 ]; then
+	: "${LOAK_SIGNING_KEY:?release signing key is required}"
+	: "${LOAK_SIGNING_KEY_PASSPHRASE:?release signing passphrase is required}"
+	export GNUPGHOME="$WORK/gnupg"
+	mkdir -m 700 "$GNUPGHOME"
+	printf '%s\n' "$LOAK_SIGNING_KEY" | gpg --batch --import
+	[ "$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')" = A7CD140FEA6E9641B0CD0F41112B3801470FE6E9 ]
+	printf '%s\n' "$LOAK_SIGNING_KEY_PASSPHRASE" > "$WORK/passphrase"
+	chmod 600 "$WORK/passphrase"
+fi
+
+sign_manifest() {
+	local manifest="$1" repository="$2" tag="$3" digest
+	digest="$(sha256sum "$manifest" | cut -d' ' -f1)"
+	mkdir -p "$INDEX_DIR/sigs/$repository@sha256=$digest"
+	skopeo standalone-sign --passphrase-file "$WORK/passphrase" "$manifest" \
+		"repo.loak.app/$repository:$tag" A7CD140FEA6E9641B0CD0F41112B3801470FE6E9 \
+		--output "$INDEX_DIR/sigs/$repository@sha256=$digest/signature-1"
+}
 
 index_push() {
 	local oci="$1" arch="$2" tag="$3"
@@ -98,6 +119,7 @@ index_push() {
 	config_hex="${config_digest#sha256:}"
 	cp "$pushed/manifest.json" "$pushed/blobs/sha256/$manifest_hex"
 	cp "$pushed/config.json" "$pushed/blobs/sha256/$config_hex"
+	sign_manifest "$pushed/manifest.json" "$REPOSITORY" "$tag"
 	cat >"$pushed/index.json" <<EOF
 {
   "schemaVersion": 2,
@@ -112,7 +134,7 @@ index_push() {
 EOF
 	python3 "$HERE/update-index.py" \
 		--oci-dir "$pushed" --index "$INDEX" --repository "$REPOSITORY" \
-		--registry "$REGISTRY" --app-id "$APP_ID" --tags "$tag"
+		--registry repo.loak.app --app-id "$APP_ID" --tags "$tag"
 }
 
 for arch in $ARCHES; do
@@ -129,7 +151,7 @@ for arch in $ARCHES; do
 	ostree --repo="$repo" init --mode=archive-z2
 	flatpak build-import-bundle "$repo" "$bundle"
 	flatpak build-bundle --oci --arch="$arch" "$repo" "$oci" "$APP_ID" "$BRANCH"
-	index_push "$oci" "$arch" "$TAG_PREFIX$VERSION-$arch"
+	index_push "$oci" "$arch" "$TAG_PREFIX${VERSION//./_}-$arch"
 done
 
 echo "wrote $INDEX"

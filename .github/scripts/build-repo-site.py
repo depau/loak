@@ -19,6 +19,7 @@ state), so it can be redeployed at any time:
 Needs the GitHub CLI with GH_TOKEN, and GITHUB_REPOSITORY (default loakapp/loak).
 """
 
+import base64
 import json
 import os
 import pathlib
@@ -26,6 +27,7 @@ import shutil
 import re
 import subprocess
 import sys
+import tarfile
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "loakapp/loak")
 SITE = "https://repo.loak.app"
@@ -89,6 +91,21 @@ def channel(
 
 	if "flatpak-index.json" not in assets:
 		return None
+	if "flatpak-signatures.tar" in assets:
+		archive = flatpak / f"{name}-signatures.tar"
+		gh("release", "download", rel["tag_name"], "--repo", REPO, "--pattern", "flatpak-signatures.tar",
+			"--output", str(archive), "--clobber")
+		with tarfile.open(archive) as signatures:
+			for member in signatures:
+				if member.isdir():
+					continue
+				if not member.isfile() or not re.fullmatch(r"sigs/[a-z0-9._/-]+@sha256=[0-9a-f]{64}/signature-1", member.name) or ".." in member.name.split("/"):
+					raise SystemExit(f"invalid signature archive entry: {member.name}")
+				destination = out / "flatpak" / member.name
+				destination.parent.mkdir(parents=True, exist_ok=True)
+				with signatures.extractfile(member) as source, destination.open("wb") as target:
+					shutil.copyfileobj(source, target)
+		archive.unlink()
 	index = flatpak / f"{name}.json"
 	gh("release", "download", rel["tag_name"], "--repo", REPO, "--pattern", "flatpak-index.json",
 		"--output", str(index), "--clobber")
@@ -100,29 +117,30 @@ def merge_flatpak(out: pathlib.Path, indexes: list[pathlib.Path]) -> None:
 	if not indexes:
 		return
 
-	registry = None
+	signed = (out / "flatpak" / "sigs").exists()
 	results: dict[str, dict[tuple[str, str], dict]] = {}
 	for path in indexes:
 		index = json.loads(path.read_text())
 		current = index.get("Registry")
-		if registry is None:
-			registry = current
-		elif current != registry:
-			# The format has one registry per index: merging two would point some images
-			# at a host that does not serve them.
-			raise SystemExit(
-				f"error: {path} names registry {current!r}, not {registry!r}"
-			)
+		if current not in ("https://ghcr.io", SITE):
+			raise SystemExit(f"error: unsupported registry {current!r} in {path}")
 		for result in index.get("Results") or []:
 			name = result.get("Name") or ""
 			images = results.setdefault(name, {})
 			for image in result.get("Images") or []:
+				if signed:
+					digest = image.get("Digest", "")
+					if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+						raise SystemExit(f"invalid image digest: {digest}")
+					signature = out / "flatpak" / "sigs" / f"{name}@sha256={digest[7:]}" / "signature-1"
+					if not signature.is_file():
+						raise SystemExit(f"missing signature: {signature}")
 				labels = image.get("Labels") or {}
 				key = (image.get("Architecture", ""), labels.get("org.flatpak.ref", ""))
 				images.setdefault(key, image)
 
 	merged = {
-		"Registry": registry,
+		"Registry": SITE if signed else "https://ghcr.io",
 		"Results": [
 			{"Name": name, "Images": [results[name][key] for key in sorted(results[name])]}
 			for name in sorted(results)
@@ -130,6 +148,11 @@ def merge_flatpak(out: pathlib.Path, indexes: list[pathlib.Path]) -> None:
 	}
 	(out / "flatpak" / "index").mkdir(parents=True, exist_ok=True)
 	(out / "flatpak" / "index" / "static").write_text(json.dumps(merged, indent=2) + "\n")
+	key = ""
+	if signed:
+		public_key = pathlib.Path(__file__).resolve().parents[2] / "packaging/signing/loak-release-signing.asc"
+		binary = subprocess.run(["gpg", "--dearmor"], input=public_key.read_bytes(), capture_output=True, check=True).stdout
+		key = f"GPGKey={base64.b64encode(binary).decode()}\nSignatureLookaside={SITE}/flatpak/sigs\n"
 	(out / "flatpak" / "loak.flatpakrepo").write_text(
 		"[Flatpak Repo]\n"
 		"Title=Lo'ak\n"
@@ -138,12 +161,13 @@ def merge_flatpak(out: pathlib.Path, indexes: list[pathlib.Path]) -> None:
 		"(Open)Subsonic servers\n"
 		"Homepage=https://loak.app\n"
 		f"Url=oci+{SITE}/flatpak\n"
+		+ key
 	)
 	refs = {ref for images in results.values() for _, ref in images}
 	for app_id, title in (("eu.depau.loak", "Lo'ak"), ("eu.depau.loak.nightly", "Lo'ak Nightly")):
 		if not any(re.fullmatch(rf"app/{re.escape(app_id)}/[^/]+/stable", ref) for ref in refs):
 			continue
-		# OCI remotes do not use GPG keys.
+		# A ref must carry the same key and lookaside as the remote.
 		(out / "flatpak" / f"{app_id}.flatpakref").write_text(
 			"[Flatpak Ref]\n"
 			f"Name={app_id}\n"
@@ -157,6 +181,7 @@ def merge_flatpak(out: pathlib.Path, indexes: list[pathlib.Path]) -> None:
 			"Comment=Lo'ak releases and nightlies\n"
 			"Description=The official Flatpak repository of Lo'ak, a music player for "
 			"(Open)Subsonic servers\n"
+			+ key
 		)
 
 

@@ -740,6 +740,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOAK_SIGNING_KEY: ${{ secrets.LOAK_SIGNING_KEY }}
+          LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
         run: |
           echo "$GH_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
           packaging/flatpak/publish-oci.sh \
@@ -750,6 +752,7 @@ jobs:
             --tag-prefix nightly- \
             --index-dir artifacts/flatpak-index
           cp artifacts/flatpak-index/index/static flatpak-index.json
+          tar -C artifacts/flatpak-index -cf flatpak-signatures.tar sigs
 
       - name: Generate nightly AltSource
         run: |
@@ -765,7 +768,7 @@ jobs:
           LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
         run: |
           shopt -s nullglob
-          files=(nightly/* ios/* artifacts/update-yml/* flatpak-index.json app-repo.json)
+          files=(nightly/* ios/* artifacts/update-yml/* flatpak-index.json flatpak-signatures.tar app-repo.json)
           while IFS= read -r -d '' f; do files+=("$f"); done < <(
             find artifacts/release-assets-* -type f ! -name '*.yml' ! -name '*.yaml' -print0
           )
@@ -939,7 +942,6 @@ jobs:
               --draft \
               --verify-tag
 
-
       - name: Install Flatpak publishing tools
         shell: bash
         run: |
@@ -955,6 +957,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOAK_SIGNING_KEY: ${{ secrets.LOAK_SIGNING_KEY }}
+          LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
         run: |
           echo "$GH_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
           packaging/flatpak/publish-oci.sh \
@@ -964,6 +968,7 @@ jobs:
             --app-id eu.depau.loak \
             --index-dir artifacts/flatpak-index
           cp artifacts/flatpak-index/index/static flatpak-index.json
+          tar -C artifacts/flatpak-index -cf flatpak-signatures.tar sigs
 
       # The stable AltSource, made from the very IPA users will install; the repo.loak.app
       # deploy serves it from the latest release, as the nightly's from the nightly release.
@@ -982,7 +987,7 @@ jobs:
           LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
         run: |
           shopt -s nullglob
-          files=(artifacts/update-yml/* flatpak-index.json app-repo.json)
+          files=(artifacts/update-yml/* flatpak-index.json flatpak-signatures.tar app-repo.json)
           while IFS= read -r -d '' f; do files+=("$f"); done < <(
             find artifacts/release-assets-* -type f ! -name '*.yml' ! -name '*.yaml' -print0
           )
