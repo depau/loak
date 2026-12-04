@@ -382,6 +382,90 @@ jobs:
             build/navidrome-fixture/large/navidrome.log
           if-no-files-found: ignore
 
+  test-desktop:
+    name: Desktop tests ${{ matrix.os }}
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    env:
+      LOAK_VERSION: ${{ needs.version.outputs.version }}
+      LOAK_VERSION_CODE: ${{ needs.version.outputs.code }}
+      LOAK_CHANNEL: ${{ needs.version.outputs.channel }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-26, macos-15-intel, windows-latest, windows-11-arm ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: 'true'
+
+      - name: Install Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libdbus-1-dev libx11-dev libglib2.0-dev libasound2-dev pkg-config
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Restore native outputs
+        id: natives
+        uses: ./.github/actions/cache-natives
+
+      # The desktop UI tests, user flows included: the real app against a pinned Navidrome
+      # (see loakUiTest), on every OS the installers are built for. A failure blocks the nightly;
+      # releases skip them, their commit's nightly passed them.
+      # The user flows check playback actually starts wherever there's an audio output:
+      # give the runners a virtual one (no driver for Windows on ARM: its flows only
+      # check the player picks the song up)
+      - name: Set up a virtual audio output (Linux)
+        if: runner.os == 'Linux'
+        run: .github/scripts/setup-virtual-audio.sh
+
+      - name: Set up a virtual audio output (macOS, Windows x64)
+        if: runner.os == 'macOS' || matrix.os == 'windows-latest'
+        uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf # v1.0.4
+
+      - name: Run UI tests and user flows
+        shell: bash
+        run: |
+          # The windows-11-arm Gradle shutdown flake (see "Build desktop package") also hits
+          # here, after every test passed. Retry only that: the rerun finds desktopTest
+          # up-to-date. A test failure still fails the first attempt.
+          log="$RUNNER_TEMP/desktopTest.log"
+          for i in 1 2 3; do
+            if ./gradlew :loakDesktop:desktopTest --stacktrace 2>&1 | tee "$log"; then exit 0; fi
+            grep -q "Timeout waiting for concurrent jobs to complete" "$log" || exit 1
+            ! grep -q "desktopTest FAILED" "$log" || exit 1
+            echo "::warning::Gradle shutdown flake after desktopTest (attempt $i/3); retrying"
+          done
+          exit 1
+      - name: Save native outputs
+        if: github.ref == 'refs/heads/main' && steps.natives.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: loakDesktop/build/nucleus-natives
+          key: ${{ steps.natives.outputs.cache-key }}
+
+
+      - name: Upload UI test failures
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-test-failures-desktop-${{ matrix.os }}
+          path: |
+            loakDesktop/build/ui-test-failures/
+            loakDesktop/build/reports/tests/desktopTest/
+            build/navidrome-fixture/navidrome.log
+            build/navidrome-fixture/large/navidrome.log
+          if-no-files-found: ignore
+
   build-desktop:
     name: Desktop ${{ matrix.os }}
     needs: version
@@ -391,6 +475,7 @@ jobs:
       LOAK_VERSION_CODE: ${{ needs.version.outputs.code }}
       LOAK_CHANNEL: ${{ needs.version.outputs.channel }}
     strategy:
+      fail-fast: false
       matrix:
         # macos-15-intel is the last GitHub-hosted Intel macOS image (to Aug 2027);
         # macOS 26 only ships on Apple Silicon. The desktop build is a JVM target so
@@ -413,51 +498,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libfuse2t64 rpm libgtk-3-dev libdbus-1-dev libx11-dev libglib2.0-dev libasound2-dev pkg-config
 
-      # the build compiles Nucleus' patched natives (loakDesktop/nucleus) with cargo
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      # The desktop UI tests, user flows included: the real app against a pinned Navidrome
-      # (see loakUiTest), on every OS the installers are built for. A failure blocks the nightly;
-      # releases skip them, their commit's nightly passed them.
-      # The user flows check playback actually starts wherever there's an audio output:
-      # give the runners a virtual one (no driver for Windows on ARM: its flows only
-      # check the player picks the song up)
-      - name: Set up a virtual audio output (Linux)
-        if: runner.os == 'Linux' && !startsWith(github.ref, 'refs/tags/')
-        run: .github/scripts/setup-virtual-audio.sh
-
-      - name: Set up a virtual audio output (macOS, Windows x64)
-        if: (runner.os == 'macOS' || matrix.os == 'windows-latest') && !startsWith(github.ref, 'refs/tags/')
-        uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf # v1.0.4
-
-      - name: Run UI tests and user flows
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        shell: bash
-        run: |
-          # The windows-11-arm Gradle shutdown flake (see "Build desktop package") also hits
-          # here, after every test passed. Retry only that: the rerun finds desktopTest
-          # up-to-date. A test failure still fails the first attempt.
-          log="$RUNNER_TEMP/desktopTest.log"
-          for i in 1 2 3; do
-            if ./gradlew :loakDesktop:desktopTest --stacktrace 2>&1 | tee "$log"; then exit 0; fi
-            grep -q "Timeout waiting for concurrent jobs to complete" "$log" || exit 1
-            ! grep -q "desktopTest FAILED" "$log" || exit 1
-            echo "::warning::Gradle shutdown flake after desktopTest (attempt $i/3); retrying"
-          done
-          exit 1
-
-      - name: Upload UI test failures
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: ui-test-failures-desktop-${{ matrix.os }}
-          path: |
-            loakDesktop/build/ui-test-failures/
-            loakDesktop/build/reports/tests/desktopTest/
-            build/navidrome-fixture/navidrome.log
-            build/navidrome-fixture/large/navidrome.log
-          if-no-files-found: ignore
+      - name: Restore native outputs
+        id: natives
+        uses: ./.github/actions/cache-natives
 
       - name: Build desktop package
         shell: bash
@@ -493,6 +539,13 @@ jobs:
               retry ./gradlew :loakDesktop:packageAppImage --stacktrace
               ;;
           esac
+
+      - name: Save native outputs
+        if: github.ref == 'refs/heads/main' && steps.natives.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: loakDesktop/build/nucleus-natives
+          key: ${{ steps.natives.outputs.cache-key }}
       - name: Build portable archive
         shell: bash
         run: |
@@ -535,9 +588,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          # only after the UI tests: flatpak pulls in xdg-desktop-portal(-gtk), and since it was
-          # installed before them the Linux desktop flows stalled (the app reads theme and accent
-          # through the portal), every large-library sync timing out
+          # This job is separate from the UI tests, so installing the portal cannot stall them.
           sudo apt-get install -y --no-install-recommends flatpak ostree
           packaging/flatpak/build-bundle.sh --version "$LOAK_VERSION"
 
@@ -557,7 +608,7 @@ jobs:
   publish-nightly:
     name: Publish Nightly Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/main')
-    needs: [ version, test, ui-flows-android, build-android, build-ios, build-desktop ]
+    needs: [ version, test, test-desktop, ui-flows-android, build-android, build-ios, build-desktop ]
     runs-on: ubuntu-latest
     concurrency:
       # Serializes publishers and never interrupts one: the release and its tag
