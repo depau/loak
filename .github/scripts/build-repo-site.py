@@ -22,6 +22,7 @@ Needs the GitHub CLI with GH_TOKEN, and GITHUB_REPOSITORY (default loakapp/loak)
 import json
 import os
 import pathlib
+import shutil
 import re
 import subprocess
 import sys
@@ -204,6 +205,7 @@ HEADERS = """/*
 def main() -> None:
 	out = pathlib.Path(sys.argv[1])
 	(out / "altstore").mkdir(parents=True, exist_ok=True)
+	shutil.copyfile(pathlib.Path(__file__).resolve().parents[2] / "packaging/signing/loak-release-signing.asc", out / "loak.gpg")
 	flatpak = out / "flatpak"
 	(flatpak / "index").mkdir(parents=True, exist_ok=True)
 	redirects: list[str] = []

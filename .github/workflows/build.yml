@@ -621,6 +621,8 @@ jobs:
     permissions:
       contents: write
       packages: write # push the nightly's Flatpak OCI images to GHCR
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -742,32 +744,36 @@ jobs:
             --index-dir artifacts/flatpak-index
           cp artifacts/flatpak-index/index/static flatpak-index.json
 
-      - name: Tag and create nightly release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate nightly AltSource
         run: |
-          set -euo pipefail
-          shopt -s nullglob
-
-          # Every asset has a version-free name, so a release download URL
-          # (releases/download/nightly/<name>) always resolves to the newest build.
-          FILES=( nightly/* ios/* artifacts/update-yml/* flatpak-index.json )
-          while IFS= read -r -d '' f; do
-            case "$f" in
-              *.yml|*.yaml) ;;
-              *) FILES+=( "$f" ) ;;
-            esac
-          done < <(find artifacts/release-assets-* -type f -print0)
-
-          # The Nightly AltSource is paired with the Nightly IPA it points to;
-          # both are re-published together under the same `nightly` tag, and
-          # repo.loak.app/altstore/nightly.json serves the manifest (deploy.yml).
           .github/scripts/update-altsource.sh \
             --ipa ios/Loak-nightly.ipa \
             --source app-repo.json \
             --base "https://github.com/loakapp/loak/releases/download/nightly" \
             --ipa-name Loak-nightly.ipa
-          FILES+=( app-repo.json )
+
+      - name: Checksum and sign nightly assets
+        env:
+          LOAK_SIGNING_KEY: ${{ secrets.LOAK_SIGNING_KEY }}
+          LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
+        run: |
+          shopt -s nullglob
+          files=(nightly/* ios/* artifacts/update-yml/* flatpak-index.json app-repo.json)
+          while IFS= read -r -d '' f; do files+=("$f"); done < <(
+            find artifacts/release-assets-* -type f ! -name '*.yml' ! -name '*.yaml' -print0
+          )
+          .github/scripts/prepare-release-assets.sh "${files[@]}"
+
+      - name: Attest nightly assets
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: release-files/*
+
+      - name: Tag and create nightly release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
 
           notes="$(
             .github/scripts/generate-release-notes.sh \
@@ -782,7 +788,7 @@ jobs:
 
           # `gh release create` creates both the tag and the release; no git
           # push needed (avoids the workflow-file ref-push guard).
-          gh release create nightly "${FILES[@]}" \
+          gh release create nightly release-files/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Nightly" \
@@ -797,6 +803,8 @@ jobs:
     permissions:
       contents: write
       packages: write # push the Flatpak OCI images to GHCR
+      id-token: write
+      attestations: write
     steps:
       - name: Download Android artifacts
         uses: actions/download-artifact@v7
@@ -909,9 +917,8 @@ jobs:
 
       # Built as a draft, which nothing reads (Obtainium, the desktop updater and
       # /releases/latest skip drafts): every asset and feed file lands first, then the
-      # release goes public in one step. The body is our download table (publish-release
-      # only uploads assets --clobber into an existing release). On a re-run the
-      # release exists already, and every step below repeats harmlessly.
+      # release goes public in one step. On a re-run the release exists already, and
+      # every step below repeats harmlessly (uploads use --clobber).
       - name: Create the draft release
         shell: bash
         env:
@@ -925,11 +932,6 @@ jobs:
               --draft \
               --verify-tag
 
-      - name: Upload the release assets
-        uses: NucleusFramework/Nucleus/.github/actions/publish-release@v3.0.0-dev-202610230652
-        with:
-          artifacts-path: artifacts
-          tag: ${{ github.ref_name }}
 
       - name: Install Flatpak publishing tools
         shell: bash
@@ -967,12 +969,29 @@ jobs:
             --base "https://github.com/loakapp/loak/releases/download/${{ github.ref_name }}" \
             --ipa-name "Loak-${{ needs.version.outputs.version }}.ipa"
 
+      - name: Checksum and sign release assets
+        env:
+          LOAK_SIGNING_KEY: ${{ secrets.LOAK_SIGNING_KEY }}
+          LOAK_SIGNING_KEY_PASSPHRASE: ${{ secrets.LOAK_SIGNING_KEY_PASSPHRASE }}
+        run: |
+          shopt -s nullglob
+          files=(artifacts/update-yml/* flatpak-index.json app-repo.json)
+          while IFS= read -r -d '' f; do files+=("$f"); done < <(
+            find artifacts/release-assets-* -type f ! -name '*.yml' ! -name '*.yaml' -print0
+          )
+          .github/scripts/prepare-release-assets.sh "${files[@]}"
+
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: release-files/*
+
       - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ github.ref_name }}" flatpak-index.json app-repo.json \
+          gh release upload "${{ github.ref_name }}" release-files/* \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" \
             --draft=false --latest

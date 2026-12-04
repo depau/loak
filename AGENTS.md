@@ -219,6 +219,8 @@ every client 401); the index's `Registry`/`Name`/`Digest` indirect the images, s
 move only needs a new index. `publish-oci.sh --skip-push` builds and indexes locally for
 testing; `--app-id`/`--branch`/`--tag-prefix` select the channel.
 
+Release assets carry `SHA256SUMS` and its armored detached signature `SHA256SUMS.asc`. Import the public key from `https://repo.loak.app/loak.gpg`, check its fingerprint is `A7CD140FEA6E9641B0CD0F41112B3801470FE6E9`, then run `gpg --verify SHA256SUMS.asc` and `sha256sum -c SHA256SUMS`. GitHub provenance is checked with `gh attestation verify <file> -R loakapp/loak`. CI imports the passphrase-protected key from `LOAK_SIGNING_KEY` and `LOAK_SIGNING_KEY_PASSPHRASE`; never commit the private key. To rotate it, publish and independently verify the replacement public key and fingerprint, update the repository copy and both secrets, and re-sign all still-served assets before removing trust in the old key.
+
 Debug realm: the Android `debug` build has **no ABIs excluded** (`x86_64` is added) for emulator use; release builds `arm64-v8a` + `armeabi-v7a`.
 
 ## Testing on devices and emulators
