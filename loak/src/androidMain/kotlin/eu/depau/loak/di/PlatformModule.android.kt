@@ -27,6 +27,7 @@ import eu.depau.loak.shared.MediaPlayerViewModel
 
 @UnstableApi
 actual val platformModule = module {
+	single { UpdateCheckDefault(checkForUpdatesByDefault(androidApplication())) }
 	single { PlatformType.Android }
 	single<CacheDatabase> {
 		val dbPath = androidApplication()

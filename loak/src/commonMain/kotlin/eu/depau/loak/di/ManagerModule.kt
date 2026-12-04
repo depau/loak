@@ -43,6 +43,9 @@ import eu.depau.loak.domain.manager.SnackBarManager
 import eu.depau.loak.domain.manager.StorageManager
 import eu.depau.loak.domain.manager.SyncManager
 
+/** Platform-supplied default; an absent binding leaves update checks enabled. */
+internal class UpdateCheckDefault(val enabled: Boolean)
+
 val managerModule = module {
 	single { SleepTimerManager(get<MediaPlayerViewModel>()) }
 	single(createdAtStart = true) {
@@ -75,7 +78,7 @@ val managerModule = module {
 		LidarrManager(get(), get(), get()).also { manager -> CoroutineScope(IoDispatcher).launch { manager.start() } }
 	}
 	singleOf(::LibraryMatcher)
-	singleOf(::PreferenceManager)
+	single { PreferenceManager(get(), getOrNull<UpdateCheckDefault>()?.enabled ?: true) }
 	// Deezer's search API, no auth: queries go straight to api.deezer.com
 	single { DeezerClient() }
 	// MusicBrainz's identity API: rate-limited, cached; also used for Lidarr adds

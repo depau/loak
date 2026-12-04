@@ -28,7 +28,8 @@ import eu.depau.loak.di.recordPiiHeaders
 import eu.depau.loak.di.recordPiiIdentifier
 
 class PreferenceManager(
-	settings: KmpSettings
+	settings: KmpSettings,
+	checkForUpdatesByDefault: Boolean = true,
 ) : BasePreferenceManager(settings) {
     var queueInfoType by (preference(QueueInfoType.Full))
 	var nowPlayingBackgroundStyle by preference(NowPlayingBackgroundStyle.Dynamic)
@@ -95,7 +96,8 @@ class PreferenceManager(
 			crashReportingPref = value
 			setCrashReportingEnabled(value)
 		}
-	var checkForUpdates by preference(true)
+	// The delegate reads an existing value first and only uses this default when the key is absent.
+	var checkForUpdates by preference(checkForUpdatesByDefault)
 	/** Shaking the phone opens the feedback sheet (Android, iOS). */
 	var shakeToSendFeedback by preference(true)
 	var explicitContentPlayback by preference(ExplicitContentPlayback.Allowed)
