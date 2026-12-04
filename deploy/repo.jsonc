@@ -1,6 +1,7 @@
-// repo.loak.app: the AltSources, the Flatpak remote and the download redirects, rebuilt from
-// the GitHub releases after every nightly and release (.github/scripts/build-repo-site.py,
-// into build/deploy/repo).
+// repo.loak.app: the AltSources and the Flatpak OCI remote (stable and nightly in one
+// remote), rebuilt from the GitHub releases after every nightly and release
+// (.github/scripts/build-repo-site.py, into build/deploy/repo). Downloads themselves are
+// direct GitHub release links, not redirects.
 {
 	"$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
 	"name": "loak-repo",

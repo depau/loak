@@ -1,30 +1,28 @@
 #!/usr/bin/env bash
 # Prints the download-table release description for GitHub releases.
 #
-# Usage: generate-release-notes.sh TITLE TAG DESKTOP_PREFIX PORTABLE_PREFIX ANDROID_FILE IOS_FILE [CHANNEL]
-#   TITLE           first line of the description (user-facing, e.g. the version label)
-#   TAG             release tag (also the /releases/download/{tag}/ path prefix)
-#   DESKTOP_PREFIX  installer/blockmap filename prefix, e.g. "loak-1.0.58-"
-#   PORTABLE_PREFIX portable archive prefix, e.g. "Loak-" (versionless on releases)
-#   ANDROID_FILE    Android APK asset name (e.g. "Lo.ak.apk")
-#   IOS_FILE        iOS IPA asset name (e.g. "Loak.ipa")
-#   CHANNEL         "stable" (tags) or "nightly" (the fixed nightly tag): picks the
-#                   mobile package-manager deep links. Defaults to "stable".
+# Usage: generate-release-notes.sh TITLE TAG [CHANNEL]
+#   TITLE    first line of the description (user-facing, e.g. the version label)
+#   TAG      release tag (the nightly's fixed tag; stable links use GitHub's `latest`)
+#   CHANNEL  "stable" (tags) or "nightly" (the fixed nightly tag): picks the
+#            asset names and mobile package-manager deep links. Defaults to "stable".
 #
 # Rendered as HTML so the Android row can span both arch columns (markdown tables
-# cannot colspan). Artifact names must match what build-desktop/build-android emit;
-# see the Collect/Upload steps in .github/workflows/build.yml.
+# cannot colspan). Asset names are the fixed ones .github/scripts/fixed-asset-names.sh
+# gives the desktop artifacts, so links keep working from one release to the next.
 set -euo pipefail
 
 title="$1"
 tag="$2"
-dp="$3"   # desktop prefix, includes trailing separator
-pp="$4"   # portable prefix, includes trailing separator
-apk="$5"
-ipa="$6"
-channel="${7:-stable}"
+channel="${3:-stable}"
 
-dl() { printf '<a href="https://github.com/loakapp/loak/releases/download/%s/%s">%s</a>' "$tag" "$1" "$2"; }
+# Stable uses GitHub's `latest` alias, nightly its re-created fixed tag.
+if [[ "$channel" == "stable" ]]; then
+	dl_base="https://github.com/loakapp/loak/releases/latest/download"
+else
+	dl_base="https://github.com/loakapp/loak/releases/download/$tag"
+fi
+dl() { printf '<a href="%s/%s">%s</a>' "$dl_base" "$1" "$2"; }
 
 urlencode() {
 	jq -rn --arg value "$1" '$value | @uri'
@@ -69,9 +67,13 @@ altsource_link() {
 # and an Obtainium filter that selects only nightly APKs (the nightly release is a
 # pre-release; releases are not).
 if [[ "$channel" == "nightly" ]]; then
-	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Lo\.ak-nightly-.*\.apk$' true)"
+	apk="Lo.ak-nightly.apk"
+	ipa="Loak-nightly.ipa"
+	obtainium="$(obtainium_link "eu.depau.loak.nightly" "Lo'ak Nightly" '^Lo\.ak-nightly\.apk$' true)"
 	altsource='https://repo.loak.app/altstore/nightly.json'
 else
+	apk="Lo.ak.apk"
+	ipa="Loak.ipa"
 	obtainium="$(obtainium_link "eu.depau.loak" "Lo'ak" '^Lo\.ak\.apk$' false)"
 	altsource='https://repo.loak.app/altstore/stable.json'
 fi
@@ -85,18 +87,18 @@ $title
 <tbody>
 <tr>
 <td><strong>Linux</strong></td>
-<td>$(dl "${dp}linux-x86_64.AppImage" "AppImage") · $(dl "${dp}linux-amd64.deb" "DEB") · $(dl "${dp}linux-x86_64.rpm" "RPM") · $(dl "${dp}linux-x86_64.flatpak" "Flatpak") · $(dl "${pp}X64-Linux.tar.gz" "tar.gz")</td>
-<td>$(dl "${dp}linux-arm64.AppImage" "AppImage") · $(dl "${dp}linux-arm64.deb" "DEB") · $(dl "${dp}linux-aarch64.rpm" "RPM") · $(dl "${dp}linux-aarch64.flatpak" "Flatpak") · $(dl "${pp}ARM64-Linux.tar.gz" "tar.gz")</td>
+<td>$(dl "Loak-linux-x86_64.AppImage" "AppImage") · $(dl "Loak-linux-amd64.deb" "DEB") · $(dl "Loak-linux-x86_64.rpm" "RPM") · $(dl "Loak-linux-x86_64.flatpak" "Flatpak") · $(dl "Loak-X64-Linux.tar.gz" "tar.gz")</td>
+<td>$(dl "Loak-linux-arm64.AppImage" "AppImage") · $(dl "Loak-linux-arm64.deb" "DEB") · $(dl "Loak-linux-aarch64.rpm" "RPM") · $(dl "Loak-linux-aarch64.flatpak" "Flatpak") · $(dl "Loak-ARM64-Linux.tar.gz" "tar.gz")</td>
 </tr>
 <tr>
 <td><strong>macOS</strong></td>
-<td>$(dl "${dp}mac-x64.dmg" "DMG") · $(dl "${dp}mac-x64.zip" "ZIP")</td>
-<td>$(dl "${dp}mac-arm64.dmg" "DMG") · $(dl "${dp}mac-arm64.zip" "ZIP")</td>
+<td>$(dl "Loak-mac-x64.dmg" "DMG") · $(dl "Loak-mac-x64.zip" "ZIP")</td>
+<td>$(dl "Loak-mac-arm64.dmg" "DMG") · $(dl "Loak-mac-arm64.zip" "ZIP")</td>
 </tr>
 <tr>
 <td><strong>Windows</strong></td>
-<td>$(dl "${dp}win-x64.exe" "EXE") · $(dl "${dp}win-x64.msi" "MSI") · $(dl "${pp}X64-Windows.zip" "zip")</td>
-<td>$(dl "${dp}win-arm64.exe" "EXE") · $(dl "${dp}win-arm64.msi" "MSI") · $(dl "${pp}ARM64-Windows.zip" "zip")</td>
+<td>$(dl "Loak-win-x64.exe" "EXE") · $(dl "Loak-win-x64.msi" "MSI") · $(dl "Loak-X64-Windows.zip" "zip")</td>
+<td>$(dl "Loak-win-arm64.exe" "EXE") · $(dl "Loak-win-arm64.msi" "MSI") · $(dl "Loak-ARM64-Windows.zip" "zip")</td>
 </tr>
 <tr>
 <td><strong>Android</strong></td>
@@ -114,18 +116,20 @@ builds (tar.gz/zip) don't. \`.blockmap\` and channel \`.yml\` files are auto-upd
 metadata, not downloads.
 EOF
 
-# Nightly builds also carry a .flatpak bundle, but the feed's one branch is what
-# `flatpak update` offers, so only releases are added to it: repo.loak.app serves the
-# OCI index `create-release` attaches; the images live in GHCR.
-if [[ "$channel" == "stable" ]]; then
-	cat <<'EOF'
+# Stable and nightly are separate apps in one Flatpak remote, so each `flatpak update`
+# follows its own app id; the remote itself is the same.
+if [[ "$channel" == "nightly" ]]; then
+	app_id=eu.depau.loak.nightly
+else
+	app_id=eu.depau.loak
+fi
+cat <<EOF
 
-**Flatpak repository** (updates with releases; Flathub provides the runtime):
+**Flatpak repository** (updates with releases and nightlies; Flathub provides the runtime):
 
-```
+\`\`\`
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists loak https://repo.loak.app/flatpak/loak.flatpakrepo
-flatpak install --user loak eu.depau.loak
-```
+flatpak install --user loak $app_id
+\`\`\`
 EOF
-fi

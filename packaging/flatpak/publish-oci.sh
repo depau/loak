@@ -5,14 +5,21 @@
 # Usage:
 #   packaging/flatpak/publish-oci.sh --bundles DIR --version VERSION \
 #       --repository OWNER/REPO [--registry ghcr.io] [--index-dir DIR] \
+#       [--app-id ID] [--branch BRANCH] [--tag-prefix PREFIX] \
 #       [--arches "x86_64 aarch64"] [--skip-push]
 #
-# Each `loak-*-linux-<arch>.flatpak` bundle is imported into a throwaway OSTree
-# repository and exported as a single-image OCI layout with `flatpak build-bundle
-# --oci`. The image is pushed with skopeo (already logged in) to
-# `docker://<registry>/<repository>:<version>-<arch>`. The registry's stored
-# manifest and config are then read back, so the index carries the digest the
-# registry actually serves, not the local layout's.
+# Each `Loak-linux-<arch>.flatpak` (or the older `loak-*-linux-<arch>.flatpak`)
+# bundle is imported into a throwaway OSTree repository and exported as a
+# single-image OCI layout with `flatpak build-bundle --oci`. The image is pushed
+# with skopeo (already logged in) to
+# `docker://<registry>/<repository>:<prefix><version>-<arch>`; the nightly passes
+# `--tag-prefix nightly-` so its tags can never collide with a release's. The
+# registry's stored manifest and config are then read back, so the index carries
+# the digest the registry actually serves, not the local layout's.
+#
+# `--app-id` and `--branch` are the bundle's Flatpak ref (`app/<id>/<arch>/<branch>`).
+# Stable and nightly are separate app ids sharing one image repository: the index
+# is merged by ref, so `update-index.py` keeps both apps side by side.
 #
 # The index is written to `<index-dir>/index/static`; `--skip-push` keeps it local
 # (useful to test the layout and the index without a registry).
@@ -20,6 +27,8 @@ set -euo pipefail
 trap 'echo "publish-oci.sh: line $LINENO: \"$BASH_COMMAND\" failed (exit $?)" >&2' ERR
 
 APP_ID=eu.depau.loak
+BRANCH=stable
+TAG_PREFIX=""
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BUNDLES=""
@@ -36,9 +45,12 @@ while [ $# -gt 0 ]; do
 		--repository) REPOSITORY="${2:?--repository needs a value}"; shift 2 ;;
 		--registry) REGISTRY="${2:?--registry needs a value}"; shift 2 ;;
 		--index-dir) INDEX_DIR="${2:?--index-dir needs a value}"; shift 2 ;;
+		--app-id) APP_ID="${2:?--app-id needs a value}"; shift 2 ;;
+		--branch) BRANCH="${2:?--branch needs a value}"; shift 2 ;;
+		--tag-prefix) TAG_PREFIX="${2:?--tag-prefix needs a value}"; shift 2 ;;
 		--arches) ARCHES="${2:?--arches needs a value}"; shift 2 ;;
 		--skip-push) PUSH=0; shift ;;
-		-h | --help) sed -n '2,26p' "$0"; exit 0 ;;
+		-h | --help) sed -n '2,25p' "$0"; exit 0 ;;
 		*) echo "unknown argument: $1" >&2; exit 2 ;;
 	esac
 done
@@ -64,7 +76,7 @@ index_push() {
 	if [ "$PUSH" = 0 ]; then
 		python3 "$HERE/update-index.py" \
 			--oci-dir "$oci" --index "$INDEX" --repository "$REPOSITORY" \
-			--registry "$REGISTRY" --tags "$tag"
+			--registry "$REGISTRY" --app-id "$APP_ID" --tags "$tag"
 		return
 	fi
 
@@ -100,14 +112,15 @@ index_push() {
 EOF
 	python3 "$HERE/update-index.py" \
 		--oci-dir "$pushed" --index "$INDEX" --repository "$REPOSITORY" \
-		--registry "$REGISTRY" --tags "$tag"
+		--registry "$REGISTRY" --app-id "$APP_ID" --tags "$tag"
 }
 
 for arch in $ARCHES; do
 	bundle="$(find "$BUNDLES" -maxdepth 1 -type f \
-		-name "loak-*-linux-$arch.flatpak" | head -n 1)"
+		\( -name "Loak-linux-$arch.flatpak" -o -name "loak-*-linux-$arch.flatpak" \) |
+		head -n 1)"
 	[ -n "$bundle" ] || {
-		echo "error: no loak-*-linux-$arch.flatpak in $BUNDLES" >&2
+		echo "error: no Loak-linux-$arch.flatpak in $BUNDLES" >&2
 		exit 1
 	}
 
@@ -115,8 +128,8 @@ for arch in $ARCHES; do
 	oci="$WORK/$APP_ID-$arch.oci"
 	ostree --repo="$repo" init --mode=archive-z2
 	flatpak build-import-bundle "$repo" "$bundle"
-	flatpak build-bundle --oci --arch="$arch" "$repo" "$oci" "$APP_ID" stable
-	index_push "$oci" "$arch" "$VERSION-$arch"
+	flatpak build-bundle --oci --arch="$arch" "$repo" "$oci" "$APP_ID" "$BRANCH"
+	index_push "$oci" "$arch" "$TAG_PREFIX$VERSION-$arch"
 done
 
 echo "wrote $INDEX"

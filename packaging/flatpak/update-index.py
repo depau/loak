@@ -10,6 +10,11 @@ images already in the file (one entry per architecture).
 The index is what makes the registry movable: the images live at
 `<Registry>/v2/<Name>/manifests/<Digest>`, so changing GHCR ownership only
 requires a new index, not new Flatpak remotes.
+
+One index can carry several apps: entries are keyed by their
+`org.flatpak.ref` (the app id, arch and branch), so the stable
+`eu.depau.loak` and nightly `eu.depau.loak.nightly` images coexist under one
+repository name for a single Flatpak remote.
 """
 
 import argparse
@@ -103,10 +108,21 @@ def main() -> None:
 	parser.add_argument(
 		"--tags", nargs="*", default=[], help="tags to associate with the image"
 	)
+	parser.add_argument(
+		"--app-id",
+		help="expected Flatpak app id (app/<id>/<arch>/<branch>); the image's "
+		"org.flatpak.ref label must name it",
+	)
 	args = parser.parse_args()
 
 	digest, manifest, config = read_oci_layout(args.oci_dir)
 	image = make_image(digest, manifest, config, args.tags)
+
+	ref = image["Labels"]["org.flatpak.ref"]
+	if args.app_id and not ref.startswith(f"app/{args.app_id}/"):
+		raise SystemExit(
+			f"error: the OCI image is {ref}, not app/{args.app_id}/<arch>/<branch>"
+		)
 
 	if args.index.exists():
 		index = read_json(args.index)
@@ -125,7 +141,6 @@ def main() -> None:
 		results.append(result)
 	images = result.setdefault("Images", [])
 
-	ref = image["Labels"]["org.flatpak.ref"]
 	images[:] = [
 		existing
 		for existing in images

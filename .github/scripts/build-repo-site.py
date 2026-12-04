@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds repo.loak.app from Lo'ak's GitHub releases: the feeds apps and package managers
-read, and stable download links for the website.
+read.
 
     build-repo-site.py OUTDIR
 
@@ -8,10 +8,14 @@ Rebuilt whole on every deploy (the latest release and the `nightly` release are 
 state), so it can be redeployed at any time:
 
     /altstore/stable.json, /altstore/nightly.json   AltSources (the releases' app-repo.json)
-    /flatpak/loak.flatpakrepo, /flatpak/index/static  the Flatpak OCI remote (stable only)
-    /{stable,nightly}/<key>       302 to that release's asset, e.g. /stable/android.apk
-    /{stable,nightly}/            302 to the release page
+    /flatpak/loak.flatpakrepo, /flatpak/index/static  the Flatpak OCI remote: the latest
+                                                   release's index (eu.depau.loak) merged
+                                                   with the nightly's (eu.depau.loak.nightly)
     /{stable,nightly}/release.json  {"version", "date", "url"}
+    /{stable,nightly}/              302 to the release page
+
+Downloads are not redirected here: the website links GitHub release assets directly, under
+names that do not carry a version (see .github/scripts/fixed-asset-names.sh).
 
 Needs the GitHub CLI with GH_TOKEN, and GITHUB_REPOSITORY (default loakapp/loak).
 """
@@ -42,61 +46,88 @@ def release(tag: str | None) -> dict | None:
 		raise
 
 
-def asset_key(name: str) -> str | None:
-	"""The stable name a download goes by on repo.loak.app, or None for metadata files."""
-	if name.endswith(".blockmap"):
-		return None
-	if name.endswith(".apk"):
-		return "android.apk"
-	if name.endswith(".ipa"):
-		return "ios.ipa"
-	# installers and Flatpak bundles: loak-<version>-linux-x86_64.AppImage -> linux-x86_64.AppImage
-	if match := re.fullmatch(r"loak-\d+\.\d+\.\d+-(.+)", name):
-		return match.group(1)
-	# portable archives: Loak-[nightly-<date>-<sha>-]X64-Linux.tar.gz -> X64-Linux.tar.gz
-	if match := re.fullmatch(r"Loak-(?:nightly-\d+-[0-9a-f]+-)?((?:X64|ARM64)-\w+\.(?:tar\.gz|zip))", name):
-		return match.group(1)
-	return None
-
-
-def version_of(rel: dict) -> str:
+def version_of(rel: dict, altsource: pathlib.Path) -> str:
 	if match := re.fullmatch(r"v(\d+\.\d+\.\d+)", rel["tag_name"]):
 		return match.group(1)
-	# the nightly's tag is `nightly`: its installers carry the version
+	# Older nightlies put the version in their installer names; the fixed names do not.
 	for asset in rel["assets"]:
 		if match := re.fullmatch(r"loak-(\d+\.\d+\.\d+)-.+", asset["name"]):
 			return match.group(1)
-	return ""
+	# The AltSource is built from the IPA, so its version is the nightly's.
+	try:
+		source = json.loads(altsource.read_text())
+		return source["apps"][0]["versions"][0]["version"]
+	except (OSError, ValueError, KeyError, IndexError):
+		return ""
 
 
-def channel(out: pathlib.Path, name: str, rel: dict, redirects: list[str]) -> None:
+def channel(
+	out: pathlib.Path, name: str, rel: dict, redirects: list[str], flatpak: pathlib.Path
+) -> pathlib.Path | None:
+	"""Writes one channel's metadata and returns its Flatpak index, if it has one."""
 	(out / name).mkdir(parents=True, exist_ok=True)
-	info = {"version": version_of(rel), "date": rel["published_at"], "url": rel["html_url"]}
-	(out / name / "release.json").write_text(json.dumps(info, indent=2) + "\n")
-	keys = {}
-	for asset in rel["assets"]:
-		key = asset_key(asset["name"])
-		if key and key not in keys:
-			keys[key] = asset["browser_download_url"]
-	redirects += [f"/{name}/{key} {url} 302" for key, url in sorted(keys.items())]
-	redirects += [f"/{name} {rel['html_url']} 302", f"/{name}/ {rel['html_url']} 302"]
-
 	assets = {asset["name"] for asset in rel["assets"]}
+	altsource = out / "altstore" / f"{name}.json"
 	if "app-repo.json" in assets:
 		gh("release", "download", rel["tag_name"], "--repo", REPO, "--pattern", "app-repo.json",
-			"--output", str(out / "altstore" / f"{name}.json"), "--clobber")
-	if name == "stable" and "flatpak-index.json" in assets:
-		gh("release", "download", rel["tag_name"], "--repo", REPO, "--pattern", "flatpak-index.json",
-			"--output", str(out / "flatpak" / "index" / "static"), "--clobber")
-		(out / "flatpak" / "loak.flatpakrepo").write_text(
-			"[Flatpak Repo]\n"
-			"Title=Lo'ak\n"
-			"Comment=Lo'ak releases\n"
-			"Description=The official Flatpak repository of Lo'ak, a music player for "
-			"(Open)Subsonic servers\n"
-			"Homepage=https://loak.app\n"
-			f"Url=oci+{SITE}/flatpak\n"
-		)
+			"--output", str(altsource), "--clobber")
+
+	info = {"version": version_of(rel, altsource), "date": rel["published_at"], "url": rel["html_url"]}
+	(out / name / "release.json").write_text(json.dumps(info, indent=2) + "\n")
+	redirects += [f"/{name} {rel['html_url']} 302", f"/{name}/ {rel['html_url']} 302"]
+
+	if "flatpak-index.json" not in assets:
+		return None
+	index = flatpak / f"{name}.json"
+	gh("release", "download", rel["tag_name"], "--repo", REPO, "--pattern", "flatpak-index.json",
+		"--output", str(index), "--clobber")
+	return index
+
+
+def merge_flatpak(out: pathlib.Path, indexes: list[pathlib.Path]) -> None:
+	"""Serves one Flatpak remote carrying every channel's app, keyed by its Flatpak ref."""
+	if not indexes:
+		return
+
+	registry = None
+	results: dict[str, dict[tuple[str, str], dict]] = {}
+	for path in indexes:
+		index = json.loads(path.read_text())
+		current = index.get("Registry")
+		if registry is None:
+			registry = current
+		elif current != registry:
+			# The format has one registry per index: merging two would point some images
+			# at a host that does not serve them.
+			raise SystemExit(
+				f"error: {path} names registry {current!r}, not {registry!r}"
+			)
+		for result in index.get("Results") or []:
+			name = result.get("Name") or ""
+			images = results.setdefault(name, {})
+			for image in result.get("Images") or []:
+				labels = image.get("Labels") or {}
+				key = (image.get("Architecture", ""), labels.get("org.flatpak.ref", ""))
+				images.setdefault(key, image)
+
+	merged = {
+		"Registry": registry,
+		"Results": [
+			{"Name": name, "Images": [results[name][key] for key in sorted(results[name])]}
+			for name in sorted(results)
+		],
+	}
+	(out / "flatpak" / "index").mkdir(parents=True, exist_ok=True)
+	(out / "flatpak" / "index" / "static").write_text(json.dumps(merged, indent=2) + "\n")
+	(out / "flatpak" / "loak.flatpakrepo").write_text(
+		"[Flatpak Repo]\n"
+		"Title=Lo'ak\n"
+		"Comment=Lo'ak releases and nightlies\n"
+		"Description=The official Flatpak repository of Lo'ak, a music player for "
+		"(Open)Subsonic servers\n"
+		"Homepage=https://loak.app\n"
+		f"Url=oci+{SITE}/flatpak\n"
+	)
 
 
 INDEX = """<!doctype html>
@@ -119,8 +150,9 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 <ul>
 <li>AltStore, SideStore, LiveContainer: <code>https://repo.loak.app/altstore/stable.json</code>
 (nightly: <code>https://repo.loak.app/altstore/nightly.json</code>)</li>
-<li>Flatpak: <code>https://repo.loak.app/flatpak/loak.flatpakrepo</code></li>
-<li>Latest downloads: <a href="/stable/">stable</a>, <a href="/nightly/">nightly</a></li>
+<li>Flatpak: <code>https://repo.loak.app/flatpak/loak.flatpakrepo</code>
+(stable <code>eu.depau.loak</code>, nightly <code>eu.depau.loak.nightly</code>)</li>
+<li>Latest release notes: <a href="/stable/">stable</a>, <a href="/nightly/">nightly</a></li>
 </ul>
 </body>
 </html>
@@ -136,14 +168,21 @@ HEADERS = """/*
 def main() -> None:
 	out = pathlib.Path(sys.argv[1])
 	(out / "altstore").mkdir(parents=True, exist_ok=True)
-	(out / "flatpak" / "index").mkdir(parents=True, exist_ok=True)
+	flatpak = out / "flatpak"
+	(flatpak / "index").mkdir(parents=True, exist_ok=True)
 	redirects: list[str] = []
+	indexes: list[pathlib.Path] = []
 	for name, tag in (("stable", None), ("nightly", "nightly")):
 		if rel := release(tag):
-			channel(out, name, rel, redirects)
+			if index := channel(out, name, rel, redirects, flatpak):
+				indexes.append(index)
 		else:
 			print(f"no {name} release yet", file=sys.stderr)
-	(out / "_redirects").write_text("\n".join(redirects) + "\n")
+	merge_flatpak(out, indexes)
+	for index in indexes:
+		index.unlink()
+	if redirects:
+		(out / "_redirects").write_text("\n".join(redirects) + "\n")
 	(out / "_headers").write_text(HEADERS)
 	(out / "index.html").write_text(INDEX)
 	for path in sorted(out.rglob("*")):

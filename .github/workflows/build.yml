@@ -121,9 +121,10 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
           ./gradlew :loakApp:packageRelease --stacktrace
-          mv loakApp/build/outputs/apk/**/*.apk ./
+          # apostrophe-free asset name: releases/latest/download/Lo.ak.apk
+          mv loakApp/build/outputs/apk/**/*.apk "Lo.ak.apk"
           rm release.keystore
-          .github/scripts/upload-sentry-mapping.sh "Lo'ak.apk"
+          .github/scripts/upload-sentry-mapping.sh "Lo.ak.apk"
 
       - name: Build with Gradle (nightly)
         id: build_nightly
@@ -140,10 +141,11 @@ jobs:
           echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
           ./gradlew :loakApp:packageRelease --stacktrace
           mkdir -p nightly
-          nightly_apk="Lo.ak-nightly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk"
-          mv loakApp/build/outputs/apk/**/*.apk "nightly/$nightly_apk"
+          # Fixed name: releases/download/nightly/Lo.ak-nightly.apk always resolves to the
+          # newest nightly (the release and tag are re-created on every main push).
+          mv loakApp/build/outputs/apk/**/*.apk "nightly/Lo.ak-nightly.apk"
           rm release.keystore
-          .github/scripts/upload-sentry-mapping.sh "nightly/$nightly_apk"
+          .github/scripts/upload-sentry-mapping.sh "nightly/Lo.ak-nightly.apk"
 
       - name: Build with Gradle (debug)
         id: build_debug
@@ -542,6 +544,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends flatpak ostree
           packaging/flatpak/build-bundle.sh --version "$LOAK_VERSION"
 
+      # Downloads link GitHub release assets directly, so every installer, Flatpak bundle
+      # and block map drops the version from its name (generate-update-yml then writes a
+      # manifest pointing at those names).
+      - name: Give downloadable assets fixed names
+        shell: bash
+        run: .github/scripts/fixed-asset-names.sh dist
+
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v6
         with:
@@ -565,6 +574,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      packages: write # push the nightly's Flatpak OCI images to GHCR
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -625,10 +635,9 @@ jobs:
           path: artifacts/release-assets-windows
           merge-multiple: true
 
-      # Portable archives cannot self-update and are renamed below. Keep them out
-      # of the installer manifest so every listed URL remains valid. Flatpak bundles
-      # are not Nucleus installers either; nightlies keep them as an asset but stay
-      # off the feed.
+      # Portable archives cannot self-update. Keep them out of the installer manifest so
+      # every listed URL remains valid. Flatpak bundles are not Nucleus installers either:
+      # they are published to the Flatpak OCI remote below (and still shipped as assets).
       - name: Exclude portable archives from nightly metadata
         shell: bash
         run: |
@@ -659,6 +668,32 @@ jobs:
             -exec mv {} artifacts/release-assets-portable/ \;
           rmdir artifacts/portable-assets
 
+      # The nightly is its own Flatpak app (eu.depau.loak.nightly) in the same GHCR image
+      # repository as releases; the tag prefix keeps its tags clear of release versions.
+      # The index rides along as a release asset, which repo.loak.app merges with the
+      # latest release's index into one remote. The package must be public after its
+      # first push: a private GHCR package makes every Flatpak client's pull fail 401.
+      - name: Install Flatpak publishing tools
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak ostree skopeo
+
+      - name: Publish nightly Flatpak OCI images
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+          packaging/flatpak/publish-oci.sh \
+            --bundles artifacts/release-assets-flatpak \
+            --version "${{ needs.version.outputs.version }}" \
+            --repository "${GITHUB_REPOSITORY,,}" \
+            --app-id eu.depau.loak.nightly \
+            --tag-prefix nightly- \
+            --index-dir artifacts/flatpak-index
+          cp artifacts/flatpak-index/index/static flatpak-index.json
+
       - name: Tag and create nightly release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -666,26 +701,9 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
 
-          # Per-build unique token: every main push rebuilds over the same `nightly`
-          # tag, so give the assets a date+sha so parallel installs never collide
-          # and users can tell which build they grabbed. Derive it from the Android
-          # APK's name (built as Lo.ak-nightly-<date>-<sha>.apk in build-android) so
-          # every asset shares one token even if the build and publish runs straddle
-          # a UTC day boundary.
-          token="$(basename nightly/*.apk .apk)"
-          token="${token#Lo.ak-}"
-
-          # Installers already carry the unique, monotonic nightly version. Portable archives
-          # are versionless, so add the same human-readable token used by the APK.
-          for f in artifacts/release-assets-*/Loak-*-Linux.tar.gz \
-                   artifacts/release-assets-*/Loak-*-Windows.zip; do
-            [ -e "$f" ] || continue
-            dir="${f%/*}"
-            name="${f##*/}"
-            mv "$f" "$dir/${name/Loak-/Loak-${token}-}"
-          done
-
-          FILES=( nightly/* ios/* artifacts/update-yml/* )
+          # Every asset has a version-free name, so a release download URL
+          # (releases/download/nightly/<name>) always resolves to the newest build.
+          FILES=( nightly/* ios/* artifacts/update-yml/* flatpak-index.json )
           while IFS= read -r -d '' f; do
             case "$f" in
               *.yml|*.yaml) ;;
@@ -707,10 +725,6 @@ jobs:
             .github/scripts/generate-release-notes.sh \
               "Nightly build of \`main\` (${GITHUB_SHA::7})." \
               nightly \
-              "loak-${{ needs.version.outputs.version }}-" \
-              "Loak-${token}-" \
-              "Lo.ak-${token}.apk" \
-              "Loak-nightly.ipa" \
               "nightly"
           )"
 
@@ -832,8 +846,7 @@ jobs:
           rmdir artifacts/portable-assets
 
       # Body with the per-platform download table: rendered as HTML so the Android
-      # row can span both arch columns. The APK GitHub actually serves is the
-      # apostrophe-stripped asset name (Lo'ak.apk is uploaded as Lo.ak.apk).
+      # row can span both arch columns. Assets use fixed, version-free names.
       # Written to a file: the HTML anchor tags contain double quotes, which would
       # break shell quoting if inlined as an expression.
       - name: Generate release description
@@ -843,10 +856,6 @@ jobs:
             .github/scripts/generate-release-notes.sh \
               "Lo'ak ${{ needs.version.outputs.version }}" \
               "${{ github.ref_name }}" \
-              "loak-${{ needs.version.outputs.version }}-" \
-              "Loak-" \
-              "Lo.ak.apk" \
-              "Loak.ipa" \
               "stable"
           )"
           printf '%s\n' "$notes" > release-notes.md
@@ -896,6 +905,7 @@ jobs:
             --bundles artifacts/release-assets-flatpak \
             --version "${{ needs.version.outputs.version }}" \
             --repository "${GITHUB_REPOSITORY,,}" \
+            --app-id eu.depau.loak \
             --index-dir artifacts/flatpak-index
           cp artifacts/flatpak-index/index/static flatpak-index.json
 

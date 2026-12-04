@@ -85,20 +85,23 @@ supported: it requires Apple notarization.
 Installers for Linux, macOS and Windows are attached to the [latest release][LATEST_RELEASE].
 The packaged desktop app updates itself; the portable tar.gz/zip archives don't.
 
-On Linux, Lo'ak also has a Flatpak repository (releases only), with Flathub providing
-the runtime:
+On Linux, Lo'ak also has a Flatpak repository serving the stable release and the
+nightly as two apps, with Flathub providing the runtime:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists loak https://repo.loak.app/flatpak/loak.flatpakrepo
-flatpak install --user loak eu.depau.loak
+
+flatpak install --user loak eu.depau.loak         # stable
+flatpak install --user loak eu.depau.loak.nightly # nightly, installs alongside
 flatpak run eu.depau.loak
 ```
 
-Every release also attaches a one-file `.flatpak` bundle, which adds Flathub for
-the runtime by itself; it is a single install, so add the repository above to
-update it. Flatpak updates arrive with `flatpak update`; the in-app updater stays
-off inside the sandbox.
+Both update with `flatpak update`; the in-app updater stays off inside the sandbox.
+
+Every release and nightly also attaches a one-file `.flatpak` bundle, which adds
+Flathub for the runtime by itself; it is a single install, so add the repository
+above to update it.
 
 ## Contributing
 
@@ -108,7 +111,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to see how you can help out!
 
 [ADD_TO_OBTAINIUM]: https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D
 
-[ADD_NIGHTLY_TO_OBTAINIUM]: https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak-nightly-.%2A%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D
+[ADD_NIGHTLY_TO_OBTAINIUM]: https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELo%5C%5C%5C%5C.ak-nightly%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D
 
 [ALTSOURCE]: #ios-altstore-classic--sidestore--livecontainer
 
