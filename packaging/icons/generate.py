@@ -31,6 +31,10 @@ TILE = "#005CAB"
 GLYPH = "#C2D1FF"
 GLYPH_DARK = "#79B0FF"
 WHITE = "#FFFFFF"
+PREVIEW_GLYPH = "#DEE5FF"
+STRIPE_LIGHT = "#3A4560"
+STRIPE_DARK = "#2B3449"
+STRIPES = "url(#stripes)"
 
 
 def fit(size: float, frac: float) -> str:
@@ -51,10 +55,17 @@ def fit(size: float, frac: float) -> str:
 def svg(fg: str, frac: float, bg: str | None = None, inset: float = 0, radius: float = 0) -> str:
 	"""The mark on a 1024 canvas, over a tile inset from its edges with rounded corners."""
 	side = 1024 - 2 * inset
+	width = side * 0.09 * 2 ** 0.5
+	pattern = (
+		f'<defs><pattern id="stripes" patternUnits="userSpaceOnUse" width="{width * 2}" height="1024" '
+		f'patternTransform="rotate(45)"><rect width="{width * 2}" height="1024" fill="{STRIPE_DARK}"/>'
+		f'<rect width="{width}" height="1024" fill="{STRIPE_LIGHT}"/></pattern></defs>'
+	) if bg == STRIPES else ""
 	tile = f'<rect x="{inset}" y="{inset}" width="{side}" height="{side}" rx="{radius}" fill="{bg}"/>' if bg else ""
+	mark = f'<path d="{fit(1024, frac)}" fill="{fg}"/>' if frac else ""
 	return (
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
-		f'{tile}<path d="{fit(1024, frac)}" fill="{fg}"/></svg>'
+		f'{pattern}{tile}{mark}</svg>'
 	)
 
 
@@ -66,6 +77,7 @@ def png(image: str, px: int) -> bytes:
 
 def write(path: str, data: bytes | str) -> None:
 	target = ROOT / path
+	target.parent.mkdir(parents=True, exist_ok=True)
 	target.write_bytes(data.encode() if isinstance(data, str) else data)
 	print(path)
 
@@ -103,6 +115,21 @@ def main() -> None:
 		convert(png(svg(GLYPH, 0.49, TILE, 24, 488), 144), "webp:-"),
 	)
 
+
+	# Pre-release launchers share a separate foreground; themed icons keep the original mask.
+	write(f"{res}/drawable/ic_launcher_preview_foreground.xml", vector(108, PREVIEW_GLYPH, fit(108, 0.4)))
+	write(f"{res}/drawable-nodpi/ic_launcher_preview_background.png", png(svg(WHITE, 0, STRIPES), 432))
+	adaptive = (
+		'<?xml version="1.0" encoding="utf-8"?>\n'
+		'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+		'\t<background android:drawable="@drawable/ic_launcher_preview_background" />\n'
+		'\t<foreground android:drawable="@drawable/ic_launcher_preview_foreground" />\n'
+		'\t<monochrome android:drawable="@drawable/ic_launcher_foreground" />\n'
+		'</adaptive-icon>\n'
+	)
+	for name, inset, radius in (("ic_launcher_preview", 40, 150), ("ic_launcher_preview_round", 24, 488)):
+		write(f"{res}/mipmap-anydpi-v26/{name}.xml", adaptive)
+		write(f"{res}/mipmap-xxhdpi/{name}.webp", convert(png(svg(PREVIEW_GLYPH, 0.49, STRIPES, inset, radius), 144), "webp:-"))
 	# the in-app brand icon (Icons.Brand.Loak)
 	write("loak/src/commonMain/valkyrieResources/brand/ic_loak.xml", vector(24, WHITE, fit(24, 0.84)))
 
@@ -121,6 +148,13 @@ def main() -> None:
 	# stores: Play and the sideloading source want the full square
 	write("fastlane/metadata/android/en-US/images/icon.png", png(svg(GLYPH, 0.55, TILE), 256))
 
+
+	# The preview icon uses a separate flat catalog entry; dark/tinted artwork is unchanged.
+	preview_ios = "iosApp/iosApp/Assets.xcassets/AppIconPreview.appiconset"
+	write(f"{preview_ios}/Contents.json", (ROOT / ios / "Contents.json").read_bytes())
+	write(f"{preview_ios}/light.png", convert(png(svg(PREVIEW_GLYPH, 0.55, STRIPES), 1024), *opaque))
+	write(f"{preview_ios}/dark.png", png(svg(GLYPH_DARK, 0.55), 1024))
+	write(f"{preview_ios}/tinted.png", convert(png(svg(WHITE, 0.55, "#000000"), 1024), *opaque))
 	# desktop: a macOS-shaped tile for the window, the Linux launchers and Flatpak
 	tile = svg(GLYPH, 0.44, TILE, 100, 185)
 	for path, px in (
@@ -144,6 +178,31 @@ def main() -> None:
 		"loakDesktop/icons/loak.ico",
 		convert(
 			png(svg(GLYPH, 0.56, TILE, 0, 220), 256),
+			"-define", "icon:auto-resize=256,128,64,48,32,16", "ico:-",
+		),
+	)
+
+	preview_tile = svg(PREVIEW_GLYPH, 0.44, STRIPES, 100, 185)
+	for path, px in (
+		("loakDesktop/icons/loak-preview.png", 256),
+		("loakDesktop/src/desktopMain/resources/icons/loak-preview.png", 256),
+		("packaging/flatpak/icons/64x64-preview.png", 64),
+		("packaging/flatpak/icons/128x128-preview.png", 128),
+	):
+		write(path, png(preview_tile, px))
+	preview_icns = b"".join(
+		kind + struct.pack(">I", len(data) + 8) + data
+		for kind, px in (
+			(b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024),
+			(b"ic11", 32), (b"ic12", 64), (b"ic13", 256), (b"ic14", 512),
+		)
+		for data in [png(preview_tile, px)]
+	)
+	write("loakDesktop/icons/macos/AppIconPreview.icns", b"icns" + struct.pack(">I", len(preview_icns) + 8) + preview_icns)
+	write(
+		"loakDesktop/icons/loak-preview.ico",
+		convert(
+			png(svg(PREVIEW_GLYPH, 0.56, STRIPES, 0, 220), 256),
 			"-define", "icon:auto-resize=256,128,64,48,32,16", "ico:-",
 		),
 	)

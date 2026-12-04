@@ -28,6 +28,8 @@ extensions.configure<ApplicationExtension> {
 		targetSdk = libs.versions.android.targetSdk.get().toInt()
 		versionCode = loakVersionCode
 		versionName = loakVersion
+		manifestPlaceholders["launcherIcon"] = if (loakChannel == "stable") "ic_launcher" else "ic_launcher_preview"
+		manifestPlaceholders["launcherRoundIcon"] = if (loakChannel == "stable") "ic_launcher_round" else "ic_launcher_preview_round"
 
 		// the user flows (src/androidTest): crash reporting off, a fresh install per flow
 		testInstrumentationRunner = "eu.depau.loak.androidApp.UserFlowsRunner"
@@ -77,6 +79,8 @@ extensions.configure<ApplicationExtension> {
 		getByName("debug") {
 			applicationIdSuffix = ".debug"
 			resValue("string", "app_name", "Loak Dev")
+			manifestPlaceholders["launcherIcon"] = "ic_launcher_preview"
+			manifestPlaceholders["launcherRoundIcon"] = "ic_launcher_preview_round"
 		}
 
 		// The release build (R8 and all) installable next to the others, for running the

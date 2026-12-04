@@ -21,6 +21,7 @@ val variantSuffix = when (loakChannel) {
 }
 val desktopPackageName = "Loak$variantSuffix"
 val desktopBundleSuffix = if (variantSuffix.isEmpty()) "" else ".${loakChannel}"
+val iconSuffix = if (loakChannel == "stable") "" else "-preview"
 
 kotlin {
 	jvm("desktop") {
@@ -178,10 +179,10 @@ nucleus.application {
 			startupWMClass = desktopPackageName
 			// the 256px rendering of icons/macos/AppIcon.icns (iconutil -c iconset); Linux
 			// desktops don't shape app icons, so it carries its own rounded square
-			iconFile.set(project.file("icons/loak.png"))
+			iconFile.set(project.file("icons/loak$iconSuffix.png"))
 		}
 		windows {
-			iconFile.set(project.file("icons/loak.ico"))
+			iconFile.set(project.file("icons/loak$iconSuffix.ico"))
 			menuGroup = if (variantSuffix.isEmpty()) "Lo'ak" else "Lo'ak $variantSuffix"
 			if (variantSuffix.isNotEmpty()) {
 				nsis { shortcutName = "Loak $variantSuffix" }
@@ -190,10 +191,9 @@ nucleus.application {
 		}
 		macOS {
 			bundleID = "eu.depau.loak.desktopapp$desktopBundleSuffix"
-			// AppIcon.icns is the pre-rendered fallback for macOS < 26; on 26 the plugin compiles
-			// the Icon Composer icon into Assets.car with actool (Xcode 26+)
-			iconFile.set(project.file("icons/macos/AppIcon.icns"))
-			layeredIconDir.set(rootProject.layout.projectDirectory.dir("iosApp/iosApp/AppIcon.icon"))
+			// Stable uses the layered Icon Composer asset on macOS 26+; preview uses its ICNS.
+			iconFile.set(project.file(if (iconSuffix.isEmpty()) "icons/macos/AppIcon.icns" else "icons/macos/AppIconPreview.icns"))
+			if (iconSuffix.isEmpty()) layeredIconDir.set(rootProject.layout.projectDirectory.dir("iosApp/iosApp/AppIcon.icon"))
 		}
 	}
 }

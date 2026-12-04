@@ -5,6 +5,7 @@ LOAK_PRODUCT_NAME=Lo'ak
 // The in-app brand name (shared Compose "app_name") stays "Lo'ak".
 LOAK_DISPLAY_NAME=Loak Dev
 LOAK_PRODUCT_BUNDLE_IDENTIFIER=eu.depau.loak.dev
+LOAK_APP_ICON=AppIconPreview
 
 LOAK_PROJECT_VERSION=1.0.0
 LOAK_PROJECT_BUILD_VERSION=1

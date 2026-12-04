@@ -204,7 +204,9 @@ fun main(args: Array<String>) {
 }
 
 private fun loadIcon(): BitmapPainter? =
-	Thread.currentThread().contextClassLoader?.getResourceAsStream("icons/loak.png")?.use {
+	Thread.currentThread().contextClassLoader?.getResourceAsStream(
+		if (LOAK_APP_NAME == "Lo'ak") "icons/loak.png" else "icons/loak-preview.png"
+	)?.use {
 		BitmapPainter(Image.makeFromEncoded(it.readAllBytes()).toComposeImageBitmap())
 	}
 

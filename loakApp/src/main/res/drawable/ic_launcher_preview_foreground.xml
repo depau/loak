@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by packaging/icons/generate.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="108dp"
+	android:height="108dp"
+	android:viewportWidth="108"
+	android:viewportHeight="108">
+	<path
+		android:fillColor="#DEE5FF"
+		android:pathData="M45.23 37.12A2.3 2.3 0 0 1 47.4 35.61L72.32 35.61A2.3 2.3 0 0 1 74.48 38.7L72.25 44.83A2.3 2.3 0 0 1 70.09 46.34L46.77 46.34L38.97 67.79L60.21 67.79L60.21 72.39L35.68 72.39A2.3 2.3 0 0 1 33.53 69.3ZM51.01 63.19A9.19 9.19 0 1 1 69.4 63.19A9.19 9.19 0 1 1 51.01 63.19Z" />
+</vector>

@@ -19,6 +19,8 @@ case "${LOAK_CHANNEL:-dev}" in
 	dev) APP_ID=eu.depau.loak.dev; LAUNCHER_NAME=LoakDev; DISPLAY_NAME="Lo'ak Dev"; LABEL="Loak Dev"; MPRIS=loak.dev ;;
 	*) echo "error: unknown LOAK_CHANNEL: $LOAK_CHANNEL" >&2; exit 2 ;;
 esac
+ICON_SUFFIX=""
+[ "${LOAK_CHANNEL:-dev}" = stable ] || ICON_SUFFIX="-preview"
 RUNTIME_VERSION=26.08
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
 
@@ -76,7 +78,7 @@ sed -i -e "s/eu.depau.loak/$APP_ID/g" -e "s/^Name=Lo'ak$/Name=$LABEL/" \
 sed -i -e "s/eu.depau.loak/$APP_ID/g" -e "s/<name>Lo'ak<\\//<name>$DISPLAY_NAME<\\//" \
 	-e "s/@VERSION@/$VERSION/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/" \
 	"$BUILD/files/share/metainfo/$APP_ID.metainfo.xml"
-install -Dm644 "$ROOT/loakDesktop/icons/loak.png" \
+install -Dm644 "$ROOT/loakDesktop/icons/loak$ICON_SUFFIX.png" \
 	"$BUILD/files/share/icons/hicolor/256x256/apps/$APP_ID.png"
 
 # `flatpak build-bundle` embeds the AppStream catalog and 64/128 px icons from
@@ -109,9 +111,9 @@ catalog = (
 with gzip.open(target, "wb") as catalog_file:
 	catalog_file.write(catalog.encode())
 PY
-install -Dm644 "$HERE/icons/64x64.png" \
+install -Dm644 "$HERE/icons/64x64$ICON_SUFFIX.png" \
 	"$BUILD/files/share/app-info/icons/flatpak/64x64/$APP_ID.png"
-install -Dm644 "$HERE/icons/128x128.png" \
+install -Dm644 "$HERE/icons/128x128$ICON_SUFFIX.png" \
 	"$BUILD/files/share/app-info/icons/flatpak/128x128/$APP_ID.png"
 
 cat >"$BUILD/metadata" <<EOF
