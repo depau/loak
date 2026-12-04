@@ -12,6 +12,11 @@ inputs:
       secrets the build reads). Pull requests from forks don't get it, and then neither save
       nor read the configuration cache.
     required: false
+  cache-read-only:
+    description: Read Gradle caches without writing new entries.
+    required: false
+    default: 'false'
+
 
 runs:
   using: composite
@@ -25,5 +30,7 @@ runs:
 
     - uses: gradle/actions/setup-gradle@v5
       with:
-        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+        cache-read-only: ${{ github.ref != 'refs/heads/main' || inputs.cache-read-only == 'true' }}
         cache-encryption-key: ${{ inputs.cache-encryption-key }}
+        gradle-home-cache-excludes: |
+          caches/*/transforms
