@@ -109,8 +109,10 @@
 							<a class="btn btn-sm" href="https://repo.loak.app/flatpak/loak.flatpakrepo">Open in your software center</a>
 							<p>GNOME Software and KDE Discover add the repo from <b>loak.flatpakrepo</b>.</p>
 						</div>
-						<p>Or by hand: set up <a href="https://flatpak.org/setup/">Flatpak and Flathub</a> first, then:</p>
-						<div class="code"><code>flatpak remote-add --user --if-not-exists loak \
+						<p>Or by hand: once <a href="https://flatpak.org/setup/">Flatpak is installed</a>, add Flathub, which provides the runtime, and the Lo'ak repo:</p>
+						<div class="code"><code>flatpak remote-add --user --if-not-exists flathub \
+  https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists loak \
   https://repo.loak.app/flatpak/loak.flatpakrepo</code><button class="copy" type="button" aria-label="Copy"><span class="ic ic-copy"></span></button></div>
 						<h5>Install</h5>
 						<div class="code"><code>flatpak install --user loak eu.depau.loak<span data-channel-only="nightly">.nightly</span></code><button class="copy" type="button" aria-label="Copy"><span class="ic ic-copy"></span></button></div>
