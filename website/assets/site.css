@@ -108,6 +108,8 @@ a { color: inherit; }
 .ic-swipe { -webkit-mask-image: url(icons/swipe.svg); mask-image: url(icons/swipe.svg); }
 .ic-privacy { -webkit-mask-image: url(icons/privacy.svg); mask-image: url(icons/privacy.svg); }
 .ic-code { -webkit-mask-image: url(icons/code.svg); mask-image: url(icons/code.svg); }
+.ic-expand { -webkit-mask-image: url(icons/expand.svg); mask-image: url(icons/expand.svg); }
+.ic-copy { -webkit-mask-image: url(icons/copy.svg); mask-image: url(icons/copy.svg); }
 
 /* ---------- Brand: lockup (mark + wordmark) and app icon ---------- */
 .lockup {
@@ -127,6 +129,8 @@ a { color: inherit; }
 	background: var(--color-brand-tile); color: var(--color-brand-glyph); border-radius: 30%;
 }
 .app-icon svg { width: 55%; height: auto; fill: currentColor; }
+/* Nightly and dev builds: the same mark on grey diagonal stripes */
+.app-icon-preview { background: repeating-linear-gradient(-45deg, #3A4560 0 9%, #2B3449 9% 18%); color: #DEE5FF; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -422,32 +426,76 @@ html[data-channel="nightly"] [data-channel-only="stable"] { display: none !impor
 .platform-featured { background: var(--color-brand-tile); color: #fff; }
 .platform-featured .platform-icon { background: rgba(255, 255, 255, .14); color: var(--color-brand-glyph); }
 .platform-featured .platform-formats, .platform-featured .platform-note { color: rgba(238, 242, 255, .78); }
+.platform-icon-app .app-icon { width: 100%; }
 
-.other-formats { margin-top: -10px; font-size: var(--text-xs); }
-.other-formats summary {
-	display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none;
-	font-weight: 600; color: var(--color-primary);
+/* Dropdowns: <details> whose popover floats over the cards below */
+.platform { position: relative; min-width: 0; }
+.dropdown summary { list-style: none; cursor: pointer; }
+.dropdown summary::-webkit-details-marker { display: none; }
+.dropdown summary .ic { font-size: 22px; transition: transform .15s; }
+.dropdown summary.btn { gap: 2px; padding-right: 10px; }
+.dropdown[open] summary .ic { transform: rotate(180deg); }
+.dropdown[open] summary.btn { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .14); }
+.other-options { margin-top: -10px; }
+.other-options summary {
+	display: inline-flex; align-items: center; gap: 2px;
+	font-size: var(--text-sm); font-weight: 600; color: var(--color-primary);
 }
-.other-formats summary::-webkit-details-marker { display: none; }
-.other-formats summary::after { content: "▾"; font-size: 11px; transition: transform .15s; }
-.other-formats[open] summary::after { transform: rotate(180deg); }
-.other-formats ul { list-style: none; padding: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.other-formats li a {
-	display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--radius-full);
+.popover {
+	position: absolute; z-index: 5; left: 0; right: 0; margin-top: 14px;
+	display: flex; flex-direction: column; gap: 14px;
+	background: var(--color-surface-lowest); color: var(--color-on-surface); border-radius: var(--radius-lg);
+	padding: 24px; box-shadow: 0 0 0 1px rgba(158, 172, 215, .35), 0 18px 48px rgba(0, 12, 44, .16);
+}
+.popover h4 { font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em; }
+.popover h5 { font-size: var(--text-sm); font-weight: 600; color: var(--color-on-surface-variant); }
+.popover p { font-size: var(--text-sm); line-height: 1.5; color: var(--color-on-surface-variant); }
+.popover p a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
+.popover p b { font-weight: 600; color: var(--color-on-surface); }
+.popover section { display: flex; flex-direction: column; gap: 10px; }
+.popover ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.popover li a {
+	display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: var(--radius-full);
+	font-size: 14px; font-weight: 500; color: var(--color-on-surface); text-decoration: none; white-space: nowrap;
 	box-shadow: inset 0 0 0 1px var(--color-outline-variant);
-	color: var(--color-on-surface); text-decoration: none; white-space: nowrap;
 }
-.other-formats li a:hover { background: var(--color-surface-low); }
+.popover li a:hover { background: var(--color-surface-low); }
+.popover-action { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.code {
+	display: flex; gap: 16px; align-items: flex-start;
+	background: var(--color-brand-night); color: #DEE5FF; border-radius: var(--radius-md); padding: 14px 14px 14px 18px;
+}
+.code code {
+	flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6;
+	white-space: pre; overflow-x: auto; scrollbar-width: thin;
+}
+.copy {
+	flex: none; width: 32px; height: 32px; border: 0; border-radius: 10px; cursor: pointer;
+	display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+	color: #9CAAD5; background: rgba(255, 255, 255, .06);
+}
+.copy:hover { color: #fff; }
+.copy.is-copied .ic { -webkit-mask-image: url(icons/check.svg); mask-image: url(icons/check.svg); }
+/* On a wide grid the popovers outgrow their card, as in the Linux column they hang left */
+@media (min-width: 1100px) {
+	.dropdown-end .popover { left: auto; right: 0; width: 500px; }
+	.dropdown-wide .popover { width: 540px; }
+	.other-options:not(.dropdown-end) .popover { right: auto; width: 440px; }
+}
 
 .download-foot { font-size: var(--text-sm); color: var(--color-on-surface-variant); }
 .download-foot a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
 
-.flatpak { display: grid; grid-template-columns: 400px 1fr; gap: 48px; align-items: start; padding-top: 40px; scroll-margin-top: 24px; }
-.flatpak pre {
-	background: var(--color-brand-night); color: #DEE5FF; border-radius: var(--radius-md); padding: 24px 28px;
-	font-family: var(--font-mono); font-size: 14px; line-height: 1.8; white-space: pre-wrap; word-break: break-all;
+/* Nightly: GNOME-style diagonal stripes behind the top of the page and on the featured card */
+html[data-channel="nightly"] body { position: relative; z-index: 0; }
+html[data-channel="nightly"] body::before {
+	content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 640px; pointer-events: none;
+	background: repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 92, 171, .06) 22px 44px);
+	-webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
 }
-.flatpak pre .comment { color: #9CAAD5; }
+html[data-channel="nightly"] .platform-featured {
+	background: repeating-linear-gradient(-45deg, transparent 0 22px, rgba(255, 255, 255, .075) 22px 44px), var(--color-brand-tile);
+}
 
 /* =================================================================
    Prose pages (privacy, 404)
@@ -499,7 +547,6 @@ html[data-channel="nightly"] [data-channel-only="stable"] { display: none !impor
 
 	.download-top { grid-template-columns: 1fr; }
 	.platform-grid { grid-template-columns: repeat(2, 1fr); }
-	.flatpak { grid-template-columns: 1fr; gap: 28px; }
 }
 
 @media (max-width: 800px) {
@@ -578,5 +625,7 @@ html[data-channel="nightly"] [data-channel-only="stable"] { display: none !impor
 	.platforms-head { flex-direction: column; align-items: flex-start; }
 	.platform-grid { margin-top: -8px; gap: 12px; }
 	.platform { padding: 24px; }
-	.flatpak pre { padding: 20px; font-size: 13px; }
+	/* Phones: an open dropdown takes its own row and pushes the card's content down */
+	.dropdown[open] { flex-basis: 100%; min-width: 0; }
+	.popover { position: static; padding: 20px; }
 }

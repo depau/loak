@@ -20,9 +20,21 @@ if (/Android/i.test(navigator.userAgent)) {
 // Download page: Stable/Nightly switch (#nightly opens Nightly) and each channel's latest release
 const tabs = document.querySelectorAll("[data-channel-tab]");
 if (tabs.length) {
+	// Links to stable release assets have nightly twins under the same file name; other
+	// links that differ name their nightly target in data-nightly-href
+	const STABLE = "/releases/latest/download/";
+	const NIGHTLY = "/releases/download/nightly/";
+	const switching = [...document.querySelectorAll("main a[href]")].filter((a) => {
+		if (a.dataset.nightlyHref) return true;
+		if (!a.href.includes(STABLE)) return false;
+		a.dataset.nightlyHref = a.href.replace(STABLE, NIGHTLY);
+		return true;
+	});
+	for (const a of switching) a.dataset.stableHref = a.href;
 	const show = (channel) => {
 		document.documentElement.dataset.channel = channel;
 		for (const tab of tabs) tab.setAttribute("aria-selected", tab.dataset.channelTab === channel);
+		for (const a of switching) a.href = channel === "nightly" ? a.dataset.nightlyHref : a.dataset.stableHref;
 	};
 	const fromHash = () => show(location.hash === "#nightly" ? "nightly" : "stable");
 	for (const tab of tabs) {
@@ -57,4 +69,32 @@ if (tabs.length) {
 			})
 			.catch(() => {});
 	}
+}
+
+// Dropdowns: one open at a time; a click outside or Escape closes them
+const dropdowns = document.querySelectorAll("details.dropdown");
+for (const d of dropdowns) {
+	d.addEventListener("toggle", () => {
+		if (d.open) for (const other of dropdowns) if (other !== d) other.open = false;
+	});
+}
+document.addEventListener("click", (event) => {
+	for (const d of dropdowns) if (d.open && !d.contains(event.target)) d.open = false;
+});
+document.addEventListener("keydown", (event) => {
+	if (event.key !== "Escape") return;
+	for (const d of dropdowns) {
+		if (!d.open) continue;
+		d.open = false;
+		d.querySelector("summary").focus();
+	}
+});
+
+// Copy buttons next to commands; innerText leaves out the other channel's hidden parts
+for (const button of document.querySelectorAll(".copy")) {
+	button.addEventListener("click", async () => {
+		await navigator.clipboard.writeText(button.parentElement.querySelector("code").innerText);
+		button.classList.add("is-copied");
+		setTimeout(() => button.classList.remove("is-copied"), 1500);
+	});
 }
