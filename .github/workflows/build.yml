@@ -254,6 +254,14 @@ jobs:
             xcode_overrides+=(
               LOAK_DISPLAY_NAME="Loak Nightly"
               LOAK_PRODUCT_BUNDLE_IDENTIFIER="eu.depau.loak.nightly"
+              LOAK_APP_ICON="AppIconPreview"
+            )
+          elif [[ "$LOAK_CHANNEL" == "stable" ]]; then
+            # branch/PR builds keep the dev defaults (eu.depau.loak.dev, AppIconPreview)
+            xcode_overrides+=(
+              LOAK_DISPLAY_NAME="Loak"
+              LOAK_PRODUCT_BUNDLE_IDENTIFIER="eu.depau.loak"
+              LOAK_APP_ICON="AppIcon"
             )
           fi
 
