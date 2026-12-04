@@ -436,6 +436,10 @@ html[data-channel="nightly"] [data-channel-only="stable"] { display: none !impor
 .dropdown summary.btn { gap: 2px; padding-right: 10px; }
 .dropdown[open] summary .ic { transform: rotate(180deg); }
 .dropdown[open] summary.btn { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .14); }
+.split-button { display: inline-flex; height: 40px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; }
+.split-button .split-label { padding: 0 14px 0 18px; border-radius: var(--radius-full) 0 0 var(--radius-full); }
+.split-chevron { width: 38px; height: 40px; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(255, 255, 255, .28); border-radius: 0 var(--radius-full) var(--radius-full) 0; }
+.dropdown[open] .split-chevron { background: rgba(0, 0, 0, .14); }
 .other-options { margin-top: -10px; }
 .other-options summary {
 	display: inline-flex; align-items: center; gap: 2px;
@@ -479,7 +483,7 @@ html[data-channel="nightly"] [data-channel-only="stable"] { display: none !impor
 /* On a wide grid the popovers outgrow their card, as in the Linux column they hang left */
 @media (min-width: 1100px) {
 	.dropdown-end .popover { left: auto; right: 0; width: 500px; }
-	.dropdown-wide .popover { width: 540px; }
+	.dropdown-wide .popover { width: 580px; }
 	.other-options:not(.dropdown-end) .popover { right: auto; width: 440px; }
 }
 
@@ -497,6 +501,18 @@ html[data-channel="nightly"] .platform-featured {
 	background: repeating-linear-gradient(-45deg, transparent 0 22px, rgba(255, 255, 255, .075) 22px 44px), var(--color-brand-tile);
 }
 
+.flatpak-install { padding: 72px 0 120px; }
+.flatpak-hero { text-align: center; max-width: 720px; margin: 0 auto 56px; }
+.flatpak-hero .app-icon { width: 112px; margin: 0 auto 28px; }
+.flatpak-hero h1 { font-size: var(--text-3xl); font-weight: 620; letter-spacing: -.03em; line-height: 1.05; }
+.flatpak-options { max-width: 720px; margin: auto; }
+.flatpak-options > p { font-weight: 600; }
+.flatpak-options section { padding: 28px 0; border-top: 1px solid var(--color-outline-variant); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.flatpak-options section:first-of-type { margin-top: 24px; }
+.flatpak-options h3 { font-size: var(--text-lg); font-weight: 600; }
+.flatpak-options section p { color: var(--color-on-surface-variant); font-size: var(--text-sm); line-height: 1.5; }
+.flatpak-options section p a { color: var(--color-primary); font-weight: 600; }
+.flatpak-options .code { align-self: stretch; }
 /* =================================================================
    Prose pages (privacy, 404)
    ================================================================= */

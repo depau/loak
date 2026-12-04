@@ -62,6 +62,18 @@ if (tabs.length) {
 	}
 }
 
+// The install page opens its channel's reference once, after selecting the channel.
+const flatpakInstall = document.querySelector("[data-flatpak-install]");
+if (flatpakInstall) {
+	const nightly = location.hash === "#nightly";
+	document.documentElement.dataset.channel = nightly ? "nightly" : "stable";
+	const url = `https://repo.loak.app/flatpak/eu.depau.loak${nightly ? ".nightly" : ""}.flatpakref`;
+	flatpakInstall.querySelector("[data-flatpak-file]").href = url;
+	const open = flatpakInstall.querySelector("[data-flatpak-open]");
+	open.href = `flatpak+${url}`;
+	location.href = open.href;
+}
+
 // Dropdowns: one open at a time; a click outside or Escape closes them
 const dropdowns = document.querySelectorAll("details.dropdown");
 for (const d of dropdowns) {

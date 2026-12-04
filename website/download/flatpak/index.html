@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing Lo'ak</title>
+<meta name="description" content="Get Lo'ak for Android, iPhone and iPad, Linux, macOS, Windows or the web. Free and open source; bring your own (Open)Subsonic server.">
+<meta name="theme-color" content="#F6F6FF">
+<meta property="og:title" content="Download Lo'ak">
+<meta property="og:description" content="Get Lo'ak for Android, iPhone and iPad, Linux, macOS, Windows or the web.">
+<meta property="og:url" content="https://loak.app/download/flatpak/">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://loak.app/download/flatpak/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<header class="nav">
+	<a class="nav-home" href="/" aria-label="Lo'ak home">
+		<span class="lockup" role="img" aria-label="Lo'ak"><svg class="lockup-mark" viewBox="0 0 56.38 48" aria-hidden="true"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg><span class="lockup-wm" aria-hidden="true"><svg class="lockup-lo" viewBox="0 14 48.3 34"><path d="M12.37 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36ZM30.29 36A6 6 0 1 0 42.29 36A6 6 0 1 0 30.29 36Z"/></svg><span class="lockup-tick"></span>ak</span></span>
+	</a>
+	<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Menu"><span class="ic ic-menu"></span></button>
+	<div class="nav-panel" id="nav-panel">
+		<nav class="nav-links" aria-label="Main">
+			<a href="/#features">Features</a>
+			<a href="/download/" aria-current="page">Download</a>
+			<a href="/#faq">FAQ</a>
+		</nav>
+		<div class="nav-actions">
+			<a class="nav-github" href="https://github.com/loakapp/loak" aria-label="Lo'ak on GitHub"><span class="ic ic-github"></span></a>
+			<a class="btn btn-sm btn-tonal" href="https://web.loak.app">Open web app</a>
+		</div>
+	</div>
+</header>
+
+<main class="wrap flatpak-install" data-flatpak-install>
+ <div class="flatpak-hero">
+  <span class="app-icon" data-channel-only="stable"><svg viewBox="0 0 56.38 48"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg></span><span class="app-icon app-icon-preview" data-channel-only="nightly"><svg viewBox="0 0 56.38 48"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg></span>
+  <h1>Installing Lo'ak<span data-channel-only="nightly"> Nightly</span></h1>
+  <p class="lead">Your software center should have opened, or your browser is asking whether to open it. Allow it, then choose Install.</p>
+ </div>
+ <div class="flatpak-options">
+  <p>Nothing happened? Try one of these:</p>
+  <section><h3>Open it again</h3><a class="btn" data-flatpak-open href="flatpak+https://repo.loak.app/flatpak/eu.depau.loak.flatpakref">Open in your software center</a><p>Still nothing? Your system may need <a href="https://flatpak.org/setup/">Flatpak set up</a> first.</p></section>
+  <section><h3>Open the file yourself</h3><a class="btn btn-outline" data-flatpak-file href="https://repo.loak.app/flatpak/eu.depau.loak.flatpakref" download>Download eu.depau.loak<span data-channel-only="nightly">.nightly</span>.flatpakref</a><p>Open it from your downloads folder; your software center installs Lo'ak from there.</p></section>
+  <section><h3>Use a terminal</h3><div class="code"><code>flatpak remote-add --user --if-not-exists flathub \
+  https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists loak \
+  https://repo.loak.app/flatpak/loak.flatpakrepo</code><button class="copy" type="button" aria-label="Copy"><span class="ic ic-copy"></span></button></div>
+  <div class="code"><code>flatpak install --user loak eu.depau.loak<span data-channel-only="nightly">.nightly</span></code><button class="copy" type="button" aria-label="Copy"><span class="ic ic-copy"></span></button></div></section>
+ </div>
+</main>
+
+<footer class="footer">
+	<div class="footer-top">
+		<div class="footer-brand">
+			<span class="lockup" role="img" aria-label="Lo'ak"><svg class="lockup-mark" viewBox="0 0 56.38 48" aria-hidden="true"><path d="M16.75 1.97A3 3 0 0 1 19.57 0L52.1 0A3 3 0 0 1 54.92 4.03L52.01 12.03A3 3 0 0 1 49.19 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36Z"/></svg><span class="lockup-wm" aria-hidden="true"><svg class="lockup-lo" viewBox="0 14 48.3 34"><path d="M12.37 14L18.76 14L8.57 42L36.29 42L36.29 48L4.28 48A3 3 0 0 1 1.47 43.97ZM24.29 36A12 12 0 1 1 48.29 36A12 12 0 1 1 24.29 36ZM30.29 36A6 6 0 1 0 42.29 36A6 6 0 1 0 30.29 36Z"/></svg><span class="lockup-tick"></span>ak</span></span>
+			<p>A music player for your own Subsonic server, on every screen.</p>
+		</div>
+		<nav aria-labelledby="footer-get"><h2 id="footer-get">Get Lo'ak</h2><ul>
+			<li><a href="/download/">Download</a></li>
+			<li><a href="https://web.loak.app">Web app</a></li>
+			<li><a href="https://github.com/loakapp/loak/releases">Release notes</a></li>
+		</ul></nav>
+		<nav aria-labelledby="footer-project"><h2 id="footer-project">Project</h2><ul>
+			<li><a href="https://github.com/loakapp/loak">GitHub</a></li>
+			<li><a href="https://github.com/loakapp/loak/issues">Report a bug</a></li>
+			<li><a href="https://github.com/loakapp/loak/blob/main/.github/CONTRIBUTING.md">Contributing</a></li>
+		</ul></nav>
+		<nav aria-labelledby="footer-about"><h2 id="footer-about">About</h2><ul>
+			<li><a href="https://github.com/loakapp/loak/blob/main/LICENSE">Licence: GPL-3.0</a></li>
+			<li><a href="/privacy/">Privacy</a></li>
+			<li><a href="https://github.com/ssalggnikool/Navic">Forked from Navic</a></li>
+		</ul></nav>
+	</div>
+	<div class="footer-bottom"><span>Lo'ak is free software under the GNU GPL-3.0.</span><a href="/">loak.app</a></div>
+</footer>
+</body>
+</html>
