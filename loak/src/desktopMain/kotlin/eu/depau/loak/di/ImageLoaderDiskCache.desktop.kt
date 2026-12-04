@@ -12,7 +12,7 @@ private var sharedImageDiskCache: DiskCache? = null
 
 internal actual fun getImageDiskCache(): DiskCache? {
 	return sharedImageDiskCache ?: DiskCache.Builder()
-		.directory(File(System.getProperty("java.io.tmpdir"), "loak_image_cache").toPath().toOkioPath())
+		.directory(File(System.getProperty("java.io.tmpdir"), if (LOAK_CHANNEL == "stable") "loak_image_cache" else "loak_image_cache_$LOAK_CHANNEL").toPath().toOkioPath())
 		.maxSizeBytes(2L shl 30)
 		.build().also { sharedImageDiskCache = it }
 }

@@ -13,7 +13,12 @@
 set -euo pipefail
 trap 'echo "build-bundle.sh: line $LINENO: \"$BASH_COMMAND\" failed (exit $?)" >&2' ERR
 
-APP_ID=eu.depau.loak
+case "${LOAK_CHANNEL:-dev}" in
+	stable) APP_ID=eu.depau.loak; LAUNCHER_NAME=Loak; DISPLAY_NAME="Lo'ak"; LABEL=Loak; MPRIS=loak ;;
+	nightly) APP_ID=eu.depau.loak.nightly; LAUNCHER_NAME=LoakNightly; DISPLAY_NAME="Lo'ak Nightly"; LABEL="Loak Nightly"; MPRIS=loak.nightly ;;
+	dev) APP_ID=eu.depau.loak.dev; LAUNCHER_NAME=LoakDev; DISPLAY_NAME="Lo'ak Dev"; LABEL="Loak Dev"; MPRIS=loak.dev ;;
+	*) echo "error: unknown LOAK_CHANNEL: $LOAK_CHANNEL" >&2; exit 2 ;;
+esac
 RUNTIME_VERSION=26.08
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
 
@@ -40,7 +45,7 @@ case "$(uname -m)" in
 	*) echo "unsupported architecture $(uname -m)" >&2; exit 2 ;;
 esac
 
-LAUNCHER="$APP_IMAGE/Loak/bin/Loak"
+LAUNCHER="$APP_IMAGE/$LAUNCHER_NAME/bin/$LAUNCHER_NAME"
 [ -x "$LAUNCHER" ] || {
 	echo "error: no packaged app image at $APP_IMAGE (run a Linux package task first)" >&2
 	exit 1
@@ -60,12 +65,16 @@ BUILD="$WORK/build"
 # jpackage's launcher looks for lib/ next to its bin/ directory, so keep the app image's
 # top-level layout instead of flattening it.
 mkdir -p "$BUILD/files"
-cp -a "$APP_IMAGE/Loak/bin" "$BUILD/files/bin"
-cp -a "$APP_IMAGE/Loak/lib" "$BUILD/files/lib"
+cp -a "$APP_IMAGE/$LAUNCHER_NAME/bin" "$BUILD/files/bin"
+cp -a "$APP_IMAGE/$LAUNCHER_NAME/lib" "$BUILD/files/lib"
 
-install -Dm644 "$HERE/$APP_ID.desktop" "$BUILD/files/share/applications/$APP_ID.desktop"
-install -Dm644 "$HERE/$APP_ID.metainfo.xml" "$BUILD/files/share/metainfo/$APP_ID.metainfo.xml"
-sed -i -e "s/@VERSION@/$VERSION/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/" \
+install -Dm644 "$HERE/eu.depau.loak.desktop" "$BUILD/files/share/applications/$APP_ID.desktop"
+install -Dm644 "$HERE/eu.depau.loak.metainfo.xml" "$BUILD/files/share/metainfo/$APP_ID.metainfo.xml"
+sed -i -e "s/eu.depau.loak/$APP_ID/g" -e "s/^Name=Lo'ak$/Name=$LABEL/" \
+	-e "s/Exec=Loak/Exec=$LAUNCHER_NAME/" -e "s/StartupWMClass=Loak/StartupWMClass=$LAUNCHER_NAME/" \
+	"$BUILD/files/share/applications/$APP_ID.desktop"
+sed -i -e "s/eu.depau.loak/$APP_ID/g" -e "s/<name>Lo'ak<\\//<name>$DISPLAY_NAME<\\//" \
+	-e "s/@VERSION@/$VERSION/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/" \
 	"$BUILD/files/share/metainfo/$APP_ID.metainfo.xml"
 install -Dm644 "$ROOT/loakDesktop/icons/loak.png" \
 	"$BUILD/files/share/icons/hicolor/256x256/apps/$APP_ID.png"
@@ -116,7 +125,7 @@ EOF
 # build-export only accepts a finalized build directory; build-finish writes the [Context]
 # permissions here too. No build sandbox is involved: the tree is the packaged app image.
 flatpak build-finish \
-	--command=Loak \
+	--command="$LAUNCHER_NAME" \
 	--share=network \
 	--share=ipc \
 	--socket=wayland \
@@ -124,7 +133,7 @@ flatpak build-finish \
 	--socket=pulseaudio \
 	--device=dri \
 	--filesystem=xdg-download \
-	--own-name=org.mpris.MediaPlayer2.loak \
+	--own-name="org.mpris.MediaPlayer2.$MPRIS" \
 	"$BUILD"
 
 REPO="$WORK/repo"
@@ -149,8 +158,8 @@ REF="app/$APP_ID/$ARCH/stable"
 	exit 1
 }
 LISTING="$(ostree --repo="$VALIDATION" ls -R "$REF")"
-printf '%s\n' "$LISTING" | grep -Eq '^-00[0-9]+ +0 +0 +[0-9]+ /files/bin/Loak$' || {
-	echo "error: $OUTPUT has no launcher at /files/bin/Loak" >&2
+printf '%s\n' "$LISTING" | grep -Eq "^-00[0-9]+ +0 +0 +[0-9]+ /files/bin/$LAUNCHER_NAME$" || {
+	echo "error: $OUTPUT has no launcher at /files/bin/$LAUNCHER_NAME" >&2
 	exit 1
 }
 for f in share/applications/$APP_ID.desktop share/metainfo/$APP_ID.metainfo.xml \

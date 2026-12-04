@@ -150,7 +150,7 @@ All Gradle commands run from the repo root with `./gradlew`.
 #   SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD, SIGNING_STORE_PASSWORD, SIGNING_STORE_FILE
 ./gradlew :loakApp:packageRelease
 ```
-The debug variant gets applicationId suffix `.debug` and label *"Loak (Dev)"*; both debug and release APKs are named `Lo'ak.apk` / `Lo'ak.fdroid.apk`.
+Android uses `eu.depau.loak` for stable, `eu.depau.loak.nightly` for nightly and `eu.depau.loak.debug` for dev, with launcher labels `Loak`, `Loak Nightly` and `Loak Dev`.
 
 **iOS** (macOS + Xcode)
 ```bash
@@ -163,7 +163,7 @@ xcrun simctl boot "iPhone 16 Pro"
 xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build
 xcrun simctl install booted ~/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/Debug-iphonesimulator/Lo\'ak.app
-xcrun simctl launch booted eu.depau.loak
+xcrun simctl launch booted eu.depau.loak.dev
 xcrun simctl io booted screenshot /tmp/loak.png   # the only way to look at a headless run
 
 # Run on a physical iPhone: signing is overridden on the command line so the
@@ -176,7 +176,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
   -allowProvisioningUpdates build
 xcrun devicectl device install app --device "$UDID" \
   ~/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/Debug-iphoneos/Lo\'ak.app
-xcrun devicectl device process launch --device "$UDID" eu.depau.loak<TEAM_ID>
+xcrun devicectl device process launch --device "$UDID" eu.depau.loak.dev<TEAM_ID>
 xcrun devicectl device capture screenshot --device "$UDID" --destination /tmp/iphone.png
 
 # Full app: open iosApp/iosApp.xcodeproj in Xcode, set your team, run the iosApp scheme
@@ -188,7 +188,7 @@ xcrun devicectl device capture screenshot --device "$UDID" --destination /tmp/ip
 ```
 On Xcode 27 the simulator UI is `/Applications/Xcode.app/Contents/Applications/DeviceHub.app` (there is no `Simulator.app` anymore); `simctl` drives a booted device fine without it.
 A **free** developer team works for the device recipe above, with iOS' own limits: the first launch needs the app's developer to be trusted on the phone (Settings → General → VPN & Device Management), only **3** free-provisioned apps can be installed on a device at once, and both the profile and the trust expire after **7 days** — re-run the build and install to refresh them. A paid team has none of these limits and a one-year profile.
-`iosApp/Configuration/Config.xcconfig` derives the bundle identifier from `LOAK_DISAMBIGUATOR` (set to your `DEVELOPMENT_TEAM`), the bundle *filename* `Lo'ak.app` from `LOAK_PRODUCT_NAME`, and the home-screen/Spotlight display name `Loak` from `LOAK_DISPLAY_NAME` (apostrophe-free so Spotlight searches for "loak" match — same reason as the Android launcher label), so you can build without clobbering the real `eu.depau.loak`. The in-app brand is the shared Compose `app_name` (`Lo'ak`).
+`iosApp/Configuration/Config.xcconfig` defaults to `eu.depau.loak.dev` and `Loak Dev`. CI overrides these for stable (`eu.depau.loak`, `Loak`) and nightly (`eu.depau.loak.nightly`, `Loak Nightly`). `LOAK_DISAMBIGUATOR` adds the development team for locally signed builds. Launcher labels omit the apostrophe so Spotlight finds them; the shared in-app brand remains `Lo'ak`.
 
 **Icons only (no full build):** `./gradlew :loak:generateValkyrieImageVector`
 
@@ -204,6 +204,8 @@ The script wraps the metainfo into the AppStream catalog layout the bundle build
 `.flatpak` and the OCI images carry the app's name, summary and icons without needing
 `appstreamcli compose` (Ubuntu 24.04's AppStream 1.0 has no compose action). The bundle
 requires the freedesktop runtime from Flathub.
+
+Desktop packaging uses `Loak`, `LoakNightly` and `LoakDev` as launcher/package names, with macOS bundle IDs `eu.depau.loak.desktopapp[.nightly|.dev]`. Flatpak IDs are `eu.depau.loak[.nightly|.dev]`. Stable desktop data stays in `Loak`; nightly and dev use `Loak-nightly` and `Loak-dev` under XDG data, macOS Application Support, or Windows AppData/Local. Flatpak uses its sandboxed XDG data directory. Image caches and MPRIS names are channel-specific; dev and Flatpak do not self-update.
 
 Releases are published as an OCI feed, not an OSTree repository: `publish-oci.sh` turns the
 two `.flatpak` bundles into single-image OCI layouts, pushes them to GHCR and writes the

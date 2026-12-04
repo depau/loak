@@ -30,17 +30,18 @@ import java.util.Properties
 
 val desktopDataDir: File by lazy {
 	val home = System.getProperty("user.home")
+	val name = if (LOAK_CHANNEL == "stable") "Loak" else "Loak-$LOAK_CHANNEL"
 	val dir = when {
-		Os.isWindows -> File(home, "AppData/Local/Loak")
-		Os.isMac -> File(home, "Library/Application Support/Loak")
+		Os.isWindows -> File(home, "AppData/Local/$name")
+		Os.isMac -> File(home, "Library/Application Support/$name")
 		else -> {
-			val legacy = File(home, ".local/share/Loak")
+			val legacy = File(home, ".local/share/$name")
 			// Flatpak redirects XDG_DATA_HOME into the app's sandbox; ~/.local/share is a
 			// throwaway tmpfs there. Keep an existing pre-XDG install where it is.
 			val target = File(
 				System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() }
 					?: File(home, ".local/share").path,
-				"Loak",
+				name,
 			)
 			if (!target.exists() && legacy.exists()) legacy else target
 		}

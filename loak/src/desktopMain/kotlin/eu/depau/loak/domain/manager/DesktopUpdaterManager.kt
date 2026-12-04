@@ -62,7 +62,7 @@ class DesktopUpdaterManager : UpdateController {
 	 * `flatpak update` owns the upgrade.
 	 */
 	override val supported: Boolean
-		get() = !isFlatpak && updater.isUpdateSupported() && updater.currentVersion.isNotBlank()
+		get() = LOAK_CHANNEL != "dev" && !isFlatpak && updater.isUpdateSupported() && updater.currentVersion.isNotBlank()
 
 	private val isFlatpak = System.getenv("FLATPAK_ID") != null
 

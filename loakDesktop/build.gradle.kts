@@ -12,6 +12,16 @@ plugins {
 // version: CalVer YY.M.N from CI (LoakVersion.kt), numeric as jpackage and the installer
 // formats require. Which updater a build uses comes from its channel (LOAK_CHANNEL).
 
+// Nightly and dev builds install next to the stable app: their own package name (and so
+// installer identity, launcher and WM_CLASS) and macOS bundle ID.
+val variantSuffix = when (loakChannel) {
+	"nightly" -> "Nightly"
+	"dev" -> "Dev"
+	else -> ""
+}
+val desktopPackageName = "Loak$variantSuffix"
+val desktopBundleSuffix = if (variantSuffix.isEmpty()) "" else ".${loakChannel}"
+
 kotlin {
 	jvm("desktop") {
 		compilerOptions {
@@ -125,6 +135,7 @@ swapNucleusNatives(
 nucleus.application {
 	mainClass = "eu.depau.loak.desktopapp.MainKt"
 	jvmArgs("-Dnucleus.app.version=$loakVersion")
+	if (loakChannel != "stable") jvmArgs("-Dnucleus.app.id=eu.depau.loak.$loakChannel")
 
 	nativeDistributions {
 		// one package task per format (packageDmg, packageAppImage, ...); electron-builder
@@ -138,7 +149,7 @@ nucleus.application {
 			TargetFormat.Rpm,
 			TargetFormat.AppImage
 		)
-		packageName = "Loak"
+		packageName = desktopPackageName
 		packageVersion = loakVersion
 		description = "Lo'ak — a modern Subsonic music client"
 		// electron-builder refuses a .deb without these
@@ -160,18 +171,25 @@ nucleus.application {
 			// freedesktop needs the AudioVideo main category next to Audio
 			appCategory = "AudioVideo;Audio"
 			debMaintainer = "Davide Depau <davide@depau.eu>"
+			if (variantSuffix.isNotEmpty()) {
+				appImage { desktopEntries = mapOf("Name" to "Loak $variantSuffix") }
+			}
 			// the jpackage launcher is named after packageName, which sets the X11 WM_CLASS
-			startupWMClass = "Loak"
+			startupWMClass = desktopPackageName
 			// the 256px rendering of icons/macos/AppIcon.icns (iconutil -c iconset); Linux
 			// desktops don't shape app icons, so it carries its own rounded square
 			iconFile.set(project.file("icons/loak.png"))
 		}
 		windows {
 			iconFile.set(project.file("icons/loak.ico"))
-			menuGroup = "Lo'ak"
+			menuGroup = if (variantSuffix.isEmpty()) "Lo'ak" else "Lo'ak $variantSuffix"
+			if (variantSuffix.isNotEmpty()) {
+				nsis { shortcutName = "Loak $variantSuffix" }
+				msi { shortcutName = "Loak $variantSuffix" }
+			}
 		}
 		macOS {
-			bundleID = "eu.depau.loak.desktopapp"
+			bundleID = "eu.depau.loak.desktopapp$desktopBundleSuffix"
 			// AppIcon.icns is the pre-rendered fallback for macOS < 26; on 26 the plugin compiles
 			// the Icon Composer icon into Assets.car with actool (Xcode 26+)
 			iconFile.set(project.file("icons/macos/AppIcon.icns"))

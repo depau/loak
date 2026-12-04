@@ -36,7 +36,7 @@ extensions.configure<ApplicationExtension> {
 
 		if (nightly) {
 			applicationIdSuffix = ".nightly"
-			resValue("string", "app_name", "Loak (Nightly)")
+			resValue("string", "app_name", "Loak Nightly")
 		}
 
 		ndk {
@@ -58,6 +58,10 @@ extensions.configure<ApplicationExtension> {
 
 	buildTypes {
 		getByName("release") {
+			if (loakChannel == "dev") {
+				applicationIdSuffix = ".debug"
+				resValue("string", "app_name", "Loak Dev")
+			}
 			isMinifyEnabled = true
 			isDebuggable = false
 			isProfileable = false
@@ -72,7 +76,7 @@ extensions.configure<ApplicationExtension> {
 
 		getByName("debug") {
 			applicationIdSuffix = ".debug"
-			resValue("string", "app_name", "Loak (Dev)")
+			resValue("string", "app_name", "Loak Dev")
 		}
 
 		// The release build (R8 and all) installable next to the others, for running the

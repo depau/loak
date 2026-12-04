@@ -43,6 +43,7 @@ import dev.nucleusframework.window.WindowControls
 import dev.nucleusframework.window.WindowScaffold
 import dev.nucleusframework.window.windowDragArea
 import eu.depau.loak.App
+import eu.depau.loak.di.LOAK_APP_NAME
 import eu.depau.loak.di.addSentryBreadcrumb
 import eu.depau.loak.di.initKoin
 import eu.depau.loak.di.initializeSentry
@@ -91,7 +92,7 @@ fun main(args: Array<String>) {
 		}
 		DecoratedWindow(
 			onCloseRequest = ::exitApplication,
-			title = "Lo'ak",
+			title = LOAK_APP_NAME,
 			icon = remember { loadIcon() },
 			state = rememberWindowState(width = 1400.dp, height = 900.dp),
 			minimumSize = DpSize(width = 380.dp, height = 300.dp),

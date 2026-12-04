@@ -1,6 +1,8 @@
 package eu.depau.loak.domain.manager
 
 import eu.depau.loak.di.COVER_ART_MEDIUM
+import eu.depau.loak.di.LOAK_APP_NAME
+import eu.depau.loak.di.LOAK_CHANNEL
 import dev.nucleusframework.media.control.MediaControlEvent
 import dev.nucleusframework.media.control.MediaControlService
 import dev.nucleusframework.media.control.MediaMetadata
@@ -46,7 +48,11 @@ class MediaControlManager(
 			Logger.i("MediaControlManager", "no native media control backend; OS media keys disabled")
 			return
 		}
-		MediaControlService.configure(dbusName = "org.mpris.MediaPlayer2.loak", displayName = "Lo'ak")
+		val suffix = if (LOAK_CHANNEL == "stable") "" else ".$LOAK_CHANNEL"
+		MediaControlService.configure(
+			dbusName = "org.mpris.MediaPlayer2.loak$suffix",
+			displayName = LOAK_APP_NAME,
+		)
 		MediaControlService.attach(onEvent)
 		Logger.i("MediaControlManager", "OS media control service attached")
 

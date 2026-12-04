@@ -114,6 +114,13 @@ internal const val LOAK_VERSION: String = "$version"
 
 /** `stable`, `nightly` or `dev`. */
 internal const val LOAK_CHANNEL: String = "$channel"
+
+/** The app's name on this channel: "Lo'ak", "Lo'ak Nightly" or "Lo'ak Dev". */
+val LOAK_APP_NAME: String = when (LOAK_CHANNEL) {
+	"nightly" -> "Lo'ak Nightly"
+	"dev" -> "Lo'ak Dev"
+	else -> "Lo'ak"
+}
 """
 		)
 	}
