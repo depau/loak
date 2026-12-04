@@ -820,6 +820,12 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      # First: checkout empties the workspace, so after the downloads it deleted them
+      - name: Checkout repository (full history for release notes)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Download Android artifacts
         uses: actions/download-artifact@v7
         with:
@@ -877,11 +883,6 @@ jobs:
           pattern: loak-desktop-windows-11-arm
           path: artifacts/release-assets-windows
           merge-multiple: true
-
-      - name: Checkout repository (full history for release notes)
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Exclude portable archives from update metadata
         shell: bash
