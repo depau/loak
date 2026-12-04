@@ -666,8 +666,10 @@ jobs:
       # The nightly is its own Flatpak app (eu.depau.loak.nightly) in the same GHCR image
       # repository as releases; the tag prefix keeps its tags clear of release versions.
       # The index rides along as a release asset, which repo.loak.app merges with the
-      # latest release's index into one remote. The package must be public after its
-      # first push: a private GHCR package makes every Flatpak client's pull fail 401.
+      # latest release's index into one remote. The images go to their own package,
+      # ghcr.io/<owner>/flatpak (<owner>/<repo> is left for a self-hostable web app image).
+      # It must be public after its first push: a private package makes every Flatpak
+      # client's pull fail 401.
       - name: Install Flatpak publishing tools
         shell: bash
         run: |
@@ -683,7 +685,7 @@ jobs:
           packaging/flatpak/publish-oci.sh \
             --bundles artifacts/release-assets-flatpak \
             --version "${{ needs.version.outputs.version }}" \
-            --repository "${GITHUB_REPOSITORY,,}" \
+            --repository "${GITHUB_REPOSITORY_OWNER,,}/flatpak" \
             --app-id eu.depau.loak.nightly \
             --tag-prefix nightly- \
             --index-dir artifacts/flatpak-index
@@ -898,7 +900,7 @@ jobs:
           packaging/flatpak/publish-oci.sh \
             --bundles artifacts/release-assets-flatpak \
             --version "${{ needs.version.outputs.version }}" \
-            --repository "${GITHUB_REPOSITORY,,}" \
+            --repository "${GITHUB_REPOSITORY_OWNER,,}/flatpak" \
             --app-id eu.depau.loak \
             --index-dir artifacts/flatpak-index
           cp artifacts/flatpak-index/index/static flatpak-index.json

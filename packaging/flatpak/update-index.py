@@ -98,7 +98,7 @@ def main() -> None:
 		"--index", type=pathlib.Path, required=True, help="index/static to update"
 	)
 	parser.add_argument(
-		"--repository", required=True, help="registry repository, e.g. loakapp/loak"
+		"--repository", required=True, help="registry repository, e.g. loakapp/flatpak"
 	)
 	parser.add_argument(
 		"--registry",
