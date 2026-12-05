@@ -23,6 +23,8 @@ import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMetadataMachineReadableCodeObject
 import platform.AVFoundation.AVMetadataObjectTypeQRCode
+import platform.AVFoundation.authorizationStatusForMediaType
+import platform.AVFoundation.requestAccessForMediaType
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSSelectorFromString
 import platform.UIKit.UIApplication
@@ -48,7 +50,7 @@ private class IosBackupQrScanner : BackupQrScanner {
 		if (AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo) !=
 			AVAuthorizationStatusAuthorized
 		) {
-			val granted = suspendCancellableCoroutine { continuation ->
+			val granted = suspendCancellableCoroutine<Boolean> { continuation ->
 				AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { continuation.resume(it) }
 			}
 			if (!granted) return null
@@ -118,13 +120,13 @@ private class QrScannerViewController(private val onResult: (String?) -> Unit) :
 		output.setMetadataObjectsDelegate(delegate, dispatch_get_main_queue())
 		output.metadataObjectTypes = listOf(AVMetadataObjectTypeQRCode)
 
-		val layer = AVCaptureVideoPreviewLayer(session)
+		val layer = AVCaptureVideoPreviewLayer(session = session)
 		layer.videoGravity = AVLayerVideoGravityResizeAspectFill
 		view.layer.addSublayer(layer)
 		preview = layer
 
 		val close = UIButton.buttonWithType(UIButtonTypeClose)
-		close.frame = CGRectMake(16.0, 56.0, 44.0, 44.0)
+		close.setFrame(CGRectMake(16.0, 56.0, 44.0, 44.0))
 		close.addTarget(this, NSSelectorFromString("closeTapped:"), UIControlEventTouchUpInside)
 		view.addSubview(close)
 
@@ -148,7 +150,7 @@ private class QrScannerViewController(private val onResult: (String?) -> Unit) :
 	}
 
 	@ObjCAction
-	fun closeTapped(sender: Any?) = finish(null)
+	fun closeTapped(sender: NSObject?) = finish(null)
 
 	fun cancel() = finish(null)
 

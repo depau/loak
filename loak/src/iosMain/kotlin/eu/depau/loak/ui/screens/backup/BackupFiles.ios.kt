@@ -2,7 +2,7 @@ package eu.depau.loak.ui.screens.backup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.window.LocalUIViewController
+import androidx.compose.ui.uikit.LocalUIViewController
 import eu.depau.loak.domain.backup.BackupFormat
 import eu.depau.loak.util.IoDispatcher
 import kotlinx.cinterop.ExperimentalForeignApi
