@@ -8,18 +8,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -92,6 +103,7 @@ import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.screens.settings.SettingsScaffold
 import eu.depau.loak.ui.screens.settings.components.SettingsGroup
 import eu.depau.loak.ui.screens.settings.components.SettingsNavItem
+import eu.depau.loak.ui.screens.settings.components.SettingsGroupDefaults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -240,72 +252,104 @@ fun BackupQrScreen() {
 			}
 			return@SettingsScaffold
 		}
-		BackupBanner(
-			text = stringResource(
-				if (hasSignIns) Res.string.info_backup_qr_signins else Res.string.info_backup_qr_no_signins
-			),
-			tone = if (hasSignIns) BackupBannerTone.Error else BackupBannerTone.Neutral,
-			icon = if (hasSignIns) Icons.Outlined.Warning else null,
-			title = if (hasSignIns) stringResource(Res.string.title_backup_qr_signins) else null
-		)
-		Column(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(24.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(16.dp)
-		) {
-			val text = code
-			if (shown && text != null) {
-				BackupQrCode(
-					text = text,
-					modifier = Modifier.size(232.dp).alpha(qrOpacity).redactInFeedbackScreenshot()
-				)
-			} else {
-				// nothing of the backup is drawn here: an icon where the code will be
-				Box(Modifier.size(232.dp), contentAlignment = Alignment.Center) {
-					if (prepared) Icon(
-						Icons.Outlined.QrCode,
-						null,
-						Modifier.size(96.dp),
-						tint = MaterialTheme.colorScheme.outlineVariant
-					) else CircularProgressIndicator()
-				}
-			}
-			if (tooBig) {
-				Text(
-					stringResource(Res.string.info_backup_qr_too_big),
-					style = MaterialTheme.typography.bodyMedium,
-					color = MaterialTheme.colorScheme.onSurfaceVariant
-				)
-				Button(onClick = { sheetOpen = true }, modifier = Modifier.fillMaxWidth()) {
-					Text(stringResource(Res.string.title_backup_save_file))
-				}
-			} else {
-				if (shown) {
-					Button(
-						onClick = { shown = false },
-						modifier = Modifier.fillMaxWidth(),
-						enabled = prepared
-					) { Text(stringResource(Res.string.action_backup_hide_qr)) }
-				} else {
-					Button(
-						onClick = { shown = true },
-						modifier = Modifier.fillMaxWidth(),
-						enabled = prepared
-					) { Text(stringResource(Res.string.action_backup_show_qr)) }
+		val banner = @Composable {
+			BackupBanner(
+				text = stringResource(
+					if (hasSignIns) Res.string.info_backup_qr_signins else Res.string.info_backup_qr_no_signins
+				),
+				tone = if (hasSignIns) BackupBannerTone.Error else BackupBannerTone.Neutral,
+				icon = if (hasSignIns) Icons.Outlined.Warning else null,
+				title = if (hasSignIns) stringResource(Res.string.title_backup_qr_signins) else null
+			)
+		}
+		val card = @Composable { modifier: Modifier ->
+			Surface(
+				modifier = modifier,
+				shape = MaterialTheme.shapes.largeIncreased,
+				color = MaterialTheme.colorScheme.surfaceContainer
+			) {
+				Column(
+					modifier = Modifier.padding(16.dp),
+					horizontalAlignment = Alignment.CenterHorizontally,
+					verticalArrangement = Arrangement.spacedBy(16.dp)
+				) {
+					// as wide as the card allows, and short enough to see whole in landscape
+					val windowHeight = with(LocalDensity.current) {
+						LocalWindowInfo.current.containerSize.height.toDp()
+					}
+					Box(
+						Modifier
+							.widthIn(max = (windowHeight - 120.dp).coerceIn(160.dp, 480.dp))
+							.fillMaxWidth()
+							.aspectRatio(1f)
+							.clip(MaterialTheme.shapes.medium)
+							.background(Color.White),
+						contentAlignment = Alignment.Center
+					) {
+						val text = code
+						if (shown && text != null) {
+							BackupQrCode(
+								text = text,
+								modifier = Modifier.fillMaxSize().alpha(qrOpacity).redactInFeedbackScreenshot()
+							)
+						} else {
+							ConcealedQrCode(Modifier.fillMaxSize())
+							if (!prepared) CircularProgressIndicator()
+						}
+					}
+					when {
+						tooBig -> {
+							Text(
+								stringResource(Res.string.info_backup_qr_too_big),
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant
+							)
+							Button(onClick = { sheetOpen = true }, modifier = Modifier.fillMaxWidth()) {
+								Text(stringResource(Res.string.title_backup_save_file))
+							}
+						}
+						shown -> FilledTonalButton(
+							onClick = { shown = false },
+							modifier = Modifier.fillMaxWidth()
+						) { Text(stringResource(Res.string.action_backup_hide_qr)) }
+						else -> Button(
+							onClick = { shown = true },
+							modifier = Modifier.fillMaxWidth(),
+							enabled = prepared
+						) { Text(stringResource(Res.string.action_backup_show_qr)) }
+					}
 				}
 			}
 		}
-		Text(
-			stringResource(Res.string.info_backup_qr_scan),
-			style = MaterialTheme.typography.bodyMedium,
-			modifier = Modifier.padding(horizontal = 12.dp)
-		)
-		if (!tooBig) {
-			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-				TextButton(onClick = { sheetOpen = true }) {
-					Text(stringResource(Res.string.action_backup_save_file_instead))
+		val hints = @Composable { arrangement: Arrangement.Horizontal ->
+			Text(
+				stringResource(Res.string.info_backup_qr_scan),
+				style = MaterialTheme.typography.bodyMedium,
+				modifier = Modifier.padding(horizontal = 12.dp)
+			)
+			if (!tooBig) {
+				Row(Modifier.fillMaxWidth(), horizontalArrangement = arrangement) {
+					TextButton(onClick = { sheetOpen = true }) {
+						Text(stringResource(Res.string.action_backup_save_file_instead))
+					}
+				}
+			}
+		}
+		val gap = Arrangement.spacedBy(SettingsGroupDefaults.GapBetweenGroups)
+		BoxWithConstraints(Modifier.fillMaxWidth()) {
+			if (maxWidth >= 600.dp) {
+				Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+					card(Modifier.weight(1f))
+					Column(Modifier.weight(1f), verticalArrangement = gap) {
+						banner()
+						hints(Arrangement.Start)
+					}
+				}
+			} else {
+				Column(verticalArrangement = gap) {
+					banner()
+					card(Modifier.fillMaxWidth())
+					hints(Arrangement.Center)
 				}
 			}
 		}
