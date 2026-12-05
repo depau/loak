@@ -173,6 +173,24 @@ class BackupManagerTest {
 	}
 
 	@Test
+	fun defaultSettingsTravelAsNothingAndRestoreAsDefaults() = runTest {
+		val source = Fixture(server())
+		val destination = Fixture(server())
+		source.prefs.swipeToSkip = !source.prefs.swipeToSkip
+		val defaultGapless = destination.prefs.gaplessPlayback
+		destination.prefs.gaplessPlayback = !defaultGapless
+
+		val snapshot = source.manager.snapshot(setOf(BackupPart.SETTINGS))
+		// only what differs from the default: the rest is what keeps a QR code small
+		assertEquals(setOf("swipeToSkip"), snapshot.appSettings!!.keys)
+
+		destination.manager.restore(snapshot, setOf(BackupPart.SETTINGS))
+		assertEquals(source.prefs.swipeToSkip, destination.prefs.swipeToSkip)
+		// the source had it at the default, so the restored setup has it there too
+		assertEquals(defaultGapless, destination.prefs.gaplessPlayback)
+	}
+
+	@Test
 	fun libraryExportCarriesItsOriginWithoutCredentials() = runTest {
 		val f = Fixture(server())
 		f.signIn()

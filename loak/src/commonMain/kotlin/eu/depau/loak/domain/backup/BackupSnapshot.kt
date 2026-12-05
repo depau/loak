@@ -24,6 +24,7 @@ import eu.depau.loak.domain.models.settings.StartupQueue
 import eu.depau.loak.domain.models.settings.StreamingQuality
 import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.domain.models.settings.ThemeMode
+import com.russhwolf.settings.Settings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -240,8 +241,8 @@ private fun checkId(id: String) {
 
 /**
  * One preference in the portable scope: the key it travels under, how it is read and written,
- * and how a value of the wrong shape is refused. A key the group doesn't hold leaves this
- * device's own value alone, so a file from an older version can't reset what it never knew.
+ * and how a value of the wrong shape is refused. A group carries only the values that differ
+ * from the default, so a key it doesn't hold restores as the default.
  */
 internal sealed interface BackupSetting {
 	val key: String
@@ -270,8 +271,37 @@ private class TypedSetting<T>(
 	}
 
 	override fun apply(prefs: PreferenceManager, group: JsonObject) {
-		value(group)?.let { writer(prefs, it) }
+		writer(prefs, value(group) ?: reader(DEFAULTS))
 	}
+}
+
+/** The app's defaults, read from a store that holds nothing and keeps nothing. */
+private val DEFAULTS by lazy { PreferenceManager(EmptySettings) }
+
+private object EmptySettings : Settings {
+	override val keys = emptySet<String>()
+	override val size = 0
+	override fun clear() {}
+	override fun remove(key: String) {}
+	override fun hasKey(key: String) = false
+	override fun putInt(key: String, value: Int) {}
+	override fun getInt(key: String, defaultValue: Int) = defaultValue
+	override fun getIntOrNull(key: String): Int? = null
+	override fun putLong(key: String, value: Long) {}
+	override fun getLong(key: String, defaultValue: Long) = defaultValue
+	override fun getLongOrNull(key: String): Long? = null
+	override fun putString(key: String, value: String) {}
+	override fun getString(key: String, defaultValue: String) = defaultValue
+	override fun getStringOrNull(key: String): String? = null
+	override fun putFloat(key: String, value: Float) {}
+	override fun getFloat(key: String, defaultValue: Float) = defaultValue
+	override fun getFloatOrNull(key: String): Float? = null
+	override fun putDouble(key: String, value: Double) {}
+	override fun getDouble(key: String, defaultValue: Double) = defaultValue
+	override fun getDoubleOrNull(key: String): Double? = null
+	override fun putBoolean(key: String, value: Boolean) {}
+	override fun getBoolean(key: String, defaultValue: Boolean) = defaultValue
+	override fun getBooleanOrNull(key: String): Boolean? = null
 }
 
 private fun boolSetting(
@@ -440,11 +470,18 @@ internal val APP_SETTINGS: List<BackupSetting> = listOf(
 	boolSetting("shakeToSendFeedback", { it.shakeToSendFeedback }, { p, v -> p.shakeToSendFeedback = v }),
 )
 
-/** The group as it travels: one entry per key of [settings], read from this device's own values. */
+/**
+ * The group as it travels: one entry per key of [settings] whose value on this device differs
+ * from the default. Defaults are most of them, and leaving them out is what fits a QR code.
+ */
 internal fun PreferenceManager.exportBackup(settings: List<BackupSetting>): JsonObject =
-	JsonObject(settings.associate { it.key to it.encode(this) })
+	JsonObject(
+		settings.mapNotNull { setting ->
+			setting.encode(this).takeIf { it != setting.encode(DEFAULTS) }?.let { setting.key to it }
+		}.toMap()
+	)
 
-/** Writes back only the keys [settings] lists; anything else in [this] is ignored. */
+/** Writes every key [settings] lists: the group's value, or the default where it has none. */
 internal fun JsonObject.applyBackup(settings: List<BackupSetting>, prefs: PreferenceManager) {
 	settings.forEach { it.apply(prefs, this) }
 }
