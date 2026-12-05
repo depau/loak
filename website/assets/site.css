@@ -444,7 +444,7 @@ html[data-platform="windows"] .platform-featured[data-platform="windows"] { disp
 .dropdown summary.btn { gap: 2px; padding-right: 10px; }
 .dropdown[open] summary .ic { transform: rotate(180deg); }
 .dropdown[open] summary.btn { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .14); }
-.split-button { display: inline-flex; height: 40px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; }
+.split-button { display: inline-flex; width: fit-content; height: 40px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; }
 .split-button .split-label { padding: 0 14px 0 18px; border-radius: var(--radius-full) 0 0 var(--radius-full); }
 .split-chevron { width: 38px; height: 40px; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(255, 255, 255, .28); border-radius: 0 var(--radius-full) var(--radius-full) 0; }
 .dropdown[open] .split-chevron { background: rgba(0, 0, 0, .14); }

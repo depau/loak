@@ -126,10 +126,12 @@
 				<div><h3>Linux</h3><p class="platform-formats">Flatpak, AppImage, .deb or .rpm</p></div>
 			</div>
 			<div class="btn-row">
-				<div class="split-button">
-					<a class="btn btn-sm split-label" href="/download/flatpak/" data-nightly-href="/download/flatpak/#nightly">Flatpak</a>
-					<details class="dropdown dropdown-end dropdown-wide">
-						<summary class="split-chevron" aria-label="Flatpak instructions"><span class="ic ic-expand"></span></summary>
+				<!-- The whole button is the summary, so the open popover is the details' own row on
+				phones; the label link still navigates (a click on a link in a summary doesn't toggle). -->
+				<details class="dropdown dropdown-end dropdown-wide">
+					<summary class="split-button" aria-label="Flatpak instructions">
+						<a class="btn btn-sm split-label" href="/download/flatpak/" data-nightly-href="/download/flatpak/#nightly">Flatpak</a><span class="split-chevron"><span class="ic ic-expand"></span></span>
+					</summary>
 						<div class="popover">
 							<h4>Flatpak, by hand</h4>
 							<p>Once <a href="https://flatpak.org/setup/">Flatpak is installed</a>, add Flathub (for the runtime) and the Lo'ak repo, then install:</p>
@@ -141,8 +143,7 @@ flatpak remote-add --user --if-not-exists loak \
 						<div class="code"><code>flatpak run eu.depau.loak<span data-channel-only="nightly">.nightly</span></code><button class="copy" type="button" aria-label="Copy"><span class="ic ic-copy"></span></button></div>
 							<p>Files: <a href="https://repo.loak.app/flatpak/eu.depau.loak.flatpakref" data-nightly-href="https://repo.loak.app/flatpak/eu.depau.loak.nightly.flatpakref">.flatpakref</a> · <a href="https://repo.loak.app/flatpak/loak.flatpakrepo">.flatpakrepo</a></p>
 						</div>
-					</details>
-				</div>
+				</details>
 				<a class="btn btn-sm btn-outline" href="https://repo.loak.app/stable/Loak-x86_64.AppImage" data-nightly-href="https://github.com/loakapp/loak/releases/download/nightly/Loak-nightly-x86_64.AppImage">AppImage · x86-64</a>
 			</div>
 			<details class="dropdown dropdown-end other-options">
