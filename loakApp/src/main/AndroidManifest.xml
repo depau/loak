@@ -13,6 +13,13 @@
 	<!-- the refresh haptic, a vibration pattern rather than a stock haptic -->
 	<uses-permission android:name="android.permission.VIBRATE" />
 
+	<!-- scanning a backup QR code from another device; the scanner library merges its own capture
+	     activity, and the permission is declared here so it is visible in this file -->
+	<uses-permission android:name="android.permission.CAMERA" />
+	<uses-feature
+		android:name="android.hardware.camera.any"
+		android:required="false" />
+
 	<!-- needed for widgets (glance automatically adds these but just putting this here to be explicit) -->
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
