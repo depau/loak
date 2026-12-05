@@ -34,4 +34,8 @@ interface PlayLogDao {
 
 	@Query("DELETE FROM PlayLogEntity WHERE playedAt < :before")
 	suspend fun prune(before: Long)
+
+	/** Drops every play: song ids only mean anything on the server they were played on. */
+	@Query("DELETE FROM PlayLogEntity")
+	suspend fun clearAll()
 }

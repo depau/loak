@@ -349,6 +349,19 @@ class DownloadManager(
 		}
 	}
 
+	/**
+	 * Pins every hand-declared song that isn't pinned yet: what a restored backup declared.
+	 * Collections follow through [kickAll], which re-reads their current songs from the server.
+	 */
+	internal suspend fun pinDeclaredSongs() {
+		if (!store.available) return
+		val pinnedIds = pinned.value.map { it.songId }.toSet()
+		val songs = manualDao.getAllIds()
+			.filterNot { it in pinnedIds }
+			.mapNotNull { songDao.getSongById(it)?.toDomainModel() }
+		enqueue(songs)
+	}
+
 	/** Re-sync every subscribed collection (the Settings "download now"). */
 	fun kickAll() {
 		scope.launch {

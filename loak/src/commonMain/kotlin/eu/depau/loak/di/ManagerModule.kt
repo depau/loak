@@ -32,6 +32,7 @@ import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.AudioMuseManager
 import eu.depau.loak.domain.manager.LidarrManager
 import eu.depau.loak.domain.manager.FeatureCatalog
+import eu.depau.loak.domain.backup.BackupManager
 import eu.depau.loak.domain.manager.SleepTimerManager
 import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.domain.discover.DeezerClient
@@ -123,4 +124,18 @@ val managerModule = module {
 		)
 	}.onOptions { onClose { it?.close() } }
 	singleOf(::AudioFetcher)
+	// explicit factory: the manager's optional collaborators are resolved here, not by singleOf
+	single {
+		BackupManager(
+			sessionManager = get(),
+			preferenceManager = get(),
+			playLogDao = get(),
+			downloadCollectionDao = get(),
+			manualDownloadDao = get(),
+			dbRepository = get(),
+			syncManager = get(),
+			downloadManager = get(),
+			loginManager = get(),
+		)
+	}
 }

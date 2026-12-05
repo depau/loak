@@ -91,6 +91,10 @@ object TestFakes {
 		override suspend fun prune(before: Long) {
 			plays.removeAll { it.playedAt < before }
 		}
+
+		override suspend fun clearAll() {
+			plays.clear()
+		}
 	}
 
 	/**
