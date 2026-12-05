@@ -71,6 +71,26 @@ if (tabs.length) {
 	}
 }
 
+// Arm64 machines (Linux phones, mostly) get the Arm64 build from buttons offering one
+// architecture. Firefox names the CPU in navigator.platform and its user agent; Chromium
+// freezes both to x86_64 and only tells through its client hints.
+const armButtons = document.querySelectorAll("a[data-arm-href]");
+const useArm = () => {
+	const nightly = document.documentElement.dataset.channel === "nightly";
+	for (const a of armButtons) {
+		a.dataset.stableHref = a.dataset.armHref;
+		a.dataset.nightlyHref = a.dataset.armNightlyHref;
+		a.textContent = a.dataset.armLabel;
+		a.href = nightly ? a.dataset.nightlyHref : a.dataset.stableHref;
+	}
+};
+if (armButtons.length) {
+	if (/aarch64|arm64|armv8/i.test(`${navigator.platform} ${ua}`)) useArm();
+	else navigator.userAgentData?.getHighEntropyValues(["architecture", "bitness"])
+		.then(({ architecture, bitness }) => { if (architecture === "arm" && bitness === "64") useArm(); })
+		.catch(() => {});
+}
+
 // The install page opens its channel's reference once, after selecting the channel.
 const flatpakInstall = document.querySelector("[data-flatpak-install]");
 if (flatpakInstall) {
