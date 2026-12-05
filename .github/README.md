@@ -65,6 +65,11 @@ names, server addresses, file paths or song titles, and you can turn them off. S
 connect hear from Lo'ak only once you connect them. The [privacy policy](https://loak.app/privacy/)
 has the details.
 
+## Support
+
+Lo'ak is free, with no ads and no subscription. If it's useful to you, you can
+[donate](https://depau.eu/donate/) to support its development.
+
 ## Credits
 
 Lo'ak started as a fork of [Navic](https://github.com/ssalggnikool/Navic) and is developed
