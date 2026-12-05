@@ -78,7 +78,7 @@ class KoitoRecapTest {
 	}
 
 	@Test
-	fun `top entries carry koito's names, images and ids, and no library id`() {
+	fun `top entries carry koito's names and images and ids but no library id`() {
 		val recap = koitoRecap(summary, previous, activity, spans, zone, base)
 		val (radiohead, unknown) = recap.topArtists
 		assertEquals("Radiohead", radiohead.title)
@@ -103,7 +103,7 @@ class KoitoRecapTest {
 	}
 
 	@Test
-	fun `the grid is koito's days, with the rolling month marked`() {
+	fun `the grid is koito's days with the rolling month marked`() {
 		val recap = koitoRecap(summary, previous, activity, spans, zone, base)
 		val days = recap.activity.associateBy { it.date }
 		assertEquals(27 * 7, recap.activity.size)
@@ -130,7 +130,7 @@ class KoitoRecapTest {
 	}
 
 	@Test
-	fun `older koito answers bare items, image ids and a bare activity list`() {
+	fun `older koito answers bare items and image ids and a bare activity list`() {
 		val old = json(
 			"""
 			{"top_artists":[{"id":3,"musicbrainz_id":null,"name":"Boards of Canada","aliases":[],
