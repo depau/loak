@@ -2,6 +2,7 @@ package eu.depau.loak.domain.backup
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 
 /** Why a backup cannot be read. The reason never carries anything from the file. */
 internal enum class BackupReadReason {
@@ -59,8 +60,8 @@ internal class BackupWriteException(val reason: BackupWriteReason) :
  * `iv || ciphertext || tag` over it. Either way the payload starts with the uncompressed JSON's
  * length, which is what bounds decoding.
  *
- * The same container, unprotected, is what a QR code carries as base45 text behind
- * [QR_PREFIX]; see [toQr].
+ * The same container, unprotected, is what a QR code carries: a [QR_LINK] link, so a phone
+ * camera can hand it to Lo'ak too; see [toQr].
  */
 internal object BackupFormat {
 	/** The largest file this app reads or writes, in bytes; the platform pickers bound to it. */
@@ -69,9 +70,16 @@ internal object BackupFormat {
 	/** The largest JSON a container may declare, so a small file cannot inflate into a huge one. */
 	const val maxPayloadBytes = 48 * 1024 * 1024
 
-	/** The longest text [toQr] returns; past it the caller falls back to a file. */
-	const val maxQrChars = 2600
-	private const val maxQrBytes = (maxQrChars - QR_PREFIX.length) * 2 / 3
+	/** What a QR code carries: Lo'ak's restore link, the container in its fragment. */
+	const val QR_LINK = "loak://restore#"
+
+	/**
+	 * The longest text [toQr] returns: what the largest QR code (version 40) holds in byte mode
+	 * at low error correction. Past it the caller falls back to a file.
+	 */
+	const val maxQrChars = 2953
+	private const val maxQrBytes = (maxQrChars - QR_LINK.length) * 3 / 4
+	private val qrBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 
 	/** PBKDF2 rounds for files written now. A reader takes the count from the file, within bounds. */
 	const val defaultIterations = 1_300_000
@@ -191,17 +199,20 @@ internal object BackupFormat {
 			if (e.reason == BackupWriteReason.TooLarge) return null
 			throw e
 		}
-		return QR_PREFIX + BackupBase45.encode(bytes)
+		return QR_LINK + qrBase64.encode(bytes)
 	}
 
 	suspend fun fromQr(text: String): BackupSnapshot {
 		// a scanner may hand back line breaks around what it read, but nothing else counts as
-		// padding: a space is itself a base45 symbol, so only CR and LF are dropped
+		// padding: the link is the code's whole text
 		val stripped = text.filter { it != '\r' && it != '\n' }
-		if (!stripped.startsWith(QR_PREFIX)) throw BackupReadException(BackupReadReason.NotABackup)
+		if (!stripped.startsWith(QR_LINK)) throw BackupReadException(BackupReadReason.NotABackup)
 		if (stripped.length > maxQrChars) throw BackupReadException(BackupReadReason.TooLarge)
-		val bytes = BackupBase45.decode(stripped.removePrefix(QR_PREFIX))
-			?: throw BackupReadException(BackupReadReason.NotABackup)
+		val bytes = try {
+			qrBase64.decode(stripped.substring(QR_LINK.length))
+		} catch (_: IllegalArgumentException) {
+			throw BackupReadException(BackupReadReason.NotABackup)
+		}
 		if (isProtected(bytes)) throw BackupReadException(BackupReadReason.NotABackup)
 		return decode(bytes)
 	}

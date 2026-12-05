@@ -17,6 +17,7 @@ import eu.depau.loak.App
 import eu.depau.loak.di.LocalBackToCar
 import eu.depau.loak.domain.manager.DownloadManager
 import eu.depau.loak.domain.manager.EXTRA_OPEN_RECENTLY_ADDED
+import eu.depau.loak.ui.screens.backup.readBackupLink
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
@@ -28,10 +29,16 @@ class MainActivity : ComponentActivity() {
 	/** A new-albums notification tap waiting to open Recently added, once past login. */
 	private val openRecentlyAdded = mutableStateOf(false)
 
+	/** A restore link (a backup QR code a camera app read) waiting to open on Review. */
+	private val backupLink = mutableStateOf<String?>(null)
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		enableEdgeToEdge()
-		if (savedInstanceState == null) takeRecentlyAdded()
+		if (savedInstanceState == null) {
+			takeRecentlyAdded()
+			takeBackupLink()
+		}
 		// the settings button of Android Automotive's media app, the way to this UI in a car
 		val fromCarSettings = savedInstanceState == null &&
 			intent?.action == Intent.ACTION_APPLICATION_PREFERENCES
@@ -59,6 +66,12 @@ class MainActivity : ComponentActivity() {
 							actions.recentlyAdded()
 						}
 					}
+					// signed in or not: restoring is how a new device signs in
+					LaunchedEffect(backupLink.value) {
+						val link = backupLink.value ?: return@LaunchedEffect
+						if (readBackupLink(link)) actions.reviewBackup()
+						backupLink.value = null
+					}
 				}
 			}
 		}
@@ -79,9 +92,17 @@ class MainActivity : ComponentActivity() {
 		openRecentlyAdded.value = true
 	}
 
+	/** Consumes a restore link, so recreation doesn't read it again. */
+	private fun takeBackupLink() {
+		val link = intent?.data?.takeIf { it.scheme == "loak" } ?: return
+		intent.data = null
+		backupLink.value = link.toString()
+	}
+
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
 		setIntent(intent)
 		takeRecentlyAdded()
+		takeBackupLink()
 	}
 }

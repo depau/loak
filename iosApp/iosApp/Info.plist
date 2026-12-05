@@ -4,6 +4,17 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Lo'ak backup restore</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>loak</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Lo'ak uses the camera to scan a backup QR code from another device. Nothing leaves this device.</string>
 	<key>NSAppTransportSecurity</key>

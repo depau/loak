@@ -25,6 +25,13 @@ import eu.depau.loak.icons.outlined.Download
 import eu.depau.loak.icons.outlined.History
 import eu.depau.loak.icons.outlined.Tune
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
+import eu.depau.loak.domain.backup.BackupFormat
+import eu.depau.loak.domain.manager.SnackBarManager
+import eu.depau.loak.generated.resources.title_backup_scan_invalid
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * What the backup flow carries from one screen to the next: what to hand over, and a backup
@@ -59,6 +66,25 @@ internal class BackupSession {
 		fileBytes = null
 		snapshot = null
 	}
+}
+
+/**
+ * Reads a restore link (a backup QR code read by the phone's camera, which the system opened
+ * Lo'ak with) into the session, as a scan in Lo'ak would. False, and a snackbar saying so, when
+ * it isn't a Lo'ak backup; the caller then stays where it is.
+ */
+suspend fun readBackupLink(link: String): Boolean {
+	val koin = KoinPlatform.getKoin()
+	val snapshot = try {
+		withContext(Dispatchers.Default) { BackupFormat.fromQr(link) }
+	} catch (e: CancellationException) {
+		throw e
+	} catch (_: Throwable) {
+		koin.get<SnackBarManager>().notify(Res.string.title_backup_scan_invalid)
+		return false
+	}
+	koin.get<BackupSession>().decoded(snapshot)
+	return true
 }
 
 /** The row's icon, as on Create and on Review. */

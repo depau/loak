@@ -209,26 +209,12 @@ class BackupFormatTest {
 		val original = snapshot(downloads = BackupDownloads(songIds = listOf("s1")))
 		val text = BackupFormat.toQr(original)
 		val qr = requireNotNull(text) { "a small snapshot fits a QR text" }
-		assertTrue(qr.startsWith("LOAKQR1:"))
-		// every character is in the alphanumeric set a QR code carries
-		for (c in qr) {
-			assertTrue(c in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:", "unexpected $c")
-		}
+		// a link a camera app can open Lo'ak with, nothing in it a link would have to escape
+		assertTrue(qr.startsWith("loak://restore#"))
+		assertTrue(qr.removePrefix("loak://restore#").all { it.isLetterOrDigit() || it in "-_" })
 		assertEquals(original, BackupFormat.fromQr(qr))
 		// a scanner hands back what it read plus line breaks, and nothing else counts
 		assertEquals(original, BackupFormat.fromQr("\n$qr\r\n"))
-	}
-
-	@Test
-	fun base45SpacesAreSymbolsNotPadding() {
-		// `0x00 0x24` is the pair 36, whose first symbol is index 36: a space
-		val bytes = byteArrayOf(0x00, 0x24)
-		val text = BackupBase45.encode(bytes)
-		assertTrue(" " in text)
-		// a space is payload: it survives a round trip instead of being stripped as padding
-		assertEquals(bytes.toList(), BackupBase45.decode(text)!!.toList())
-		// a space before the text is not padding either: it changes what the symbols decode to
-		assertNull(BackupBase45.decode(" $text"))
 	}
 
 	@Test

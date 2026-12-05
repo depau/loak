@@ -28,6 +28,8 @@ struct ComposeApp: App {
 	var body: some Scene {
 		WindowGroup {
 			ComposeView().ignoresSafeArea()
+				// loak://restore: a backup QR code the Camera app read
+				.onOpenURL { url in MainViewControllerKt.openBackupLink(link: url.absoluteString) }
 		}
 	}
 }
