@@ -1,125 +1,71 @@
 <div align="center">
 
-A free, open-source (Open)Subsonic music player for Android, iOS, Linux, macOS, Windows and the web.
+<img src="banner.svg" width="100%" alt="Lo'ak: your music, from your own server.">
 
-Fork of [Navic](https://github.com/ssalggnikool/Navic).
+A free, open-source music player for Navidrome and other (Open)Subsonic servers.<br>
+On your phone, in your car, on your desktop.
 
-[loak.app](https://loak.app) · [Try it in your browser][WEB_DEMO] · [Add to Obtainium][ADD_TO_OBTAINIUM] ·
-[AltSource for iOS sideloaders][ALTSOURCE] · [All downloads](https://loak.app/download/)
+[**Download**](https://loak.app/download/) · [Open the web app](https://web.loak.app) ·
+[loak.app](https://loak.app) · [Release notes](https://github.com/loakapp/loak/releases)
+
+<img src="../website/assets/img/home.webp" width="24%" alt="Home: speed dial, mixes and quick picks">
+<img src="../website/assets/img/now-playing.webp" width="24%" alt="Now playing">
+<img src="../website/assets/img/lyrics.webp" width="24%" alt="Synced lyrics">
+<img src="../website/assets/img/theme-a.webp" width="24%" alt="Colour themes">
 
 </div>
 
-## Features
+## What it does
 
-* **Modern**: actually decent UI (unlike a lot of players) with Material 3 Expressive design
-* **Artwork fallbacks**: missing covers show one note (or radio icon) on a contrasting,
-  theme-aware tile
-* **Song lists**: compact, content-sized rows across search, library and mix previews;
-  longer titles can still wrap
-* **Highly customisable**: almost everything is a setting!
-* **Works everywhere**: access library offline & scrobble offline
-* **Powerful playback**: equaliser, ReplayGain\*, transcoding\* & more
-* **Queue gestures**: swipe halfway to remove or play next, with threshold haptics and
-  spring snap-back; move back before releasing to cancel, or use Undo after committing
-* **Trackpad swipes** (macOS): two fingers act as a finger on a touch screen, and swiping
-  right goes back, following the fingers
-* **Lyrics support**: multiple lyric providers & word-by-word lyrics\*
-* **Radio stations**: stream & add internet radio stations
-* **Home widgets**: a couple of home screen widgets are inbuilt
-* **Share music**: share links to music to your friends
-* **Android Auto**: control music playback through Android Auto
-* **Android backup**: system backup and device transfer restore app settings
-* **Pretty lightweight**: Lo'ak is fast and small (~10MB)
-* **Compatible**: supports older devices and most Subsonic
-  servers ([LMS](https://github.com/epoupon/lms), [gonic](https://github.com/sentriz/gonic), [Navidrome](https://navidrome.org),
-  etc.)
+- **Every screen.** Android, iPhone and iPad, Linux, macOS, Windows and the web, with
+  layouts made for phones, tablets, desktops and the car.
+- **Android Auto, built in.** Your library, mixes and downloads on the car's screen. On
+  Android Automotive, Lo'ak runs on the car itself.
+- **Pick up where you left off.** Lo'ak saves your queue to your server as you listen; open
+  it on another device and carry on from the same spot.
+- **Offline.** Download albums and playlists; scrobbles wait until you're back online.
+- **Lyrics that follow the singer.** Synced lyrics, word by word where they have it, from
+  your server or from LRCLIB and other providers you turn on.
+- **Mixes and discovery.** Instant mixes from any song, album or artist. Navidrome smart
+  playlists, AudioMuse-AI sonic mixes, and new albums to find through Deezer and
+  ListenBrainz, downloaded by Lidarr.
+- **Your colours.** Pick a palette, follow your wallpaper, or let each album take its
+  artwork's colours.
+- **Sound.** ReplayGain, transcoding, and an equaliser on Android.
+- **Private.** No account with us. Crash reports carry no names, servers or songs, and you
+  can turn them off.
 
-<sub>*may need an OpenSubsonic-compatible server to work fully</sub>
+Lo'ak works with [Navidrome](https://navidrome.org) (where it's tested most),
+[gonic](https://github.com/sentriz/gonic), [LMS](https://github.com/epoupon/lms) and other
+(Open)Subsonic servers. Some features need an OpenSubsonic server. It doesn't stream music
+of its own: you need a server with your music on it.
 
-## Screenshots
+## Download
 
-|                                        Library                                         |                                        Player                                        |                                        Lyrics                                        |                                        Album                                         |
-|:--------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|
-| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg) |
+<a href="https://loak.app/download/"><img src="download.svg" width="100%" alt="Download Lo'ak for Android, iPhone and iPad, Linux, macOS, Windows or the web"></a>
 
-## Android
+## Building
 
-Lo'ak can notify you when a GitHub release is available. Obtainium can instead
-install updates automatically; use the matching entry because stable and nightly
-are separate apps with different package IDs.
-
-| Channel | Package | Obtainium |
-|---|---|---|
-| **Stable** | `eu.depau.loak` | [Add][ADD_TO_OBTAINIUM] |
-| **Nightly** | `eu.depau.loak.nightly` | [Add][ADD_NIGHTLY_TO_OBTAINIUM] |
-
-When Obtainium or another package manager handles updates, turn off
-**Settings → About Lo'ak → Check for updates** to avoid duplicate prompts.
-
-## iOS (AltStore Classic / SideStore / LiveContainer)
-
-iOS builds are distributed through an AltSource; add the source in **AltStore
-Classic**, **SideStore**, or **LiveContainer** to install and get updates. If you
-use both a stable and a nightly app, add **only one** of each source — the Nightly
-is a separate app (`eu.depau.loak.nightly`) so it can run alongside the stable one.
-
-| Source | AltStore Classic | SideStore | LiveContainer |
-|---|---|---|---|
-| **Stable** (`Loak`) | [Add][ADD_STABLE_TO_ALTSTORE] | [Add][ADD_STABLE_TO_SIDESTORE] | [Add][ADD_STABLE_TO_LIVECONTAINER] |
-| **Nightly** (`Loak Nightly`) | [Add][ADD_NIGHTLY_TO_ALTSTORE] | [Add][ADD_NIGHTLY_TO_SIDESTORE] | [Add][ADD_NIGHTLY_TO_LIVECONTAINER] |
-
-<details>
-<summary>Manual source URLs</summary>
-
-- Stable: `https://repo.loak.app/altstore/stable.json`
-- Nightly: `https://repo.loak.app/altstore/nightly.json`
-
-</details>
-
-Apps installed this way are re-signed with your own free Apple ID and expire
-after 7 days (refresh from the store keeps them alive). AltStore PAL is not
-supported: it requires Apple notarization.
-
-## Desktop
-
-Installers for Linux, macOS and Windows are attached to the [latest release][LATEST_RELEASE].
-The packaged desktop app updates itself; the portable tar.gz/zip archives don't.
-
-On Linux, Lo'ak also has a Flatpak repository serving the stable release and the
-nightly as two apps, with Flathub providing the runtime:
+Lo'ak is Kotlin Multiplatform with Compose Multiplatform: one codebase for every platform.
+You need JDK 21, the Android SDK, and a machine with more than 16 GB of RAM; iOS needs a
+Mac with Apple Silicon and Xcode.
 
 ```bash
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak remote-add --user --if-not-exists loak https://repo.loak.app/flatpak/loak.flatpakrepo
-
-flatpak install --user loak eu.depau.loak         # stable
-flatpak install --user loak eu.depau.loak.nightly # nightly, installs alongside
-flatpak run eu.depau.loak
+./gradlew :loakApp:assembleDebug               # Android APK
+./gradlew :loakDesktop:run                     # desktop app
+./gradlew :webApp:wasmJsBrowserDevelopmentRun  # web app
 ```
 
-Both update with `flatpak update`; the in-app updater stays off inside the sandbox.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rest, and what contributions are welcome.
 
-Every release and nightly also attaches a one-file `.flatpak` bundle, which adds
-Flathub for the runtime by itself; it is a single install, so add the repository
-above to update it.
+## Privacy
 
-## Contributing
+Lo'ak has no account and no server of its own. Crash reports go to Sentry (EU) without
+names, server addresses, file paths or song titles, and you can turn them off. Services you
+connect hear from Lo'ak only once you connect them. The [privacy policy](https://loak.app/privacy/)
+has the details.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to see how you can help out!
+## Credits
 
-[WEB_DEMO]: https://web.loak.app
-
-[ADD_TO_OBTAINIUM]: https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELoak-%5B0-9.%5D%2B%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D
-
-[ADD_NIGHTLY_TO_OBTAINIUM]: https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22eu.depau.loak.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Floakapp%2Floak%22%2C%22author%22%3A%22depau%22%2C%22name%22%3A%22Lo%27ak%20Nightly%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ELoak-nightly%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D
-
-[ALTSOURCE]: #ios-altstore-classic--sidestore--livecontainer
-
-[ADD_STABLE_TO_ALTSTORE]: https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fstable.json&r=altstore
-[ADD_STABLE_TO_SIDESTORE]: https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fstable.json&r=sidestore
-[ADD_STABLE_TO_LIVECONTAINER]: https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fstable.json&r=livecontainer
-[ADD_NIGHTLY_TO_ALTSTORE]: https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fnightly.json&r=altstore
-[ADD_NIGHTLY_TO_SIDESTORE]: https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fnightly.json&r=sidestore
-[ADD_NIGHTLY_TO_LIVECONTAINER]: https://altdirect.app/?url=https%3A%2F%2Frepo.loak.app%2Faltstore%2Fnightly.json&r=livecontainer
-
-[LATEST_RELEASE]: https://github.com/loakapp/loak/releases
+Lo'ak started as a fork of [Navic](https://github.com/ssalggnikool/Navic) and is developed
+separately. It's free software under the [GNU GPL-3.0](../LICENSE).
