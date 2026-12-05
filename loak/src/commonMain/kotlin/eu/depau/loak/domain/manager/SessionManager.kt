@@ -92,6 +92,8 @@ class SessionManager(
 		instanceUrl: String,
 		username: String,
 		password: String,
+		/** The custom headers this client sends; the stored ones unless a caller stages its own. */
+		headers: String = preferenceManager.customHeaders,
 	) = SubsonicClient.Companion(
 		baseUrl = instanceUrl,
 		auth = SubsonicAuth.Token(
@@ -109,7 +111,7 @@ class SessionManager(
 			install(networkStatsManager.ktorPlugin)
 			install(connectivityManager.reachability.ktorPlugin)
 
-			val customHeaders = preferenceManager.customHeadersMap()
+			val customHeaders = preferenceManager.customHeadersMap(headers)
 			if (customHeaders.isNotEmpty()) {
 				defaultRequest {
 					customHeaders.forEach { (key, value) -> header(key, value) }
@@ -156,6 +158,37 @@ class SessionManager(
 		isLoggedIn.value = true
 		updateServerKey()
 		addSentryBreadcrumb("login", "success")
+	}
+
+	/**
+	 * Proves [instanceUrl] accepts [username] and [password] with [headers] staged, without
+	 * touching anything stored: no account, no preference, no cached user. A restore uses it to
+	 * try a proposed sign-in before it commits to one. Throws [LoginFailureException] when the
+	 * server refuses or can't be reached.
+	 */
+	internal suspend fun probeLogin(
+		instanceUrl: String,
+		username: String,
+		password: String,
+		headers: String,
+	) {
+		addSentryBreadcrumb("login", "probe_started")
+		try {
+			val client = createClient(instanceUrl, username, password, headers)
+			client.ping()
+			if (username.isBlank()) throw Exception("blank username")
+			client.getUser(username)
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			addSentryBreadcrumb(
+				"login",
+				"probe_failed",
+				data = mapOf<String, Any>("error" to (e::class.simpleName ?: "unknown"))
+			)
+			throw e.asLoginFailureException()
+		}
+		addSentryBreadcrumb("login", "probe_success")
 	}
 
 	fun logout() {
