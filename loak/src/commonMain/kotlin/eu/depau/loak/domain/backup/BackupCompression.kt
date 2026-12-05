@@ -82,6 +82,7 @@ internal object BackupCompression {
 	 */
 	fun decompress(input: ByteArray, size: Int): ByteArray {
 		if (size < 0) throw corrupted()
+		if (size.toLong() > maxExpandedSize(input.size)) throw truncated()
 		val out = ByteArray(size)
 		var written = 0
 		var at = 0
@@ -108,6 +109,9 @@ internal object BackupCompression {
 		if (written != size) throw truncated()
 		return out
 	}
+
+	// No token produces more than MAX_MATCH bytes from three input bytes.
+	fun maxExpandedSize(packedBytes: Int): Long = packedBytes.toLong() * MAX_MATCH / 3
 
 	private fun corrupted(): BackupReadException =
 		BackupReadException(BackupReadReason.Corrupted)

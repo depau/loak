@@ -71,6 +71,7 @@ internal object BackupFormat {
 
 	/** The longest text [toQr] returns; past it the caller falls back to a file. */
 	const val maxQrChars = 2600
+	private const val maxQrBytes = (maxQrChars - QR_PREFIX.length) * 2 / 3
 
 	/** PBKDF2 rounds for files written now. A reader takes the count from the file, within bounds. */
 	const val defaultIterations = 1_300_000
@@ -83,11 +84,14 @@ internal object BackupFormat {
 	private const val KNOWN_FLAGS = FLAG_PROTECTED or FLAG_COMPRESSED
 	private const val SALT_BYTES = 16
 	private const val LENGTH_BYTES = 4
-	private val MAGIC = "LOAKBK".toByteArray()
+	private val MAGIC = "LOAKBK".encodeToByteArray()
 
 	private val json = Json { ignoreUnknownKeys = true }
 
-	suspend fun encode(snapshot: BackupSnapshot, password: String = ""): ByteArray {
+	suspend fun encode(snapshot: BackupSnapshot, password: String = ""): ByteArray =
+		encode(snapshot, password, maxFileBytes)
+
+	private suspend fun encode(snapshot: BackupSnapshot, password: String, byteLimit: Int): ByteArray {
 		try {
 			snapshot.validate()
 		} catch (e: CancellationException) {
@@ -97,11 +101,18 @@ internal object BackupFormat {
 		}
 		val payload = json.encodeToString(BackupSnapshot.serializer(), snapshot).encodeToByteArray()
 		if (payload.size > maxPayloadBytes) throw BackupWriteException(BackupWriteReason.TooLarge)
+		if (payload.size.toLong() > BackupCompression.maxExpandedSize(byteLimit)) {
+			throw BackupWriteException(BackupWriteReason.TooLarge)
+		}
 		val packed = BackupCompression.compress(payload)
 		val compressed = packed.size < payload.size
-		val inner = ByteArray(LENGTH_BYTES + if (compressed) packed.size else payload.size)
+		val content = if (compressed) packed else payload
+		val overhead = MAGIC.size + 2 + LENGTH_BYTES +
+			if (password.isEmpty()) 0 else LENGTH_BYTES + SALT_BYTES + 12 + 16
+		if (content.size > byteLimit - overhead) throw BackupWriteException(BackupWriteReason.TooLarge)
+		val inner = ByteArray(LENGTH_BYTES + content.size)
 		inner.putInt(0, payload.size)
-		(if (compressed) packed else payload).copyInto(inner, LENGTH_BYTES)
+		content.copyInto(inner, LENGTH_BYTES)
 		val flags = if (compressed) FLAG_COMPRESSED else 0
 		val out = if (password.isEmpty()) {
 			val plain = ByteArray(MAGIC.size + 2 + inner.size)
@@ -122,7 +133,7 @@ internal object BackupFormat {
 			header + BackupCrypto.encrypt(key, header, inner)
 		}
 		// what this app writes must be a file it can read back
-		if (out.size > maxFileBytes) throw BackupWriteException(BackupWriteReason.TooLarge)
+		if (out.size > byteLimit) throw BackupWriteException(BackupWriteReason.TooLarge)
 		return out
 	}
 
@@ -153,7 +164,7 @@ internal object BackupFormat {
 			data
 		}
 		val snapshot = try {
-			json.decodeFromString(BackupSnapshot.serializer(), payload.decodeToString())
+			json.decodeFromString(BackupSnapshot.serializer(), payload.decodeToString(throwOnInvalidSequence = true))
 		} catch (e: CancellationException) {
 			throw e
 		} catch (e: Exception) {
@@ -174,11 +185,12 @@ internal object BackupFormat {
 	 * then offers a file instead, keeping whatever the user selected.
 	 */
 	suspend fun toQr(snapshot: BackupSnapshot): String? {
-		val bytes = encode(snapshot)
-		// 2 bytes become 3 characters and a lone final one 2, so the text's length is known
-		// before it is built: a scope too large for a QR is bounded out before the allocation
-		val textLength = QR_PREFIX.length + (bytes.size / 2) * 3 + if (bytes.size % 2 == 1) 2 else 0
-		if (textLength > maxQrChars) return null
+		val bytes = try {
+			encode(snapshot, "", maxQrBytes)
+		} catch (e: BackupWriteException) {
+			if (e.reason == BackupWriteReason.TooLarge) return null
+			throw e
+		}
 		return QR_PREFIX + BackupBase45.encode(bytes)
 	}
 
@@ -190,6 +202,7 @@ internal object BackupFormat {
 		if (stripped.length > maxQrChars) throw BackupReadException(BackupReadReason.TooLarge)
 		val bytes = BackupBase45.decode(stripped.removePrefix(QR_PREFIX))
 			?: throw BackupReadException(BackupReadReason.NotABackup)
+		if (isProtected(bytes)) throw BackupReadException(BackupReadReason.NotABackup)
 		return decode(bytes)
 	}
 
@@ -203,6 +216,7 @@ internal object BackupFormat {
 	)
 
 	private fun parseHeader(bytes: ByteArray): Header {
+		if (bytes.isEmpty()) throw BackupReadException(BackupReadReason.NotABackup)
 		for (i in MAGIC.indices) {
 			if (i >= bytes.size) throw BackupReadException(BackupReadReason.Truncated)
 			if (bytes[i] != MAGIC[i]) throw BackupReadException(BackupReadReason.NotABackup)

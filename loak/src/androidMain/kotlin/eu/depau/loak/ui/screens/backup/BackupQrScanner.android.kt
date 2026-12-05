@@ -1,5 +1,7 @@
 package eu.depau.loak.ui.screens.backup
 
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -18,6 +20,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal actual fun rememberBackupQrScanner(): BackupQrScanner? {
 	val activity = LocalActivity.current ?: return null
+	if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return null
 	val pending = remember { PendingScan() }
 	val launcher = rememberLauncherForActivityResult(ScanContract()) { result ->
 		pending.result?.complete(result.contents)
@@ -34,21 +37,22 @@ private class AndroidBackupQrScanner(
 	private val launcher: ActivityResultLauncher<ScanOptions>,
 	private val pending: PendingScan,
 ) : BackupQrScanner {
-	override suspend fun scan(): String? {
+	override suspend fun scan(): String? = withContext(Dispatchers.Main.immediate) {
 		val result = CompletableDeferred<String?>()
 		pending.result = result
 		try {
-			withContext(Dispatchers.Main) {
-				launcher.launch(
-					ScanOptions()
-						.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-						.setOrientationLocked(false)
-				)
-			}
-		} catch (e: Exception) {
-			pending.result = null
-			return null // no camera activity to show
+			launcher.launch(
+				ScanOptions()
+					.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+					.setOrientationLocked(false)
+			)
+			result.await()
+		} catch (_: ActivityNotFoundException) {
+			null
+		} catch (_: SecurityException) {
+			null
+		} finally {
+			if (pending.result === result) pending.result = null
 		}
-		return result.await()
 	}
 }

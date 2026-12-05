@@ -1,6 +1,7 @@
 package eu.depau.loak.domain.manager
 
 import eu.depau.loak.di.addSentryBreadcrumb
+import eu.depau.loak.di.recordPiiHeaders
 import eu.depau.loak.di.recordPiiServer
 import eu.depau.loak.di.recordPiiIdentifier
 import eu.depau.loak.util.IoDispatcher
@@ -125,23 +126,45 @@ class SessionManager(
 		recordPiiIdentifier(username)
 		recordPiiIdentifier(password)
 		recordPiiIdentifier(deviceName)
+		recordPiiHeaders(headers)
 	}
 
 	suspend fun login(
 		instanceUrl: String,
 		username: String,
 		password: String
+	) = signIn(instanceUrl, username, password, preferenceManager.customHeaders) {}
+
+	/** Authenticate with staged headers before letting restore change the stored session. */
+	internal suspend fun restoreLogin(
+		instanceUrl: String,
+		username: String,
+		password: String,
+		headers: String,
+		beforeActivation: suspend () -> Unit,
+	) = signIn(instanceUrl, username, password, headers) {
+		beforeActivation()
+		preferenceManager.customHeaders = headers
+	}
+
+	private suspend fun signIn(
+		instanceUrl: String,
+		username: String,
+		password: String,
+		headers: String,
+		beforeActivation: suspend () -> Unit,
 	) {
 		addSentryBreadcrumb("login", "started")
-
-		val client: SubsonicClient
-		try {
-			client = createClient(instanceUrl, username, password)
+		val client = createClient(instanceUrl, username, password, headers)
+		val user = try {
 			client.ping()
-			fetchCurrentUser(username, client)
+			require(username.isNotBlank())
+			client.getUser(username)
 		} catch (e: CancellationException) {
+			client.httpClient.close()
 			throw e
 		} catch (e: Exception) {
+			client.httpClient.close()
 			addSentryBreadcrumb(
 				"login",
 				"failed",
@@ -149,46 +172,22 @@ class SessionManager(
 			)
 			throw e.asLoginFailureException()
 		}
+		try {
+			beforeActivation()
+		} catch (e: Throwable) {
+			client.httpClient.close()
+			throw e
+		}
 
 		settings["instanceUrl"] = instanceUrl
 		settings["username"] = username
 		settings["password"] = password
+		mutex.withLock { currentUser = user }
 
 		api = client
 		isLoggedIn.value = true
 		updateServerKey()
 		addSentryBreadcrumb("login", "success")
-	}
-
-	/**
-	 * Proves [instanceUrl] accepts [username] and [password] with [headers] staged, without
-	 * touching anything stored: no account, no preference, no cached user. A restore uses it to
-	 * try a proposed sign-in before it commits to one. Throws [LoginFailureException] when the
-	 * server refuses or can't be reached.
-	 */
-	internal suspend fun probeLogin(
-		instanceUrl: String,
-		username: String,
-		password: String,
-		headers: String,
-	) {
-		addSentryBreadcrumb("login", "probe_started")
-		try {
-			val client = createClient(instanceUrl, username, password, headers)
-			client.ping()
-			if (username.isBlank()) throw Exception("blank username")
-			client.getUser(username)
-		} catch (e: CancellationException) {
-			throw e
-		} catch (e: Exception) {
-			addSentryBreadcrumb(
-				"login",
-				"probe_failed",
-				data = mapOf<String, Any>("error" to (e::class.simpleName ?: "unknown"))
-			)
-			throw e.asLoginFailureException()
-		}
-		addSentryBreadcrumb("login", "probe_success")
 	}
 
 	fun logout() {

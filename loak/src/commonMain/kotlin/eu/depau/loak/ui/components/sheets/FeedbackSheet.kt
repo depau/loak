@@ -100,6 +100,11 @@ class FeedbackController(
 		} else drawContent()
 	}
 
+	/** Draw secrets on screen, but never into the layer attached to a feedback report. */
+	internal val redactCaptureModifier = Modifier.drawWithContent {
+		if (!capturing) drawContent()
+	}
+
 	fun open(fromShake: Boolean = false) {
 		if (request != null || capturing || !available) return
 		capturing = true
@@ -128,6 +133,10 @@ class FeedbackController(
 
 /** Null outside the app's own composition (screens composed alone, in tests). */
 val LocalFeedback = staticCompositionLocalOf<FeedbackController?> { null }
+
+@Composable
+internal fun Modifier.redactInFeedbackScreenshot(): Modifier =
+	then(LocalFeedback.current?.redactCaptureModifier ?: Modifier)
 
 /** Opens the feedback sheet; null while feedback is unavailable, so menus leave it out. */
 @Composable

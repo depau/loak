@@ -8,6 +8,7 @@ import dev.whyoleg.cryptography.algorithms.PBKDF2
 import dev.whyoleg.cryptography.algorithms.SHA1
 import dev.whyoleg.cryptography.algorithms.SHA256
 import dev.whyoleg.cryptography.random.CryptographyRandom
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,7 +24,7 @@ import kotlinx.coroutines.withContext
 internal object BackupCrypto {
 	private const val KEY_BYTES = 32
 	private const val SALT_BYTES = 16
-	private val HEX = "0123456789abcdef".toByteArray()
+	private val HEX = "0123456789abcdef".encodeToByteArray()
 
 	private val provider get() = CryptographyProvider.Default
 
@@ -64,7 +65,9 @@ internal object BackupCrypto {
 					.decodeFromByteArray(AES.Key.Format.RAW, key)
 					.cipher()
 					.decrypt(body, associatedData)
-			} catch (e: Exception) {
+			} catch (e: CancellationException) {
+				throw e
+			} catch (_: Throwable) {
 				null
 			}
 		}

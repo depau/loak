@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -47,6 +47,9 @@ import eu.depau.loak.domain.backup.BackupFormat
 import eu.depau.loak.domain.backup.BackupManager
 import eu.depau.loak.domain.backup.BackupPart
 import eu.depau.loak.domain.backup.BackupSnapshot
+import eu.depau.loak.domain.backup.BackupReadException
+import eu.depau.loak.domain.backup.BackupReadReason
+import eu.depau.loak.domain.manager.LoginFailureException
 import eu.depau.loak.domain.manager.PermissionManager
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.generated.resources.Res
@@ -65,7 +68,7 @@ import eu.depau.loak.generated.resources.count_backup_integrations
 import eu.depau.loak.generated.resources.error_backup_file_failed
 import eu.depau.loak.generated.resources.error_backup_file_invalid
 import eu.depau.loak.generated.resources.error_backup_wrong_password
-import eu.depau.loak.generated.resources.info_backup_replace_account
+import eu.depau.loak.generated.resources.info_backup_replaces_account
 import eu.depau.loak.generated.resources.info_backup_restore_failed
 import eu.depau.loak.generated.resources.info_backup_restore_wizard
 import eu.depau.loak.generated.resources.info_backup_review
@@ -126,7 +129,10 @@ import eu.depau.loak.ui.screens.setup.WizardButton
 import eu.depau.loak.ui.screens.setup.WizardScaffold
 import eu.depau.loak.util.instanceHost
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -163,23 +169,23 @@ private fun rememberChooseBackupFile(
 				files.open()
 			} catch (e: CancellationException) {
 				throw e
-			} catch (e: Exception) {
+			} catch (_: Throwable) {
 				onError(FileError.Unreadable)
 				null
 			} ?: return@launch
-			session.read(BackupSource.File, bytes)
 			try {
 				if (BackupFormat.isProtected(bytes)) {
+					session.selectFile(bytes)
 					leave()
 					backStack.add(Screen.Backup.Password)
 				} else {
-					session.decoded(BackupFormat.decode(bytes))
+					session.decoded(withContext(Dispatchers.Default) { BackupFormat.decode(bytes) })
 					leave()
 					backStack.add(Screen.Backup.Review)
 				}
 			} catch (e: CancellationException) {
 				throw e
-			} catch (e: Exception) {
+			} catch (_: Throwable) {
 				session.clear()
 				onError(FileError.Invalid)
 			}
@@ -339,7 +345,7 @@ fun BackupScanScreen() {
 			camera.scan()
 		} catch (e: CancellationException) {
 			throw e
-		} catch (e: Exception) {
+		} catch (_: Throwable) {
 			state = ScanState.Failed
 			null
 		}
@@ -352,11 +358,10 @@ fun BackupScanScreen() {
 			BackupFormat.fromQr(text)
 		} catch (e: CancellationException) {
 			throw e
-		} catch (e: Exception) {
+		} catch (_: Throwable) {
 			state = ScanState.Invalid
 			null
 		} ?: return@LaunchedEffect
-		session.read(BackupSource.Qr)
 		session.decoded(snapshot)
 		backStack.removeLastOrNull()
 		backStack.add(Screen.Backup.Review)
@@ -446,26 +451,34 @@ fun BackupPasswordScreen() {
 	val backStack = LocalNavStack.current
 	val session = koinInject<BackupSession>()
 	val scope = rememberCoroutineScope()
-	val password = rememberTextFieldState()
+	val password = remember { TextFieldState() }
 	var passwordShown by remember { mutableStateOf(false) }
-	var failed by remember { mutableStateOf(false) }
+	var failure by remember { mutableStateOf<BackupReadReason?>(null) }
 	var working by remember { mutableStateOf(false) }
 	val bytes = session.fileBytes
+	if (bytes == null) {
+		LaunchedEffect(Unit) {
+			if (backStack.lastOrNull() == Screen.Backup.Password) backStack.removeLastOrNull()
+		}
+		return
+	}
 	val inSetup = backStack.any { it is Screen.Login }
 	val unlock: () -> Unit = {
 		scope.launch {
 			working = true
-			failed = false
+			failure = null
 			try {
-				val file = bytes ?: return@launch
-				session.decoded(BackupFormat.decode(file, password.text.toString()))
+				val passphrase = password.text.toString()
+				session.decoded(withContext(Dispatchers.Default) { BackupFormat.decode(bytes, passphrase) })
 				// the password page has no meaning once the file is open
 				backStack.removeLastOrNull()
 				backStack.add(Screen.Backup.Review)
 			} catch (e: CancellationException) {
 				throw e
-			} catch (e: Exception) {
-				failed = true
+			} catch (e: BackupReadException) {
+				failure = e.reason
+			} catch (_: Throwable) {
+				failure = BackupReadReason.Corrupted
 			}
 			working = false
 		}
@@ -474,7 +487,7 @@ fun BackupPasswordScreen() {
 		OutlinedSecureTextField(
 			state = password,
 			modifier = Modifier.fillMaxWidth().redactInFeedbackScreenshot(),
-			isError = failed,
+			isError = failure != null,
 			label = { Text(stringResource(Res.string.label_backup_password)) },
 			leadingIcon = { Icon(Icons.Outlined.Password, null) },
 			trailingIcon = {
@@ -494,12 +507,15 @@ fun BackupPasswordScreen() {
 				autoCorrectEnabled = false,
 				keyboardType = KeyboardType.Password
 			),
-			supportingText = if (failed) {
-				{ Text(stringResource(Res.string.error_backup_wrong_password)) }
+			supportingText = if (failure != null) {
+				{
+					Text(stringResource(if (failure == BackupReadReason.UnlockFailed)
+						Res.string.error_backup_wrong_password else Res.string.error_backup_file_invalid))
+				}
 			} else null,
 			enabled = !working
 		)
-		if (failed) {
+		if (failure != null) {
 			TextButton(
 				onClick = dropUnlessResumed { backStack.removeLastOrNull() },
 				modifier = Modifier.align(Alignment.Start)
@@ -519,7 +535,7 @@ fun BackupPasswordScreen() {
 				Spacer(Modifier.weight(1f))
 				WizardButton(
 					text = stringResource(Res.string.action_backup_unlock),
-					enabled = !working,
+					enabled = !working && password.text.isNotEmpty(),
 					onClick = unlock
 				)
 			}
@@ -531,7 +547,7 @@ fun BackupPasswordScreen() {
 			content()
 			Button(
 				onClick = unlock,
-				enabled = !working,
+				enabled = !working && password.text.isNotEmpty(),
 				modifier = Modifier.fillMaxWidth()
 			) { Text(stringResource(Res.string.action_backup_unlock)) }
 		}
@@ -540,7 +556,7 @@ fun BackupPasswordScreen() {
 
 /**
  * What the backup holds, what of it to restore, and the one button that changes anything.
- * Nothing is written or sent before it: a failure leaves this device as it was.
+ * The incoming sign-in is checked before any changes are made.
  */
 @Composable
 fun BackupReviewScreen() {
@@ -552,8 +568,9 @@ fun BackupReviewScreen() {
 	val scope = rememberCoroutineScope()
 	val snapshot = session.snapshot
 	if (snapshot == null) {
-		// nothing to review (the flow was cleared under us): back to where it started
-		LaunchedEffect(Unit) { backStack.removeLastOrNull() }
+		LaunchedEffect(Unit) {
+			if (backStack.lastOrNull() == Screen.Backup.Review) backStack.removeLastOrNull()
+		}
 		return
 	}
 	val inSetup = backStack.any { it is Screen.Login }
@@ -599,9 +616,11 @@ fun BackupReviewScreen() {
 				}
 			} catch (e: CancellationException) {
 				throw e
-			} catch (e: Exception) {
-				// nothing was changed; the sign-in is the likely culprit when it is one
-				if (BackupPart.SERVER in effective) signInFailed = true else restoreFailed = true
+			} catch (_: LoginFailureException) {
+				signInFailed = true
+				restoring = false
+			} catch (_: Throwable) {
+				restoreFailed = true
 				restoring = false
 			}
 		}
@@ -629,8 +648,7 @@ fun BackupReviewScreen() {
 			else -> Res.string.action_backup_restore
 		}
 	)
-	val failed = signInFailed || restoreFailed
-	val enabled = (effective.isNotEmpty() || failed) && !restoring
+	val enabled = effective.isNotEmpty() && !restoring
 	val content: @Composable () -> Unit = {
 		if (replaces) {
 			BackupBanner(
@@ -689,7 +707,7 @@ fun BackupReviewScreen() {
 			icon = Icons.Outlined.FactCheck,
 			description = stringResource(Res.string.info_backup_review),
 			actions = {
-				TextButton(onClick = dropUnlessResumed { leave() }) {
+				TextButton(onClick = dropUnlessResumed { leave() }, enabled = !restoring) {
 					Text(stringResource(Res.string.action_back))
 				}
 				Spacer(Modifier.weight(1f))
@@ -764,8 +782,11 @@ private fun reviewSubtitle(snapshot: BackupSnapshot, part: BackupPart, libraryAl
 			)
 		}
 		part == BackupPart.INTEGRATIONS -> {
-			val count = snapshot.integrations?.size ?: 0
-			pluralStringResource(Res.plurals.count_backup_integrations, count, count)
+			val group = snapshot.integrations
+			val count = listOf("audioMuseUrl", "lidarrUrl", "koitoUrl", "listenBrainzUsername", "lastFmUsername")
+				.count { (group?.get(it) as? JsonPrimitive)?.content?.isNotBlank() == true }
+			if (count == 0) part.subtitle()
+			else pluralStringResource(Res.plurals.count_backup_integrations, count, count)
 		}
 		else -> part.subtitle()
 	}

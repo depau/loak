@@ -6,6 +6,7 @@ import eu.depau.loak.di.SENTRY_ENABLED_KEY
 import eu.depau.loak.di.setCrashReportingEnabled
 import eu.depau.loak.domain.models.DomainArtistListType
 import eu.depau.loak.domain.models.DomainPlaylistListType
+import eu.depau.loak.domain.models.lyrics.LyricsConfig
 import eu.depau.loak.domain.models.settings.BottomBarCollapseMode
 import eu.depau.loak.domain.models.settings.CoverArtQuality
 import eu.depau.loak.domain.models.settings.CoverArtTapAction
@@ -13,6 +14,7 @@ import eu.depau.loak.domain.models.settings.ExplicitContentPlayback
 import eu.depau.loak.domain.models.settings.ListViewMode
 import eu.depau.loak.domain.models.settings.MiniPlayerStyle
 import eu.depau.loak.domain.models.settings.NowPlayingBackgroundStyle
+import eu.depau.loak.domain.models.settings.NavbarConfig
 import eu.depau.loak.domain.models.settings.NowPlayingSliderStyle
 import eu.depau.loak.domain.models.settings.OfflineMode
 import eu.depau.loak.domain.models.settings.QueueInfoType
@@ -215,6 +217,12 @@ class PreferenceManager(
 	// navigation bar settings
 	var bottomBarCollapseMode by preference(BottomBarCollapseMode.Never)
 	var miniPlayerStyle by preference(MiniPlayerStyle.Detached)
+	internal var navbarConfigText by preference(NavbarConfig.KEY, "")
+
+	// The lyrics editor and repository read this same value from Settings on demand.
+	internal var lyricsConfigText: String
+		get() = settings.getString(LyricsConfig.KEY, "")
+		set(value) = settings.putString(LyricsConfig.KEY, value)
 
 	// theme related settings
 	var theme by preference(Theme.Dynamic)
@@ -226,6 +234,12 @@ class PreferenceManager(
 
 	/** The color style in use: the one picked since the theme was, or [theme]'s own. */
 	fun paletteStyle(theme: Theme) = if (paletteStylePicked) pickedPaletteStyle else theme.style
+
+	internal var customPaletteStyle: PaletteStyle?
+		get() = pickedPaletteStyle.takeIf { paletteStylePicked }
+		set(value) {
+			if (value == null) paletteStylePicked = false else pickPaletteStyle(value)
+		}
 
 	fun pickPaletteStyle(style: PaletteStyle) {
 		pickedPaletteStyle = style

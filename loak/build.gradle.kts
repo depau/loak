@@ -230,6 +230,9 @@ kotlin {
 
 			implementation(libs.subsonicKotlin)
 			implementation(libs.sentryKmp)
+			implementation(libs.cryptography.provider)
+			implementation(libs.cryptography.random)
+			implementation(libs.qrcode)
 		}
 
 		commonTest.dependencies {
@@ -246,6 +249,7 @@ kotlin {
 			implementation(libs.androidx.sqlite.bundled)
 			implementation(libs.coil.gif)
 			implementation(libs.kmpalette.core)
+			implementation(libs.zxing.embedded)
 		}
 
 		iosMain.dependencies {
@@ -259,6 +263,7 @@ kotlin {
 			implementation(libs.androidx.sqlite.web.wasm.js)
 			implementation(libs.kotlinx.browser)
 			implementation(npm("@sentry/browser", libs.versions.sentryBrowser.get()))
+			implementation(npm("jsqr", libs.versions.jsqr.get()))
 		}
 
 		val desktopMain by getting {

@@ -8,6 +8,7 @@ import eu.depau.loak.ui.screens.backup.BackupQrScreen
 import eu.depau.loak.ui.screens.backup.BackupRestoreScreen
 import eu.depau.loak.ui.screens.backup.BackupReviewScreen
 import eu.depau.loak.ui.screens.backup.BackupScanScreen
+import eu.depau.loak.ui.screens.backup.BackupSession
 import eu.depau.loak.ui.screens.alchemy.AskAiScreen
 import eu.depau.loak.ui.screens.explore.ExploreScreen
 import eu.depau.loak.ui.screens.explore.MoodScreen
@@ -267,6 +268,11 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 			Screen.Login
 		}
 	)
+	val backupSession = koinInject<BackupSession>()
+	LaunchedEffect(backStack) {
+		snapshotFlow { Screen.Backup.Password in backStack || Screen.Backup.Review in backStack }
+			.collect { reviewing -> if (!reviewing) backupSession.clear() }
+	}
 	// the app's chrome (rail, queue pane) waits until the login screen is gone: it stays up,
 	// syncing the library, for a while after the session is already valid
 	val inApp = isLoggedIn && backStack.firstOrNull() != Screen.Login

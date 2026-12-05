@@ -1,5 +1,6 @@
 package eu.depau.loak.domain.backup
 
+import com.materialkolor.PaletteStyle
 import com.russhwolf.settings.Settings
 import eu.depau.loak.TestFakes
 import eu.depau.loak.data.database.dao.DownloadCollectionDao
@@ -10,11 +11,15 @@ import eu.depau.loak.data.database.entities.DownloadCollectionType
 import eu.depau.loak.data.database.entities.ManualDownloadEntity
 import eu.depau.loak.domain.history.InMemorySettings
 import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.domain.manager.EqualiserManager
 import eu.depau.loak.domain.manager.LoginFailureException
 import eu.depau.loak.domain.manager.NetworkMonitor
 import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
+import eu.depau.loak.domain.models.lyrics.LyricsConfig
+import eu.depau.loak.domain.models.settings.EqualiserConfig
+import eu.depau.loak.domain.models.settings.NavbarConfig
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -23,6 +28,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -114,7 +120,8 @@ class BackupManagerTest {
 		val playLog: PlayLogDao = TestFakes.fakePlayLogDao()
 		val collections = FakeCollectionDao()
 		val manual = FakeManualDao()
-		val manager = BackupManager(session, prefs, playLog, collections, manual)
+		val equaliser = EqualiserManager(settings)
+		val manager = BackupManager(session, prefs, playLog, collections, manual, equaliserManager = equaliser)
 
 		suspend fun signIn(url: String = "https://music.example", user: String = "alice") {
 			session.login(url, user, "secret")
@@ -145,6 +152,27 @@ class BackupManagerTest {
 	}
 
 	@Test
+	fun settingsRestoreIncludesTabsPaletteLyricsAndEqualiser() = runTest {
+		val source = Fixture(server())
+		val destination = Fixture(server())
+		val tabs = NavbarConfig.default.copy(tabs = NavbarConfig.default.tabs.reversed())
+		val lyrics = LyricsConfig.Default.copy(providers = LyricsConfig.Default.providers.reversed())
+		val equaliser = EqualiserConfig(bandCount = 1, bandLevels = mapOf(0 to 4f))
+		source.prefs.navbarConfigText = Json.encodeToString(tabs)
+		source.prefs.lyricsConfigText = Json.encodeToString(lyrics)
+		source.prefs.pickPaletteStyle(PaletteStyle.Vibrant)
+		source.equaliser.setConfig(equaliser)
+
+		val snapshot = source.manager.snapshot(setOf(BackupPart.SETTINGS))
+		destination.manager.restore(snapshot, setOf(BackupPart.SETTINGS))
+
+		assertEquals(tabs, Json.decodeFromString<NavbarConfig>(destination.prefs.navbarConfigText))
+		assertEquals(lyrics, Json.decodeFromString<LyricsConfig>(destination.prefs.lyricsConfigText))
+		assertEquals(PaletteStyle.Vibrant, destination.prefs.customPaletteStyle)
+		assertEquals(equaliser, destination.equaliser.config.value)
+	}
+
+	@Test
 	fun libraryExportCarriesItsOriginWithoutCredentials() = runTest {
 		val f = Fixture(server())
 		f.signIn()
@@ -157,6 +185,7 @@ class BackupManagerTest {
 
 		assertEquals(BackupOrigin("https://music.example", "alice"), snapshot.origin)
 		assertNull(snapshot.server, "downloads are not a sign-in")
+		assertEquals(setOf(BackupPart.DOWNLOADS), snapshot.parts)
 		assertEquals(listOf("s1"), snapshot.downloads?.songIds)
 		assertEquals(listOf(BackupCollection("a1", DownloadCollectionType.ALBUM)), snapshot.downloads?.collections)
 		assertFalse(snapshot.hasSignIns)
@@ -171,6 +200,15 @@ class BackupManagerTest {
 
 		assertEquals(setOf(BackupPart.SERVER, BackupPart.INTEGRATIONS, BackupPart.SETTINGS), snapshot.parts)
 		assertTrue(snapshot.hasSignIns, "the account's password is a real credential")
+	}
+
+	@Test
+	fun anIntegrationHeaderAloneWarnsAboutSignIns() {
+		val snapshot = BackupSnapshot(integrations = JsonObject(mapOf(
+			"lidarrUrl" to JsonPrimitive("https://lidarr.example"),
+			"lidarrCustomHeaders" to JsonPrimitive("Authorization: Bearer synthetic"),
+		)))
+		assertTrue(snapshot.hasSignIns)
 	}
 
 	@Test
@@ -407,12 +445,14 @@ class BackupManagerTest {
 	}
 
 	@Test
-	fun replacesAccountComparesTheSignedInOrigin() = runTest {
+	fun replacesAccountOnlyWhenSignInChanges() = runTest {
 		val f = Fixture(server())
+		assertFalse(f.manager.replacesAccount(BackupSnapshot(server = account())))
 		f.signIn()
 
-		assertFalse(f.manager.replacesAccount(BackupSnapshot(BackupOrigin("https://music.example", "alice"))))
-		assertTrue(f.manager.replacesAccount(BackupSnapshot(BackupOrigin("https://music.example", "bob"))))
+		assertFalse(f.manager.replacesAccount(BackupSnapshot(server = account())))
+		assertFalse(f.manager.replacesAccount(BackupSnapshot(BackupOrigin("https://music.example", "bob"))))
+		assertTrue(f.manager.replacesAccount(BackupSnapshot(server = account(user = "bob"))))
 		assertTrue(f.manager.replacesAccount(BackupSnapshot(server = account(url = "https://other.example"))))
 		assertFalse(f.manager.replacesAccount(BackupSnapshot(appSettings = JsonObject(emptyMap()))))
 	}

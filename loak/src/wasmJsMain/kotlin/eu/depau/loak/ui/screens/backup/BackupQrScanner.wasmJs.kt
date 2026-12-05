@@ -79,9 +79,19 @@ private external fun qrText(result: JsAny): String?
 	close.addEventListener('click', () => { scanner.done = true; });
 	overlay.append(video, close);
 	document.body.append(overlay);
-	navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-		.then((stream) => { scanner.stream = stream; video.srcObject = stream; return video.play(); })
-		.catch(() => { scanner.done = true; });
+	if (scanner.context) {
+		navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+			.then((stream) => {
+				if (scanner.done) {
+					stream.getTracks().forEach((track) => track.stop());
+					return;
+				}
+				scanner.stream = stream;
+				video.srcObject = stream;
+				return video.play();
+			})
+			.catch(() => { scanner.done = true; });
+	} else scanner.done = true;
 	return scanner;
 }"""
 )
@@ -111,6 +121,7 @@ private external fun grabFrame(scanner: JsAny, size: Int): FrameData?
 	"""(scanner) => {
 	scanner.done = true;
 	scanner.stream?.getTracks().forEach((track) => track.stop());
+	scanner.video.srcObject = null;
 	scanner.overlay.remove();
 }"""
 )

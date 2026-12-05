@@ -2,19 +2,23 @@ package eu.depau.loak.ui.screens.backup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.awt.LocalAwtWindow
 import eu.depau.loak.domain.backup.BackupFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.awt.Dialog
 import java.awt.EventQueue
 import java.awt.FileDialog
+import java.awt.Frame
 import java.awt.Window
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal actual fun rememberBackupFiles(): BackupFiles {
 	val window = LocalAwtWindow.current
@@ -50,9 +54,17 @@ private class DesktopBackupFiles(private val parent: Window?) : BackupFiles {
 	private suspend fun choose(mode: Int, suggestedName: String?): File? = withContext(Dispatchers.IO) {
 		var chosen: File? = null
 		EventQueue.invokeAndWait {
-			val dialog = FileDialog(parent, "", mode)
+			val dialog = when (val owner = parent) {
+				is Dialog -> FileDialog(owner, "", mode)
+				is Frame -> FileDialog(owner, "", mode)
+				else -> FileDialog(null as Frame?, "", mode)
+			}
 			if (suggestedName != null) dialog.file = suggestedName
-			dialog.isVisible = true
+			try {
+				dialog.isVisible = true
+			} finally {
+				dialog.dispose()
+			}
 			val directory = dialog.directory
 			val name = dialog.file
 			chosen = if (directory != null && name != null) File(directory, name) else null

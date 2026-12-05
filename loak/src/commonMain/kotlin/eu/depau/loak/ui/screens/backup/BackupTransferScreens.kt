@@ -1,5 +1,7 @@
 package eu.depau.loak.ui.screens.backup
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -24,12 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -47,6 +51,7 @@ import eu.depau.loak.generated.resources.action_cancel
 import eu.depau.loak.generated.resources.action_hide_password
 import eu.depau.loak.generated.resources.action_show_password
 import eu.depau.loak.generated.resources.error_backup_save_failed
+import eu.depau.loak.generated.resources.error_backup_prepare_failed
 import eu.depau.loak.generated.resources.info_backup_never_included
 import eu.depau.loak.generated.resources.info_backup_password_unprotected
 import eu.depau.loak.generated.resources.info_backup_qr_no_signins
@@ -88,10 +93,12 @@ import eu.depau.loak.ui.screens.settings.SettingsScaffold
 import eu.depau.loak.ui.screens.settings.components.SettingsGroup
 import eu.depau.loak.ui.screens.settings.components.SettingsNavItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Clock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -99,6 +106,7 @@ import org.koin.compose.koinInject
 @Composable
 fun BackupLandingScreen() {
 	val backStack = LocalNavStack.current
+	val session = koinInject<BackupSession>()
 	SettingsScaffold(stringResource(Res.string.title_backup_transfer)) {
 		Text(
 			stringResource(Res.string.info_backup_transfer),
@@ -113,7 +121,10 @@ fun BackupLandingScreen() {
 				supportingContent = { Text(stringResource(Res.string.subtitle_restore_backup)) }
 			) { Text(stringResource(Res.string.title_restore_backup)) }
 			SettingsNavItem(
-				onClick = dropUnlessResumed { backStack.add(Screen.Backup.Create) },
+				onClick = dropUnlessResumed {
+					session.createParts = BackupPart.defaults
+					backStack.add(Screen.Backup.Create)
+				},
 				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
 				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
 				supportingContent = { Text(stringResource(Res.string.subtitle_create_backup)) }
@@ -194,20 +205,21 @@ fun BackupQrScreen() {
 	var tooBig by remember { mutableStateOf(false) }
 	var tooBigDialog by remember { mutableStateOf(false) }
 	var hasSignIns by remember { mutableStateOf(false) }
-	var shown by rememberSaveable { mutableStateOf(false) }
+	var shown by remember { mutableStateOf(false) }
 	var sheetOpen by rememberSaveable { mutableStateOf(false) }
+	val qrOpacity by animateFloatAsState(if (shown) 1f else 0f, tween(150), label = "QR reveal")
 
 	LaunchedEffect(parts) {
 		try {
 			val snapshot = manager.snapshot(parts)
 			hasSignIns = snapshot.hasSignIns
 			// null: more than a QR code can carry; the page then offers the file, with everything selected
-			code = BackupFormat.toQr(snapshot)
+			code = withContext(Dispatchers.Default) { BackupFormat.toQr(snapshot) }
 			tooBig = code == null
 			tooBigDialog = tooBig
 		} catch (e: CancellationException) {
 			throw e
-		} catch (e: Exception) {
+		} catch (_: Throwable) {
 			failed = true
 		}
 		prepared = true
@@ -247,7 +259,7 @@ fun BackupQrScreen() {
 			if (shown && text != null) {
 				BackupQrCode(
 					text = text,
-					modifier = Modifier.size(232.dp).redactInFeedbackScreenshot()
+					modifier = Modifier.size(232.dp).alpha(qrOpacity).redactInFeedbackScreenshot()
 				)
 			} else {
 				// nothing of the backup is drawn here: an icon where the code will be
@@ -334,15 +346,18 @@ private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
 	val scope = rememberCoroutineScope()
 	val parts = session.createParts
 	val summary = BackupPart.entries.filter { it in parts }.map { it.title() }
-	val password = rememberTextFieldState()
+	val password = remember { TextFieldState() }
 	var passwordShown by remember { mutableStateOf(false) }
 	var saving by remember { mutableStateOf(false) }
 	var failed by remember { mutableStateOf(false) }
 	val saveFailed = stringResource(Res.string.error_backup_save_failed)
 	// a password protects the file, so say what the file holds without one
-	val signIns = BackupPart.SERVER in parts || BackupPart.INTEGRATIONS in parts
+	val signIns by produceState(false, parts) {
+		value = manager.snapshot(parts.intersect(setOf(BackupPart.SERVER, BackupPart.INTEGRATIONS))).hasSignIns
+	}
 	val fileName = remember {
-		"loak-backup-${Clock.System.todayIn(TimeZone.currentSystemDefault())}.loakbackup"
+		val date = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+		"loak-backup-$date.loakbackup"
 	}
 
 	ModalBottomSheet(
@@ -394,7 +409,7 @@ private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
 					autoCorrectEnabled = false,
 					keyboardType = KeyboardType.Password
 				),
-				supportingText = if (signIns) {
+				supportingText = if (signIns && password.text.isEmpty()) {
 					{ Text(stringResource(Res.string.info_backup_password_unprotected)) }
 				} else null,
 				enabled = !saving
@@ -417,15 +432,16 @@ private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
 							saving = true
 							failed = false
 							try {
-								val bytes = BackupFormat.encode(
-									manager.snapshot(parts),
-									password.text.toString()
-								)
+								val snapshot = manager.snapshot(parts)
+								val passphrase = password.text.toString()
+								val bytes = withContext(Dispatchers.Default) {
+									BackupFormat.encode(snapshot, passphrase)
+								}
 								// false: the user chose nothing to save to
 								if (files.save(fileName, bytes)) onDismiss() else saving = false
 							} catch (e: CancellationException) {
 								throw e
-							} catch (e: Exception) {
+							} catch (_: Throwable) {
 								failed = true
 								saving = false
 							}

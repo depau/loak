@@ -1,15 +1,20 @@
 package eu.depau.loak.domain.backup
 
+import com.materialkolor.PaletteStyle
 import eu.depau.loak.data.database.entities.DownloadCollectionType
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.models.DomainArtistListType
 import eu.depau.loak.domain.models.DomainPlaylistListType
+import eu.depau.loak.domain.models.lyrics.LyricsConfig
 import eu.depau.loak.domain.models.settings.BottomBarCollapseMode
 import eu.depau.loak.domain.models.settings.CoverArtQuality
 import eu.depau.loak.domain.models.settings.CoverArtTapAction
 import eu.depau.loak.domain.models.settings.ExplicitContentPlayback
+import eu.depau.loak.domain.models.settings.EqualiserConfig
 import eu.depau.loak.domain.models.settings.ListViewMode
 import eu.depau.loak.domain.models.settings.MiniPlayerStyle
+import eu.depau.loak.domain.models.settings.NavbarConfig
+import eu.depau.loak.domain.models.settings.NavbarTab
 import eu.depau.loak.domain.models.settings.NowPlayingBackgroundStyle
 import eu.depau.loak.domain.models.settings.NowPlayingSliderStyle
 import eu.depau.loak.domain.models.settings.QueueInfoType
@@ -20,6 +25,7 @@ import eu.depau.loak.domain.models.settings.StreamingQuality
 import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.domain.models.settings.ThemeMode
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -121,26 +127,23 @@ internal data class BackupSnapshot(
 	val appSettings: JsonObject? = null,
 	val downloads: BackupDownloads? = null,
 	val history: List<BackupPlay>? = null,
+	val equaliser: EqualiserConfig? = null,
 ) {
 	/** The parts this snapshot actually carries. */
 	val parts: Set<BackupPart>
 		get() = buildSet {
-			if (origin != null || server != null) add(BackupPart.SERVER)
+			if (server != null) add(BackupPart.SERVER)
 			if (integrations != null) add(BackupPart.INTEGRATIONS)
-			if (appSettings != null) add(BackupPart.SETTINGS)
+			if (appSettings != null || equaliser != null) add(BackupPart.SETTINGS)
 			if (downloads != null) add(BackupPart.DOWNLOADS)
 			if (history != null) add(BackupPart.HISTORY)
 		}
 
-	/**
-	 * Whether the payload really holds a credential, whatever categories were selected: a
-	 * password, or one of the integrations' own keys and tokens. Custom headers are left out on
-	 * purpose — they are as often routing hints as secrets, and a false warning is noise.
-	 */
+	/** Includes custom headers: an arbitrary header can carry a private key or token. */
 	val hasSignIns: Boolean
-		get() = server?.password?.isNotBlank() == true ||
+		get() = server?.let { it.password.isNotBlank() || it.headers.isNotBlank() } == true ||
 			integrations?.any { (key, value) ->
-				key in SECRET_KEYS && (value as? JsonPrimitive)?.content?.isNotBlank() == true
+				key in SECRET_KEYS && value is JsonPrimitive && value.isString && value.content.isNotBlank()
 			} == true
 
 	/**
@@ -187,13 +190,23 @@ internal data class BackupSnapshot(
 		// both groups must fit the typed scope before anything is written
 		integrations?.let { group -> INTEGRATION_SETTINGS.forEach { it.validate(group) } }
 		appSettings?.let { group -> APP_SETTINGS.forEach { it.validate(group) } }
+		equaliser?.let { config ->
+			if (config.bandCount !in 0..128 || config.bandLevels.keys.any { it !in 0..127 } ||
+				config.bandLevels.values.any { !it.isFinite() } ||
+				config.bandFrequencies.size > 128 ||
+				!config.bandLowerRange.isFinite() || !config.bandUpperRange.isFinite() ||
+				config.bandLowerRange > config.bandUpperRange
+			) throw invalid(BackupInvalidReason.VALUE, "equaliser")
+		}
 	}
 }
 
 private val SECRET_KEYS = setOf(
 	"audioMusePassword",
 	"audioMuseToken",
+	"audioMuseCustomHeaders",
 	"lidarrApiKey",
+	"lidarrCustomHeaders",
 	"koitoApiKey",
 )
 
@@ -277,16 +290,24 @@ private fun floatSetting(
 	key: String,
 	read: (PreferenceManager) -> Float,
 	write: (PreferenceManager, Float) -> Unit,
-) = TypedSetting(key, read, write, { JsonPrimitive(it) }, { it.floatOrNull ?: throw invalid(BackupInvalidReason.VALUE, key) })
+) = TypedSetting(key, read, write, { JsonPrimitive(it) }, {
+	it.floatOrNull?.takeIf(Float::isFinite) ?: throw invalid(BackupInvalidReason.VALUE, key)
+})
 
 private fun textSetting(
 	key: String,
 	read: (PreferenceManager) -> String,
 	write: (PreferenceManager, String) -> Unit,
+	accepts: (String) -> Boolean = { true },
 ) = TypedSetting(key, read, write, { JsonPrimitive(it) }, {
-	if (it.content.length > BackupLimits.MAX_TEXT) throw invalid(BackupInvalidReason.VALUE, key)
+	if (!it.isString || it.content.length > BackupLimits.MAX_TEXT || !accepts(it.content)) {
+		throw invalid(BackupInvalidReason.VALUE, key)
+	}
 	it.content
 })
+
+private inline fun <reified T> validConfig(value: String, valid: (T) -> Boolean): Boolean =
+	value.isEmpty() || runCatching { Json.decodeFromString<T>(value) }.getOrNull()?.let(valid) == true
 
 private fun <E : Enum<E>> enumSetting(
 	key: String,
@@ -384,6 +405,21 @@ internal val APP_SETTINGS: List<BackupSetting> = listOf(
 	enumSetting("miniPlayerStyle", MiniPlayerStyle.entries, { it.miniPlayerStyle }, { p, v -> p.miniPlayerStyle = v }),
 	enumSetting("theme", Theme.entries, { it.theme }, { p, v -> p.theme = v }),
 	enumSetting("themeMode", ThemeMode.entries, { it.themeMode }, { p, v -> p.themeMode = v }),
+	textSetting(
+		"paletteStyle", { it.customPaletteStyle?.name.orEmpty() },
+		{ p, v -> p.customPaletteStyle = PaletteStyle.entries.firstOrNull { it.name == v } },
+	) { value -> value.isEmpty() || PaletteStyle.entries.any { it.name == value } },
+	textSetting("navbarConfig", { it.navbarConfigText }, { p, v -> p.navbarConfigText = v }) {
+		validConfig<NavbarConfig>(it) { config ->
+			config.tabs.size <= NavbarTab.Id.entries.size && config.tabs.distinctBy { tab -> tab.id } == config.tabs
+		}
+	},
+	textSetting("lyricsConfig", { it.lyricsConfigText }, { p, v -> p.lyricsConfigText = v }) {
+		validConfig<LyricsConfig>(it) { config ->
+			config.lyricsPlusMirrors.size <= 32 &&
+				config.providers.distinctBy { provider -> provider.id } == config.providers
+		}
+	},
 	boolSetting("dynamicTheming", { it.dynamicTheming }, { p, v -> p.dynamicTheming = v }),
 	floatSetting("paletteAccentH", { it.paletteAccentH }, { p, v -> p.paletteAccentH = v }),
 	enumSetting("albumListViewMode", ListViewMode.entries, { it.albumListViewMode }, { p, v -> p.albumListViewMode = v }),
@@ -394,7 +430,6 @@ internal val APP_SETTINGS: List<BackupSetting> = listOf(
 	textSetting("songSorting", { it.songSorting }, { p, v -> p.songSorting = v }),
 	boolSetting("songSortReversed", { it.songSortReversed }, { p, v -> p.songSortReversed = v }),
 	enumSetting("artistSorting", DomainArtistListType.entries, { it.artistSorting }, { p, v -> p.artistSorting = v }),
-	boolSetting("artistSortReversed", { it.artistSortReversed }, { p, v -> p.artistSortReversed = v }),
 	enumSetting("playlistSorting", DomainPlaylistListType.entries, { it.playlistSorting }, { p, v -> p.playlistSorting = v }),
 	boolSetting("playlistSortReversed", { it.playlistSortReversed }, { p, v -> p.playlistSortReversed = v }),
 	intSetting("albumFilters", { it.albumFilters }, { p, v -> p.albumFilters = v }),

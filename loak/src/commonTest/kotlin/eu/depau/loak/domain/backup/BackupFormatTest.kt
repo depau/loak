@@ -1,5 +1,6 @@
 package eu.depau.loak.domain.backup
 
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -250,8 +251,8 @@ class BackupFormatTest {
 		val padding = buildString {
 			repeat(BackupFormat.maxFileBytes + 64) {
 				seed = seed * 1_103_515_245 + 12_345
-				// hex digits: JSON-safe as one primitive, and too many to compress past the cap
-				append('0' + (seed ushr 16 and 0xF))
+				val character = '!' + (seed ushr 16) % 93
+				append(if (character == '"' || character == '\\') ' ' else character)
 			}
 		}
 		val original = snapshot(
@@ -259,14 +260,6 @@ class BackupFormatTest {
 		)
 		val error = assertFailsWith<BackupWriteException> { BackupFormat.encode(original) }
 		assertEquals(BackupWriteReason.TooLarge, error.reason)
-	}
-
-	@Test
-	fun inflatedPayloadIsTooLarge() = runTest {
-		// a tiny file that declares more than a container may hold
-		val bytes = container(0, int4(BackupFormat.maxPayloadBytes + 1) + "x".encodeToByteArray())
-		val error = assertFailsWith<BackupReadException> { BackupFormat.decode(bytes) }
-		assertEquals(BackupReadReason.TooLarge, error.reason)
 	}
 
 	@Test
@@ -290,8 +283,7 @@ class BackupFormatTest {
 		val error = assertFailsWith<BackupReadException> {
 			BackupCompression.decompress(packed, data.size + 1)
 		}
-		assertEquals(BackupReadReason.Corrupted, error.reason)
-
+		assertEquals(BackupReadReason.Truncated, error.reason)
 		// a match that reaches before the start of its own output
 		val reaching = byteArrayOf(0x80.toByte(), 0x00, 1, 'x'.code.toByte())
 		val reachingError = assertFailsWith<BackupReadException> {

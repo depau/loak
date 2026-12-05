@@ -26,9 +26,6 @@ import eu.depau.loak.icons.outlined.History
 import eu.depau.loak.icons.outlined.Tune
 import org.jetbrains.compose.resources.stringResource
 
-/** Where a backup came from. */
-internal enum class BackupSource { Qr, File }
-
 /**
  * What the backup flow carries from one screen to the next: what to hand over, and a backup
  * read from a code or a file until the user restores it or walks away.
@@ -41,9 +38,6 @@ internal class BackupSession {
 	/** What to transfer, chosen on Create; kept while the QR page falls back to a file. */
 	var createParts by mutableStateOf(BackupPart.defaults)
 
-	var source by mutableStateOf<BackupSource?>(null)
-		private set
-
 	/** A chosen file, until it is unlocked. */
 	var fileBytes by mutableStateOf<ByteArray?>(null)
 		private set
@@ -51,10 +45,8 @@ internal class BackupSession {
 	var snapshot by mutableStateOf<BackupSnapshot?>(null)
 		private set
 
-	fun read(source: BackupSource, bytes: ByteArray? = null) {
-		this.source = source
+	fun selectFile(bytes: ByteArray) {
 		fileBytes = bytes
-		snapshot = null
 	}
 
 	/** The backup, once it is read: the file's bytes are no longer needed and go. */
@@ -64,7 +56,6 @@ internal class BackupSession {
 	}
 
 	fun clear() {
-		source = null
 		fileBytes = null
 		snapshot = null
 	}

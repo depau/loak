@@ -349,17 +349,28 @@ class DownloadManager(
 		}
 	}
 
+	/** Preserve whole-library pins without turning every followed collection into manual pins. */
+	internal suspend fun backupSongIds(): List<String> {
+		val manual = manualDao.getAllIds().toMutableSet()
+		val own = pinned.value.filter { it.server == sessionManager.serverKey.value }
+		val followed = if (libraryPinned.value) emptySet()
+		else collectionDao.getAll().flatMapTo(hashSetOf()) { collectionMembers(it) }
+		for (entry in own) if (entry.songId !in followed) manual.add(entry.songId)
+		return manual.toList()
+	}
+
 	/**
 	 * Pins every hand-declared song that isn't pinned yet: what a restored backup declared.
 	 * Collections follow through [kickAll], which re-reads their current songs from the server.
 	 */
 	internal suspend fun pinDeclaredSongs() {
 		if (!store.available) return
-		val pinnedIds = pinned.value.map { it.songId }.toSet()
-		val songs = manualDao.getAllIds()
-			.filterNot { it in pinnedIds }
-			.mapNotNull { songDao.getSongById(it)?.toDomainModel() }
-		enqueue(songs)
+		val pinnedIds = pinned.value.filter { it.server == sessionManager.serverKey.value }
+			.mapTo(hashSetOf()) { it.songId }
+		val missing = manualDao.getAllIds().filterNot { it in pinnedIds }
+		for (ids in missing.chunked(900)) {
+			enqueue(songDao.getSongsByIds(ids).map { it.toDomainModel() })
+		}
 	}
 
 	/** Re-sync every subscribed collection (the Settings "download now"). */
@@ -698,6 +709,7 @@ class DownloadManager(
 	}
 
 	private suspend fun refreshDownloadedCollections() = refreshLock.withLock {
+		pinDeclaredSongs()
 		for (rec in collectionDao.getAll()) {
 			refreshCollection(rec.collectionId)
 		}

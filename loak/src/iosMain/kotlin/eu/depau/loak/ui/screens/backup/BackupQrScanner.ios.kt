@@ -1,8 +1,12 @@
+@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+
 package eu.depau.loak.ui.screens.backup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -30,10 +34,10 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
+import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_queue_create
 import kotlin.coroutines.resume
-import kotlin.native.BetaInteropApi
-import kotlin.native.ObjCAction
 
 /** iOS: AVFoundation's own QR reader; the frames never leave the device. */
 @Composable
@@ -55,11 +59,13 @@ private class IosBackupQrScanner : BackupQrScanner {
 				if (presenter == null) {
 					continuation.resume(null)
 				} else {
-					presenter.presentViewController(
-						QrScannerViewController { text -> if (continuation.isActive) continuation.resume(text) },
-						true,
-						null
-					)
+					val scanner = QrScannerViewController { text ->
+						if (continuation.isActive) continuation.resume(text)
+					}
+					continuation.invokeOnCancellation {
+						dispatch_async(dispatch_get_main_queue()) { scanner.cancel() }
+					}
+					presenter.presentViewController(scanner, true, null)
 				}
 			}
 		}
@@ -84,11 +90,11 @@ private fun topViewController(): UIViewController? {
  * The camera, shown modally: the sheet's own swipe-down and its close button both cancel, and
  * the first QR code read ends it. [onResult] runs once, with null for a cancelled scan.
  */
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private class QrScannerViewController(private val onResult: (String?) -> Unit) :
 	UIViewController(nibName = null, bundle = null) {
 
 	private val session = AVCaptureSession()
+	private val sessionQueue = dispatch_queue_create("loak.qr-camera", null)
 	private var preview: AVCaptureVideoPreviewLayer? = null
 	private var delegate: QrCodeDelegate? = null
 	private var usable = false
@@ -106,6 +112,7 @@ private class QrScannerViewController(private val onResult: (String?) -> Unit) :
 		val output = AVCaptureMetadataOutput()
 		if (!session.canAddOutput(output)) return
 		session.addOutput(output)
+		if (AVMetadataObjectTypeQRCode !in output.availableMetadataObjectTypes) return
 		val delegate = QrCodeDelegate { text -> finish(text) }
 		this.delegate = delegate // the output holds its delegate weakly
 		output.setMetadataObjectsDelegate(delegate, dispatch_get_main_queue())
@@ -126,7 +133,8 @@ private class QrScannerViewController(private val onResult: (String?) -> Unit) :
 
 	override fun viewDidAppear(animated: Boolean) {
 		super.viewDidAppear(animated)
-		if (usable) session.startRunning() else finish(null)
+		if (!usable) finish(null)
+		else if (!finished) dispatch_async(sessionQueue) { session.startRunning() }
 	}
 
 	override fun viewDidLayoutSubviews() {
@@ -142,16 +150,17 @@ private class QrScannerViewController(private val onResult: (String?) -> Unit) :
 	@ObjCAction
 	fun closeTapped(sender: Any?) = finish(null)
 
+	fun cancel() = finish(null)
+
 	private fun finish(text: String?) {
 		if (finished) return
 		finished = true
-		if (session.running) session.stopRunning()
+		if (usable) dispatch_async(sessionQueue) { session.stopRunning() }
 		onResult(text)
 		dismissViewControllerAnimated(true, null)
 	}
 }
 
-@OptIn(ExperimentalForeignApi::class)
 private class QrCodeDelegate(private val onCode: (String) -> Unit) : NSObject(),
 	AVCaptureMetadataOutputObjectsDelegateProtocol {
 

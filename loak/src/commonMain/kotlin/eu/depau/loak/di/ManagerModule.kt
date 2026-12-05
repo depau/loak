@@ -136,6 +136,7 @@ val managerModule = module {
 			syncManager = get(),
 			downloadManager = get(),
 			loginManager = get(),
+			equaliserManager = get(),
 		)
 	}
 }

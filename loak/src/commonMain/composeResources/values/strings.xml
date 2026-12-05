@@ -1506,9 +1506,9 @@
 	<string name="action_backup_replace_restore">Replace and restore</string>
 	<string name="info_backup_replaces_account">This replaces the sign-in on this device and syncs the library again.</string>
 	<string name="title_backup_signin_failed">Couldn't sign in</string>
-	<string name="info_backup_signin_failed">Wrong username or password. Nothing was changed.</string>
+	<string name="info_backup_signin_failed">Check the server or sign-in details. Nothing was changed.</string>
 	<string name="title_backup_restore_failed">Couldn't restore</string>
-	<string name="info_backup_restore_failed">Nothing was changed. Try again.</string>
+	<string name="info_backup_restore_failed">Restore didn't finish. Try again.</string>
 
 	<plurals name="count_backup_integrations">
 		<item quantity="one">%1$d integration</item>

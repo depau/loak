@@ -1,5 +1,6 @@
 package eu.depau.loak.domain.backup
 
+import androidx.compose.runtime.snapshots.Snapshot
 import eu.depau.loak.data.database.dao.DownloadCollectionDao
 import eu.depau.loak.data.database.dao.ManualDownloadDao
 import eu.depau.loak.data.database.dao.PlayLogDao
@@ -8,12 +9,15 @@ import eu.depau.loak.data.database.entities.ManualDownloadEntity
 import eu.depau.loak.data.database.entities.PlayLogEntity
 import eu.depau.loak.di.addSentryBreadcrumb
 import eu.depau.loak.domain.manager.DownloadManager
+import eu.depau.loak.domain.manager.EqualiserManager
 import eu.depau.loak.domain.manager.LoginManager
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.manager.SyncManager
 import eu.depau.loak.domain.manager.normalizeInstanceUrl
 import eu.depau.loak.domain.repositories.DbRepository
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Clock
 
 /**
@@ -34,6 +38,7 @@ internal class BackupManager(
 	private val syncManager: SyncManager? = null,
 	private val downloadManager: DownloadManager? = null,
 	private val loginManager: LoginManager? = null,
+	private val equaliserManager: EqualiserManager? = null,
 ) {
 	/** The selected parts as this device holds them. An origin travels only where it is needed. */
 	suspend fun snapshot(parts: Set<BackupPart>): BackupSnapshot {
@@ -68,23 +73,22 @@ internal class BackupManager(
 			} else null,
 			downloads = if (signedIn && BackupPart.DOWNLOADS in parts) {
 				BackupDownloads(
-					songIds = manualDownloadDao.getAllIds(),
+					songIds = downloadManager?.backupSongIds() ?: manualDownloadDao.getAllIds(),
 					collections = downloadCollectionDao.getAll()
 						.map { BackupCollection(it.collectionId, it.type) },
 				)
 			} else null,
 			history = if (signedIn && BackupPart.HISTORY in parts) allPlays() else null,
+			equaliser = equaliserManager?.config?.value?.takeIf { BackupPart.SETTINGS in parts },
 		)
 	}
 
 	/** Whether the snapshot names an account other than the one signed in here. */
 	fun replacesAccount(snapshot: BackupSnapshot): Boolean {
-		val imported = snapshot.origin
-			?: snapshot.server?.let { BackupOrigin(it.url, it.username) }
-			?: return false
-		if (!sessionManager.isLoggedIn.value) return true
-		return normalizeInstanceUrl(sessionManager.instanceUrl) != normalizeInstanceUrl(imported.url) ||
-			sessionManager.username != imported.username
+		val imported = snapshot.server ?: return false
+		return sessionManager.isLoggedIn.value &&
+			(normalizeInstanceUrl(sessionManager.instanceUrl) != normalizeInstanceUrl(imported.url) ||
+				sessionManager.username != imported.username)
 	}
 
 	/**
@@ -106,53 +110,49 @@ internal class BackupManager(
 		snapshot.validate()
 		addSentryBreadcrumb("backup", "restore_started", data = mapOf("parts" to parts.size))
 
-		val headersBefore = preferenceManager.customHeaders
-		if (BackupPart.SERVER in parts) snapshot.server?.let { applyAccount(it) }
-		if (BackupPart.INTEGRATIONS in parts) {
-			snapshot.integrations?.applyBackup(INTEGRATION_SETTINGS, preferenceManager)
+		val account = snapshot.server?.takeIf { BackupPart.SERVER in parts }
+		val integrations = snapshot.integrations?.takeIf { BackupPart.INTEGRATIONS in parts }
+		val sameHeaders = snapshot.server?.headers == preferenceManager.customHeaders
+		if (account != null) applyAccount(account, clearInheritance = !sameHeaders)
+		if (integrations != null) {
+			applyIntegrations(integrations, keepInheritance = account != null || sameHeaders)
 		}
 		if (BackupPart.SETTINGS in parts) {
 			snapshot.appSettings?.applyBackup(APP_SETTINGS, preferenceManager)
+			snapshot.equaliser?.let { equaliserManager?.setConfig(it) }
 		}
-		guardHeaderInheritance(snapshot, parts, headersBefore)
 
-		if (!canRestoreLibraryData(snapshot, parts)) return
-		if (BackupPart.DOWNLOADS in parts) snapshot.downloads?.let { applyDownloads(it) }
-		if (BackupPart.HISTORY in parts) snapshot.history?.let { applyHistory(it) }
+		if (canRestoreLibraryData(snapshot, parts)) {
+			if (BackupPart.DOWNLOADS in parts) snapshot.downloads?.let { applyDownloads(it) }
+			if (BackupPart.HISTORY in parts) snapshot.history?.let { applyHistory(it) }
+		}
+		if (account != null) {
+			syncManager?.triggerManualSync()
+			// the login and setup screens watch this: a restored account shows as connected
+			loginManager?.loadUser()
+		}
 	}
 
-	private suspend fun applyAccount(server: BackupServer) {
+	private suspend fun applyAccount(server: BackupServer, clearInheritance: Boolean) {
 		val url = normalizeInstanceUrl(server.url)
-		val headersBefore = preferenceManager.customHeaders
 		val switched = !sessionManager.isLoggedIn.value ||
 			normalizeInstanceUrl(sessionManager.instanceUrl) != url ||
 			sessionManager.username != server.username
 
-		// proven against its own server with its own headers staged: until it answers, the stored
-		// account, the stored headers and every library row are untouched
-		sessionManager.probeLogin(url, server.username, server.password, server.headers)
-
-		preferenceManager.customHeaders = server.headers
-		try {
-			sessionManager.login(url, server.username, server.password)
-		} catch (e: Exception) {
-			preferenceManager.customHeaders = headersBefore
-			throw e
+		sessionManager.restoreLogin(url, server.username, server.password, server.headers) {
+			// Clear the old library after authentication but before sync sees the new session.
+			if (switched) {
+				dbRepository?.removeEverything()?.getOrThrow()
+				playLogDao.clearAll()
+				downloadCollectionDao.clearAll()
+				manualDownloadDao.clearAll()
+				preferenceManager.lastFullSyncTime = 0L
+				preferenceManager.lastScanCount = -1
+				preferenceManager.lastQueueSyncMs = 0L
+				preferenceManager.lastNewAlbumsNotifiedAt = 0L
+			}
+			if (clearInheritance) disableHeaderInheritance()
 		}
-
-		if (switched) {
-			// song, collection and play ids are only unique per server: nothing of the old
-			// account may survive into the new library
-			dbRepository?.removeEverything()
-			playLogDao.clearAll()
-			downloadCollectionDao.clearAll()
-			manualDownloadDao.clearAll()
-			syncManager?.pullLibrary()
-		} else {
-			syncManager?.triggerManualSync()
-		}
-		// the login and setup screens watch this: a restored account shows as connected
-		loginManager?.loadUser()
 	}
 
 	private suspend fun applyDownloads(downloads: BackupDownloads) {
@@ -187,37 +187,40 @@ internal class BackupManager(
 	}
 
 	/**
-	 * AudioMuse-AI and Lidarr can be told to also send the server's custom headers. That pairing
-	 * only means anything while both halves come from the same place, so an imported integration
-	 * address must never start receiving this device's headers, and imported headers must never
-	 * start going to an integration address this device already had. Whatever can't be shown to
-	 * be one pairing is switched off — the user can turn it back on in Settings.
+	 * Publish address and credentials together. If a partial file names a new address without
+	 * its credentials, don't let the destination's old credentials travel to the new address.
 	 */
-	private fun guardHeaderInheritance(
-		snapshot: BackupSnapshot,
-		parts: Set<BackupPart>,
-		headersBefore: String,
-	) {
-		val headersNow = preferenceManager.customHeaders
-		val importedAccount = BackupPart.SERVER in parts && snapshot.server != null
-		val importedIntegrations = BackupPart.INTEGRATIONS in parts && snapshot.integrations != null
-		val safe = when {
-			// both halves came out of this file: the pairing is the source device's own
-			importedAccount && importedIntegrations -> true
-			// imported integrations, paired with the very headers they were exported beside
-			importedIntegrations ->
-				snapshot.server?.headers != null && headersNow == snapshot.server.headers
-			// this device's own integrations, and their headers didn't change
-			else -> headersNow == headersBefore
+	private fun applyIntegrations(group: JsonObject, keepInheritance: Boolean) {
+		fun changed(key: String, current: String): Boolean =
+			(group[key] as? JsonPrimitive)?.content?.let { it != current } ?: false
+
+		Snapshot.withMutableSnapshot {
+			with(preferenceManager) {
+				if (changed("audioMuseUrl", audioMuseUrl)) {
+					audioMuseUsername = ""
+					audioMusePassword = ""
+					audioMuseToken = ""
+					audioMuseCustomHeaders = ""
+					audioMuseInheritServerHeaders = false
+				}
+				if (changed("lidarrUrl", lidarrUrl)) {
+					lidarrApiKey = ""
+					lidarrCustomHeaders = ""
+					lidarrInheritServerHeaders = false
+				}
+				if (changed("koitoUrl", koitoUrl)) koitoApiKey = ""
+			}
+			group.applyBackup(INTEGRATION_SETTINGS, preferenceManager)
+			if (!keepInheritance) disableHeaderInheritance()
 		}
-		if (safe) return
+	}
+
+	private fun disableHeaderInheritance() {
 		preferenceManager.audioMuseInheritServerHeaders = false
 		preferenceManager.lidarrInheritServerHeaders = false
-		addSentryBreadcrumb("backup", "header_inheritance_reset")
 	}
 
 	private suspend fun allPlays(): List<BackupPlay> =
 		playLogDao.playsBetween(0, Long.MAX_VALUE)
-			.takeLast(BackupLimits.MAX_PLAYS)
 			.map { BackupPlay(it.songId, it.playedAt) }
 }

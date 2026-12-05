@@ -4,27 +4,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.LocalUIViewController
 import eu.depau.loak.domain.backup.BackupFormat
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
+import eu.depau.loak.util.IoDispatcher
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import platform.Foundation.NSData
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileSize
-import platform.Foundation.NSNumber
+import kotlinx.io.Buffer
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSURL
-import platform.Foundation.dataWithContentsOfURL
-import platform.Foundation.toByteArray
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
-import platform.UniformTypeIdentifiers.UTType
+import platform.UniformTypeIdentifiers.UTTypeItem
 import platform.darwin.NSObject
 
+@OptIn(ExperimentalForeignApi::class)
 @Composable
 internal actual fun rememberBackupFiles(): BackupFiles {
 	val presenter = LocalUIViewController.current
@@ -38,71 +40,74 @@ internal actual fun rememberBackupFiles(): BackupFiles {
  * in the export panel must never collide with one already in the temp directory — and deletes it
  * however the pick ends. The picker holds its delegate weakly, so it is kept here until then.
  */
+@OptIn(ExperimentalForeignApi::class)
 private class IosBackupFiles(private val presenter: UIViewController) : BackupFiles {
 	private val gate = Mutex()
 
 	override suspend fun open(): ByteArray? = gate.withLock {
-		val url = pick(opening = true) ?: return@withLock null
-		readBounded(url)
+		val url = pick() ?: return@withLock null
+		withContext(IoDispatcher) { readBounded(url) }
 	}
 
 	override suspend fun save(fileName: String, bytes: ByteArray): Boolean = gate.withLock {
-		val temporary = writeTemporary(fileName, bytes)
+		val directory = Path(NSTemporaryDirectory(), NSProcessInfo.processInfo.globallyUniqueString)
+		val path = Path(directory, fileName.substringAfterLast('/'))
 		try {
-			pick(exporting = temporary) != null
+			withContext(IoDispatcher) {
+				SystemFileSystem.createDirectories(directory)
+				SystemFileSystem.sink(path).buffered().use { it.write(bytes) }
+			}
+			pick(exporting = NSURL.fileURLWithPath(path.toString())) != null
 		} finally {
-			NSFileManager.defaultManager.removeItemAtURL(temporary, null)
+			withContext(NonCancellable + IoDispatcher) {
+				SystemFileSystem.delete(path, mustExist = false)
+				SystemFileSystem.delete(directory, mustExist = false)
+			}
 		}
 	}
 
-	private suspend fun pick(opening: Boolean = false, exporting: NSURL? = null): NSURL? {
+	private suspend fun pick(exporting: NSURL? = null): NSURL? {
 		val picked = CompletableDeferred<List<NSURL>?>()
-		var delegate: PickerDelegate? = null
+		val delegate = PickerDelegate { picked.complete(it) }
 		var picker: UIDocumentPickerViewController? = null
 		try {
 			withContext(Dispatchers.Main) {
-				val toPresent = if (exporting != null) {
+				val dialog = if (exporting != null) {
 					UIDocumentPickerViewController(forExportingURLs = listOf(exporting), asCopy = true)
 				} else {
-					UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTType.item), asCopy = true)
+					UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeItem), asCopy = false)
 				}
-				delegate = PickerDelegate { picked.complete(it) }
-				toPresent.delegate = delegate
-				presenter.presentViewController(toPresent, animated = true, completion = null)
-				picker = toPresent
+				picker = dialog
+				dialog.delegate = delegate
+				presenter.presentViewController(dialog, animated = true, completion = null)
 			}
-			return picked.await().firstOrNull()
+			return picked.await()?.firstOrNull()
 		} finally {
-			// cancelled while the picker was up: stop waiting and take it down; when the
-			// user had already picked, dismissing what is no longer presented does nothing
-			picked.complete(null)
-			val toDismiss = picker
-			if (toDismiss != null) {
-				withContext(Dispatchers.Main) {
-					toDismiss.dismissViewControllerAnimated(true, completion = null)
+			picker?.let { dialog ->
+				withContext(NonCancellable + Dispatchers.Main) {
+					if (dialog.delegate === delegate) dialog.delegate = null
+					if (!picked.isCompleted) dialog.dismissViewControllerAnimated(true, completion = null)
 				}
 			}
 		}
 	}
 
-	private fun writeTemporary(fileName: String, bytes: ByteArray): NSURL {
-		val name = fileName.substringAfterLast('/')
-			.ifEmpty { "backup.loakbackup" }
-			.let { "$it-${NSProcessInfo.processInfo.globallyUniqueString}" }
-		val url = NSFileManager.defaultManager.temporaryDirectory
-			.URLByAppendingPathComponent(name)
-			?: throw BackupFileException(BackupFileReason.Unwritable)
-		val data = if (bytes.isEmpty()) {
-			NSData()
-		} else {
-			bytes.usePinned { pinned ->
-				NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
+	private fun readBounded(url: NSURL): ByteArray {
+		val scoped = url.startAccessingSecurityScopedResource()
+		try {
+			val path = url.path ?: throw BackupFileException(BackupFileReason.Unreadable)
+			val buffer = Buffer()
+			SystemFileSystem.source(Path(path)).use { source ->
+				while (source.readAtMostTo(buffer, 8192L) != -1L) {
+					if (buffer.size > BackupFormat.maxFileBytes) {
+						throw BackupFileException(BackupFileReason.TooLarge)
+					}
+				}
 			}
+			return buffer.readByteArray()
+		} finally {
+			if (scoped) url.stopAccessingSecurityScopedResource()
 		}
-		if (!NSFileManager.defaultManager.createFileAtPath(url.path ?: "", contents = data, attributes = null)) {
-			throw BackupFileException(BackupFileReason.Unwritable)
-		}
-		return url
 	}
 }
 
