@@ -334,5 +334,49 @@ sealed interface Screen : NavKey {
 		@Immutable
 		@Serializable
 		data object ChangeServer : Settings
+
+		/** Backup & transfer: Restore or Create. */
+		@Immutable
+		@Serializable
+		data object Backup : Settings
+	}
+
+	/**
+	 * The rest of Backup & transfer. The keys carry nothing but where the user is: the backup
+	 * itself stays in memory ([eu.depau.loak.ui.screens.backup.BackupSession]), never in the
+	 * saved back stack. Reached from Settings (beside the settings list) or, on a fresh
+	 * install, from the setup wizard's first page (wizard look, no list beside it).
+	 */
+	@Immutable
+	@Serializable
+	sealed interface Backup : Screen {
+		/** What to transfer, and the two ways to hand it over. */
+		@Immutable
+		@Serializable
+		data object Create : Backup
+
+		/** The QR code, concealed until shown. */
+		@Immutable
+		@Serializable
+		data object Qr : Backup
+
+		/** Scan a code or choose a file. */
+		@Immutable
+		@Serializable
+		data object Restore : Backup
+
+		@Immutable
+		@Serializable
+		data object Scan : Backup
+
+		/** A protected file's password, before anything is read. */
+		@Immutable
+		@Serializable
+		data object Password : Backup
+
+		/** What the backup holds, what to restore, and the one button that changes anything. */
+		@Immutable
+		@Serializable
+		data object Review : Backup
 	}
 }

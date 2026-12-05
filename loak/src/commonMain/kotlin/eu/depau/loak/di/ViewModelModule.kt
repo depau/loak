@@ -40,6 +40,7 @@ import eu.depau.loak.ui.screens.settings.viewmodels.LyricsPriorityViewModel
 import eu.depau.loak.ui.screens.settings.viewmodels.NavtabsViewModel
 import eu.depau.loak.ui.screens.settings.viewmodels.NetworkStatsViewModel
 import eu.depau.loak.ui.screens.settings.viewmodels.SettingsDataStorageViewModel
+import eu.depau.loak.ui.screens.backup.BackupSession
 import eu.depau.loak.ui.screens.share.viewmodels.ShareDialogViewModel
 import eu.depau.loak.ui.screens.share.viewmodels.ShareListViewModel
 import eu.depau.loak.ui.screens.song.viewmodels.SongDetailViewModel
@@ -186,4 +187,6 @@ val viewModelModule = module {
 	viewModelOf(::NavtabsViewModel)
 	viewModelOf(::LyricsPriorityViewModel)
 	single { RootViewModel() }
+	// what the backup flow carries between its screens, in memory only
+	single { BackupSession() }
 }

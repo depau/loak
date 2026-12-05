@@ -1,6 +1,13 @@
 package eu.depau.loak
 
 import eu.depau.loak.ui.screens.alchemy.AlchemyScreen
+import eu.depau.loak.ui.screens.backup.BackupCreateScreen
+import eu.depau.loak.ui.screens.backup.BackupLandingScreen
+import eu.depau.loak.ui.screens.backup.BackupPasswordScreen
+import eu.depau.loak.ui.screens.backup.BackupQrScreen
+import eu.depau.loak.ui.screens.backup.BackupRestoreScreen
+import eu.depau.loak.ui.screens.backup.BackupReviewScreen
+import eu.depau.loak.ui.screens.backup.BackupScanScreen
 import eu.depau.loak.ui.screens.alchemy.AskAiScreen
 import eu.depau.loak.ui.screens.explore.ExploreScreen
 import eu.depau.loak.ui.screens.explore.MoodScreen
@@ -932,6 +939,33 @@ private fun entryProvider(
 		}
 		entry<Screen.Settings.Equaliser> {
 			SettingsEqualiserScreen()
+		}
+
+		// backup & transfer: beside the settings list when signed in, a wizard page on a
+		// fresh install (where the list isn't on the stack to sit beside)
+		val backupPane: (Screen.Backup) -> Map<String, Any> = {
+			if (backStack.any { key -> key is Screen.Login }) emptyMap() else detailPane("settings")
+		}
+		entry<Screen.Settings.Backup>(metadata = detailPane("settings")) {
+			BackupLandingScreen()
+		}
+		entry<Screen.Backup.Create>(metadata = backupPane) {
+			BackupCreateScreen()
+		}
+		entry<Screen.Backup.Qr>(metadata = backupPane) {
+			BackupQrScreen()
+		}
+		entry<Screen.Backup.Restore>(metadata = backupPane) {
+			BackupRestoreScreen()
+		}
+		entry<Screen.Backup.Scan>(metadata = backupPane) {
+			BackupScanScreen()
+		}
+		entry<Screen.Backup.Password>(metadata = backupPane) {
+			BackupPasswordScreen()
+		}
+		entry<Screen.Backup.Review>(metadata = backupPane) {
+			BackupReviewScreen()
 		}
 	}
 	// a screen leaving the stack keeps seeing it as it was while it animates out: the tabs tell

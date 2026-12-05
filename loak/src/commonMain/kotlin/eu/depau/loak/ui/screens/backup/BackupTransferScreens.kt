@@ -1,0 +1,445 @@
+package eu.depau.loak.ui.screens.backup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.dropUnlessResumed
+import eu.depau.loak.di.LocalNavStack
+import eu.depau.loak.domain.backup.BackupFormat
+import eu.depau.loak.domain.backup.BackupManager
+import eu.depau.loak.domain.backup.BackupPart
+import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_backup_hide_qr
+import eu.depau.loak.generated.resources.action_backup_save_file_button
+import eu.depau.loak.generated.resources.action_backup_save_file_instead
+import eu.depau.loak.generated.resources.action_backup_show_qr
+import eu.depau.loak.generated.resources.action_cancel
+import eu.depau.loak.generated.resources.action_hide_password
+import eu.depau.loak.generated.resources.action_show_password
+import eu.depau.loak.generated.resources.error_backup_save_failed
+import eu.depau.loak.generated.resources.info_backup_never_included
+import eu.depau.loak.generated.resources.info_backup_password_unprotected
+import eu.depau.loak.generated.resources.info_backup_qr_no_signins
+import eu.depau.loak.generated.resources.info_backup_qr_scan
+import eu.depau.loak.generated.resources.info_backup_qr_signins
+import eu.depau.loak.generated.resources.info_backup_qr_too_big
+import eu.depau.loak.generated.resources.info_backup_transfer
+import eu.depau.loak.generated.resources.label_backup_password_optional
+import eu.depau.loak.generated.resources.label_backup_working
+import eu.depau.loak.generated.resources.subtitle_backup_save_file
+import eu.depau.loak.generated.resources.subtitle_backup_show_qr
+import eu.depau.loak.generated.resources.subtitle_create_backup
+import eu.depau.loak.generated.resources.subtitle_restore_backup
+import eu.depau.loak.generated.resources.title_backup_file_settings
+import eu.depau.loak.generated.resources.title_backup_file_signins
+import eu.depau.loak.generated.resources.title_backup_qr_signins
+import eu.depau.loak.generated.resources.title_backup_qr_too_big
+import eu.depau.loak.generated.resources.title_backup_save_file
+import eu.depau.loak.generated.resources.title_backup_show_qr
+import eu.depau.loak.generated.resources.title_backup_transfer
+import eu.depau.loak.generated.resources.title_backup_what_to_transfer
+import eu.depau.loak.generated.resources.title_create_backup
+import eu.depau.loak.generated.resources.title_restore_backup
+import eu.depau.loak.icons.Icons
+import eu.depau.loak.icons.outlined.Description
+import eu.depau.loak.icons.outlined.FileSave
+import eu.depau.loak.icons.outlined.Password
+import eu.depau.loak.icons.outlined.QrCode
+import eu.depau.loak.icons.outlined.SettingsBackupRestore
+import eu.depau.loak.icons.outlined.Visibility
+import eu.depau.loak.icons.outlined.VisibilityOff
+import eu.depau.loak.icons.outlined.Warning
+import eu.depau.loak.ui.components.common.SegmentedListItem
+import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
+import eu.depau.loak.ui.components.sheets.ModalBottomSheet
+import eu.depau.loak.ui.components.sheets.redactInFeedbackScreenshot
+import eu.depau.loak.ui.navigation.Screen
+import eu.depau.loak.ui.screens.settings.SettingsScaffold
+import eu.depau.loak.ui.screens.settings.components.SettingsGroup
+import eu.depau.loak.ui.screens.settings.components.SettingsNavItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+/** Settings › Backup & transfer: Restore first, Create second. */
+@Composable
+fun BackupLandingScreen() {
+	val backStack = LocalNavStack.current
+	SettingsScaffold(stringResource(Res.string.title_backup_transfer)) {
+		Text(
+			stringResource(Res.string.info_backup_transfer),
+			style = MaterialTheme.typography.bodyMedium,
+			modifier = Modifier.padding(horizontal = 12.dp)
+		)
+		SettingsGroup {
+			SettingsNavItem(
+				onClick = dropUnlessResumed { backStack.add(Screen.Backup.Restore) },
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2),
+				leadingContent = { Icon(Icons.Outlined.SettingsBackupRestore, null) },
+				supportingContent = { Text(stringResource(Res.string.subtitle_restore_backup)) }
+			) { Text(stringResource(Res.string.title_restore_backup)) }
+			SettingsNavItem(
+				onClick = dropUnlessResumed { backStack.add(Screen.Backup.Create) },
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
+				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
+				supportingContent = { Text(stringResource(Res.string.subtitle_create_backup)) }
+			) { Text(stringResource(Res.string.title_create_backup)) }
+		}
+	}
+}
+
+/**
+ * What to transfer, and the two ways to hand it over. The selection lives in
+ * [BackupSession], so the QR page can fall back to a file without dropping any of it.
+ */
+@Composable
+fun BackupCreateScreen() {
+	val backStack = LocalNavStack.current
+	val session = koinInject<BackupSession>()
+	var sheetOpen by rememberSaveable { mutableStateOf(false) }
+	val parts = session.createParts
+
+	SettingsScaffold(stringResource(Res.string.title_create_backup)) {
+		SettingsGroup(title = { Text(stringResource(Res.string.title_backup_what_to_transfer)) }) {
+			BackupPart.entries.forEachIndexed { index, part ->
+				SegmentedListItem(
+					onClick = {
+						session.createParts = if (part in parts) parts - part else parts + part
+					},
+					shapes = SegmentedListItemDefaults.segmentedShapes(
+						index = index,
+						count = BackupPart.entries.size
+					),
+					leadingContent = { Icon(part.icon, null) },
+					trailingContent = { Checkbox(checked = part in parts, onCheckedChange = null) },
+					supportingContent = { Text(part.subtitle()) }
+				) { Text(part.title()) }
+			}
+		}
+		SettingsGroup {
+			SettingsNavItem(
+				onClick = dropUnlessResumed { backStack.add(Screen.Backup.Qr) },
+				enabled = parts.isNotEmpty(),
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2),
+				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
+				supportingContent = { Text(stringResource(Res.string.subtitle_backup_show_qr)) }
+			) { Text(stringResource(Res.string.title_backup_show_qr)) }
+			SettingsNavItem(
+				onClick = { sheetOpen = true },
+				enabled = parts.isNotEmpty(),
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
+				leadingContent = { Icon(Icons.Outlined.FileSave, null) },
+				supportingContent = { Text(stringResource(Res.string.subtitle_backup_save_file)) }
+			) { Text(stringResource(Res.string.title_backup_save_file)) }
+		}
+		Text(
+			stringResource(Res.string.info_backup_never_included),
+			style = MaterialTheme.typography.bodySmall,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+			modifier = Modifier.padding(horizontal = 12.dp)
+		)
+	}
+
+	if (sheetOpen) SaveBackupFileSheet(onDismiss = { sheetOpen = false })
+}
+
+/**
+ * The QR code, concealed until the user shows it: the code is only drawn while shown, so
+ * nothing of the backup is on screen, in a screenshot or in the feedback capture before
+ * that, and it goes back under cover when the app leaves the foreground.
+ */
+@Composable
+fun BackupQrScreen() {
+	val backStack = LocalNavStack.current
+	val session = koinInject<BackupSession>()
+	val manager = koinInject<BackupManager>()
+	val parts = session.createParts
+	var code by remember { mutableStateOf<String?>(null) }
+	var prepared by remember { mutableStateOf(false) }
+	var failed by remember { mutableStateOf(false) }
+	var tooBig by remember { mutableStateOf(false) }
+	var tooBigDialog by remember { mutableStateOf(false) }
+	var hasSignIns by remember { mutableStateOf(false) }
+	var shown by rememberSaveable { mutableStateOf(false) }
+	var sheetOpen by rememberSaveable { mutableStateOf(false) }
+
+	LaunchedEffect(parts) {
+		try {
+			val snapshot = manager.snapshot(parts)
+			hasSignIns = snapshot.hasSignIns
+			// null: more than a QR code can carry; the page then offers the file, with everything selected
+			code = BackupFormat.toQr(snapshot)
+			tooBig = code == null
+			tooBigDialog = tooBig
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			failed = true
+		}
+		prepared = true
+	}
+	LifecycleStartEffect(Unit) { onStopOrDispose { shown = false } }
+
+	SettingsScaffold(stringResource(Res.string.title_backup_show_qr)) {
+		if (failed) {
+			BackupBanner(
+				text = stringResource(Res.string.error_backup_prepare_failed),
+				tone = BackupBannerTone.Error,
+				icon = Icons.Outlined.Warning
+			)
+			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+				TextButton(onClick = { sheetOpen = true }) {
+					Text(stringResource(Res.string.action_backup_save_file_instead))
+				}
+			}
+			return@SettingsScaffold
+		}
+		BackupBanner(
+			text = stringResource(
+				if (hasSignIns) Res.string.info_backup_qr_signins else Res.string.info_backup_qr_no_signins
+			),
+			tone = if (hasSignIns) BackupBannerTone.Error else BackupBannerTone.Neutral,
+			icon = if (hasSignIns) Icons.Outlined.Warning else null,
+			title = if (hasSignIns) stringResource(Res.string.title_backup_qr_signins) else null
+		)
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(24.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(16.dp)
+		) {
+			val text = code
+			if (shown && text != null) {
+				BackupQrCode(
+					text = text,
+					modifier = Modifier.size(232.dp).redactInFeedbackScreenshot()
+				)
+			} else {
+				// nothing of the backup is drawn here: an icon where the code will be
+				Box(Modifier.size(232.dp), contentAlignment = Alignment.Center) {
+					if (prepared) Icon(
+						Icons.Outlined.QrCode,
+						null,
+						Modifier.size(96.dp),
+						tint = MaterialTheme.colorScheme.outlineVariant
+					) else CircularProgressIndicator()
+				}
+			}
+			if (tooBig) {
+				Text(
+					stringResource(Res.string.info_backup_qr_too_big),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant
+				)
+				Button(onClick = { sheetOpen = true }, modifier = Modifier.fillMaxWidth()) {
+					Text(stringResource(Res.string.title_backup_save_file))
+				}
+			} else {
+				if (shown) {
+					Button(
+						onClick = { shown = false },
+						modifier = Modifier.fillMaxWidth(),
+						enabled = prepared
+					) { Text(stringResource(Res.string.action_backup_hide_qr)) }
+				} else {
+					Button(
+						onClick = { shown = true },
+						modifier = Modifier.fillMaxWidth(),
+						enabled = prepared
+					) { Text(stringResource(Res.string.action_backup_show_qr)) }
+				}
+			}
+		}
+		Text(
+			stringResource(Res.string.info_backup_qr_scan),
+			style = MaterialTheme.typography.bodyMedium,
+			modifier = Modifier.padding(horizontal = 12.dp)
+		)
+		if (!tooBig) {
+			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+				TextButton(onClick = { sheetOpen = true }) {
+					Text(stringResource(Res.string.action_backup_save_file_instead))
+				}
+			}
+		}
+	}
+
+	// said once; after that the page itself offers the file, with everything still selected
+	if (tooBigDialog && !sheetOpen) {
+		AlertDialog(
+			onDismissRequest = { tooBigDialog = false },
+			icon = { Icon(Icons.Outlined.QrCode, null) },
+			title = { Text(stringResource(Res.string.title_backup_qr_too_big)) },
+			text = { Text(stringResource(Res.string.info_backup_qr_too_big)) },
+			confirmButton = {
+				TextButton(onClick = { tooBigDialog = false; sheetOpen = true }) {
+					Text(stringResource(Res.string.title_backup_save_file))
+				}
+			},
+			dismissButton = {
+				TextButton(onClick = { backStack.removeLastOrNull() }) {
+					Text(stringResource(Res.string.action_cancel))
+				}
+			}
+		)
+	}
+
+	if (sheetOpen) SaveBackupFileSheet(onDismiss = { sheetOpen = false })
+}
+
+/**
+ * Save what Create has selected as a file, with an optional password. Dismissing the
+ * chooser is not a failure: the sheet just stays open.
+ */
+@Composable
+private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
+	val session = koinInject<BackupSession>()
+	val manager = koinInject<BackupManager>()
+	val files = rememberBackupFiles()
+	val scope = rememberCoroutineScope()
+	val parts = session.createParts
+	val summary = BackupPart.entries.filter { it in parts }.map { it.title() }
+	val password = rememberTextFieldState()
+	var passwordShown by remember { mutableStateOf(false) }
+	var saving by remember { mutableStateOf(false) }
+	var failed by remember { mutableStateOf(false) }
+	val saveFailed = stringResource(Res.string.error_backup_save_failed)
+	// a password protects the file, so say what the file holds without one
+	val signIns = BackupPart.SERVER in parts || BackupPart.INTEGRATIONS in parts
+	val fileName = remember {
+		"loak-backup-${Clock.System.todayIn(TimeZone.currentSystemDefault())}.loakbackup"
+	}
+
+	ModalBottomSheet(
+		onDismissRequest = { if (!saving) onDismiss() },
+		sheetTitle = stringResource(Res.string.title_backup_save_file)
+	) {
+		Column(
+			modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp),
+			verticalArrangement = Arrangement.spacedBy(16.dp)
+		) {
+			Text(
+				stringResource(Res.string.title_backup_save_file),
+				style = MaterialTheme.typography.titleLarge
+			)
+			SettingsGroup {
+				SegmentedListItem(
+					onClick = {},
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1),
+					leadingContent = { Icon(Icons.Outlined.Description, null) },
+					supportingContent = { Text(summary.joinToString(", ")) }
+				) {
+					Text(
+						stringResource(
+							if (signIns) Res.string.title_backup_file_signins
+							else Res.string.title_backup_file_settings
+						)
+					)
+				}
+			}
+			OutlinedSecureTextField(
+				state = password,
+				modifier = Modifier.fillMaxWidth().redactInFeedbackScreenshot(),
+				label = { Text(stringResource(Res.string.label_backup_password_optional)) },
+				leadingIcon = { Icon(Icons.Outlined.Password, null) },
+				trailingIcon = {
+					IconButton(onClick = { passwordShown = !passwordShown }) {
+						Icon(
+							if (passwordShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+							stringResource(
+								if (passwordShown) Res.string.action_hide_password
+								else Res.string.action_show_password
+							)
+						)
+					}
+				},
+				textObfuscationMode = if (passwordShown) TextObfuscationMode.Visible
+				else TextObfuscationMode.RevealLastTyped,
+				keyboardOptions = KeyboardOptions(
+					autoCorrectEnabled = false,
+					keyboardType = KeyboardType.Password
+				),
+				supportingText = if (signIns) {
+					{ Text(stringResource(Res.string.info_backup_password_unprotected)) }
+				} else null,
+				enabled = !saving
+			)
+			if (failed) {
+				BackupBanner(
+					text = saveFailed,
+					tone = BackupBannerTone.Error,
+					icon = Icons.Outlined.Warning
+				)
+			}
+			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+				TextButton(onClick = onDismiss, enabled = !saving) {
+					Text(stringResource(Res.string.action_cancel))
+				}
+				Button(
+					enabled = !saving,
+					onClick = {
+						scope.launch {
+							saving = true
+							failed = false
+							try {
+								val bytes = BackupFormat.encode(
+									manager.snapshot(parts),
+									password.text.toString()
+								)
+								// false: the user chose nothing to save to
+								if (files.save(fileName, bytes)) onDismiss() else saving = false
+							} catch (e: CancellationException) {
+								throw e
+							} catch (e: Exception) {
+								failed = true
+								saving = false
+							}
+						}
+					}
+				) {
+					Text(
+						stringResource(
+							if (saving) Res.string.label_backup_working
+							else Res.string.action_backup_save_file_button
+						)
+					)
+				}
+			}
+		}
+	}
+}

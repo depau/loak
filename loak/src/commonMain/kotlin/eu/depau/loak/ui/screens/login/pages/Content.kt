@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,6 +51,7 @@ import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.manager.SyncManager
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_next
+import eu.depau.loak.generated.resources.action_restore_from_another_device
 import eu.depau.loak.generated.resources.action_open_settings
 import eu.depau.loak.generated.resources.action_rename
 import eu.depau.loak.generated.resources.count_songs
@@ -137,7 +139,14 @@ fun LoginScreenContent() {
 		icon = Icons.Filled.Dns,
 		description = stringResource(Res.string.info_login_description),
 		step = WizardStep(1, 2),
-		actions = { WizardButton(stringResource(Res.string.action_next), onClick = login, enabled = !isBusy) }
+		actions = {
+			// a new device can take everything from the old one instead of typing it in
+			TextButton(onClick = dropUnlessResumed { backStack.add(Screen.Backup.Restore) }) {
+				Text(stringResource(Res.string.action_restore_from_another_device))
+			}
+			Spacer(Modifier.weight(1f))
+			WizardButton(stringResource(Res.string.action_next), onClick = login, enabled = !isBusy)
+		}
 	) {
 		LoginScreenProgress(isBusy = isBusy)
 		LoginScreenError(loginUiState = loginState)

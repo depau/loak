@@ -55,7 +55,9 @@ import eu.depau.loak.generated.resources.subtitle_settings_player
 import eu.depau.loak.generated.resources.subtitle_settings_sound
 import eu.depau.loak.generated.resources.subtitle_settings_tabs
 import eu.depau.loak.generated.resources.title_about_loak
+import eu.depau.loak.generated.resources.subtitle_backup_transfer
 import eu.depau.loak.generated.resources.title_advanced
+import eu.depau.loak.generated.resources.title_backup_transfer
 import eu.depau.loak.generated.resources.title_appearance
 import eu.depau.loak.generated.resources.title_downloads_storage
 import eu.depau.loak.generated.resources.title_playback
@@ -72,6 +74,7 @@ import eu.depau.loak.icons.outlined.ChevronForward
 import eu.depau.loak.icons.outlined.Code
 import eu.depau.loak.icons.outlined.Download
 import eu.depau.loak.icons.outlined.Queue
+import eu.depau.loak.icons.outlined.SettingsBackupRestore
 import eu.depau.loak.icons.outlined.Soundwave
 import eu.depau.loak.ui.components.common.SegmentedListItem
 import eu.depau.loak.ui.components.common.SegmentedListItemDefaults
@@ -138,8 +141,10 @@ fun SettingsScreen() {
 				)
 			}
 			SettingsGroup {
-				AccountRow(SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2))
-				IntegrationsRow(index = 1, count = 2)
+				AccountRow(SegmentedListItemDefaults.segmentedShapes(index = 0, count = 3))
+				IntegrationsRow(index = 1, count = 3)
+				PageRow(Screen.Settings.Backup, Icons.Outlined.SettingsBackupRestore,
+					Res.string.title_backup_transfer, Res.string.subtitle_backup_transfer, 2, 3)
 			}
 			SettingsGroup {
 				PageRow(Screen.Settings.Appearance, Icons.Filled.Palette,

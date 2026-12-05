@@ -1421,4 +1421,97 @@
 	<string name="subtitle_chart_country_automatic">%1$s, where Deezer sees you</string>
 	<string name="subtitle_chart_country_detecting">Where Deezer sees you</string>
 	<string name="option_chart_country_worldwide">Worldwide</string>
+
+	<!-- Backup & transfer -->
+	<string name="title_backup_transfer">Backup &amp; transfer</string>
+	<string name="subtitle_backup_transfer">Move your setup to another device</string>
+	<string name="info_backup_transfer">Move your sign-ins and settings between devices.</string>
+	<string name="title_restore_backup">Restore a backup</string>
+	<string name="subtitle_restore_backup">From a file or another device</string>
+	<string name="title_create_backup">Create a backup</string>
+	<string name="subtitle_create_backup">As a QR code or a file</string>
+
+	<string name="title_backup_what_to_transfer">What to transfer</string>
+	<string name="title_backup_part_server">Server sign-in</string>
+	<string name="subtitle_backup_part_server">Address, username, password, custom headers</string>
+	<string name="title_backup_part_integrations">Integrations</string>
+	<string name="subtitle_backup_part_integrations">Koito, Lidarr, AudioMuse-AI and their keys</string>
+	<string name="title_backup_part_settings">App settings</string>
+	<string name="subtitle_backup_part_settings">Appearance, player, tabs, playback, sound, download options</string>
+	<string name="title_backup_part_downloads">Download list</string>
+	<string name="subtitle_backup_part_downloads">Redownload on the new device; no audio files are included.</string>
+	<string name="title_backup_part_history">Local listening history</string>
+	<string name="subtitle_backup_part_history">Plays saved on this device, not history from connected services.</string>
+	<string name="info_backup_never_included">Never included: downloaded files, cache, queue, permissions, device name.</string>
+
+	<string name="title_backup_show_qr">Show QR code</string>
+	<string name="subtitle_backup_show_qr">Scan it with Lo'ak on the new device</string>
+	<string name="title_backup_save_file">Save backup file</string>
+	<string name="subtitle_backup_save_file">With an optional password</string>
+
+	<string name="title_backup_qr_signins">Anyone who scans this gets your sign-ins</string>
+	<string name="info_backup_qr_signins">It has no password. Show it only where nobody else can see or photograph your screen.</string>
+	<string name="info_backup_qr_no_signins">No sign-ins are in this code.</string>
+	<string name="action_backup_show_qr">Show QR code</string>
+	<string name="action_backup_hide_qr">Hide QR code</string>
+	<string name="info_backup_qr_scan">Scan it with Lo'ak on the new device.</string>
+	<string name="action_backup_save_file_instead">Save a backup file instead</string>
+	<string name="title_backup_qr_too_big">Too much for a QR code</string>
+	<string name="info_backup_qr_too_big">Even compressed, long keys or custom headers can make a code too dense to scan reliably. A backup file keeps everything you selected.</string>
+
+	<string name="title_backup_file_signins">Sign-ins and settings</string>
+	<string name="title_backup_file_settings">App settings</string>
+	<string name="label_backup_password_optional">Password (optional)</string>
+	<string name="info_backup_password_unprotected">Without a password, anyone with this file can read your sign-ins.</string>
+	<string name="action_backup_save_file_button">Save file</string>
+	<string name="error_backup_save_failed">Couldn't save the file. Try again, or pick another place for it.</string>
+	<string name="error_backup_prepare_failed">Couldn't read your setup to back up. Try again, or save a backup file instead.</string>
+	<string name="label_backup_working">Working…</string>
+
+	<string name="title_backup_restore_wizard">Restore from backup or another device</string>
+	<string name="info_backup_restore_wizard">Brings your sign-ins and settings to this device.</string>
+	<string name="title_backup_scan_qr">Scan QR code</string>
+	<string name="subtitle_backup_scan_qr">From Lo'ak on your other device</string>
+	<string name="subtitle_backup_no_camera">This device has no camera</string>
+	<string name="title_backup_choose_file">Choose backup file</string>
+	<string name="subtitle_backup_choose_file">A file saved from Lo'ak</string>
+	<string name="action_restore_from_another_device">Restore from another device</string>
+
+	<string name="info_backup_scan">Point the camera at the QR code in Lo'ak on your other device</string>
+	<string name="action_backup_use_file_instead">Use a backup file instead</string>
+	<string name="title_backup_scan_failed">Couldn't use the camera</string>
+	<string name="info_backup_scan_failed">Check that Lo'ak may use the camera, then try again.</string>
+	<string name="title_backup_scan_invalid">That isn't a Lo'ak backup</string>
+	<string name="info_backup_scan_invalid">The code was read, but it isn't a backup made by Lo'ak. Show the other device's code again, or use a backup file.</string>
+	<string name="action_backup_try_again">Try again</string>
+	<string name="error_backup_file_invalid">That isn't a Lo'ak backup, or the file is damaged. Choose another file.</string>
+	<string name="error_backup_file_failed">Couldn't read that file. Try again, or choose another file.</string>
+
+	<string name="title_backup_password">Enter backup password</string>
+	<string name="info_backup_password">The password this backup file was saved with.</string>
+	<string name="label_backup_password">Backup password</string>
+	<string name="action_backup_unlock">Unlock</string>
+	<string name="error_backup_wrong_password">That password doesn't open this backup.</string>
+	<string name="action_backup_choose_other_file">Choose a different file</string>
+
+	<string name="title_backup_review">Review and restore</string>
+	<string name="info_backup_review">Nothing changes until you tap Restore.</string>
+	<string name="title_backup_restore_to_device">Restore to this device</string>
+	<string name="title_backup_this_device">This device</string>
+	<string name="info_backup_review_unchecked">Unchecked items stay as they are. Never restored: downloaded files, cache, queue, permissions.</string>
+	<string name="subtitle_backup_review_server">%1$s at %2$s</string>
+	<string name="subtitle_backup_review_server_headers">%1$s at %2$s, with its custom headers</string>
+	<string name="subtitle_backup_review_needs_server">Needs the matching server sign-in.</string>
+	<string name="action_backup_restore">Restore</string>
+	<string name="action_backup_replace_restore">Replace and restore</string>
+	<string name="info_backup_replaces_account">This replaces the sign-in on this device and syncs the library again.</string>
+	<string name="title_backup_signin_failed">Couldn't sign in</string>
+	<string name="info_backup_signin_failed">Wrong username or password. Nothing was changed.</string>
+	<string name="title_backup_restore_failed">Couldn't restore</string>
+	<string name="info_backup_restore_failed">Nothing was changed. Try again.</string>
+
+	<plurals name="count_backup_integrations">
+		<item quantity="one">%1$d integration</item>
+		<item quantity="other">%1$d integrations</item>
+	</plurals>
 </resources>
