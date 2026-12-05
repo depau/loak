@@ -43,6 +43,7 @@
 	<string name="title_lyric_providers">Lyric providers</string>
 	<string name="title_github">Source code</string>
 	<string name="title_navic">Based on Navic</string>
+	<string name="title_website">Website</string>
 	<string name="title_donate">Donate</string>
 	<string name="subtitle_donate">Lo'ak is free; donations support its development</string>
 	<string name="title_link_confirmation">Leaving Lo'ak</string>
