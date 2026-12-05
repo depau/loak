@@ -2,6 +2,8 @@
 # Install:  brew install pre-commit && pre-commit install
 # Update:   pre-commit autoupdate
 
+default_install_hook_types: [pre-commit, commit-msg]
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -20,3 +22,10 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
+
+  # Release notes are built from the subjects (generate-release-notes.sh)
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
