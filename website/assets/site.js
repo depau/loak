@@ -71,9 +71,10 @@ if (tabs.length) {
 	}
 }
 
-// Arm64 machines (Linux phones, mostly) get the Arm64 build from buttons offering one
-// architecture. Firefox names the CPU in navigator.platform and its user agent; Chromium
-// freezes both to x86_64 and only tells through its client hints.
+// Arm64 machines (Linux phones, Windows on Arm) get the Arm64 build from buttons offering one
+// architecture. Firefox on Linux names the CPU in navigator.platform and its user agent;
+// Chromium freezes both to x86 and only tells through its client hints. Firefox on Windows
+// tells neither way and keeps x64, which Windows on Arm runs emulated.
 const armButtons = document.querySelectorAll("a[data-arm-href]");
 const useArm = () => {
 	const nightly = document.documentElement.dataset.channel === "nightly";
