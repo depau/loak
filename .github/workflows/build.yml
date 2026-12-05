@@ -324,6 +324,14 @@ jobs:
         run: |
           ./gradlew :loak:desktopTest --stacktrace
 
+      # Kotlin/Native is stricter than the JVM (it rejects commas in test names, for one) and
+      # only the iOS job builds iOS code, without its tests. Compiling them needs no Mac: Linux
+      # builds Apple klibs up to linking. The Kotlin/Native download (~200 MB) isn't cached,
+      # to keep the Actions cache under its 10 GB.
+      - name: Compile the iOS tests
+        run: |
+          ./gradlew :loak:compileTestKotlinIosSimulatorArm64 --stacktrace
+
   ui-flows-android:
     name: User flows (Android)
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
