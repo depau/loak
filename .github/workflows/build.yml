@@ -635,8 +635,11 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      # Full history and tags: the release notes list the commits since the last v-tag
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Download nightly android
         uses: actions/download-artifact@v7
@@ -792,8 +795,7 @@ jobs:
           notes="$(
             .github/scripts/generate-release-notes.sh \
               "Nightly build of \`main\` (${GITHUB_SHA::7})." \
-              nightly \
-              "nightly"
+              nightly
           )"
 
           # Stable `nightly` tag: replaced on every main push, so installs always
@@ -916,37 +918,6 @@ jobs:
             -exec mv {} artifacts/release-assets-portable/ \;
           rmdir artifacts/portable-assets
 
-      # Body with the per-platform download table, rendered as HTML for the Android row.
-      # Written to a file: the HTML anchor tags contain double quotes, which would
-      # break shell quoting if inlined as an expression.
-      - name: Generate release description
-        shell: bash
-        run: |
-          notes="$(
-            .github/scripts/generate-release-notes.sh \
-              "Lo'ak ${{ needs.version.outputs.version }}" \
-              "${{ github.ref_name }}" \
-              "stable"
-          )"
-          printf '%s\n' "$notes" > release-notes.md
-
-      # Built as a draft, which nothing reads (Obtainium, the desktop updater and
-      # /releases/latest skip drafts): every asset and feed file lands first, then the
-      # release goes public in one step. On a re-run the release exists already, and
-      # every step below repeats harmlessly (uploads use --clobber).
-      - name: Create the draft release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "${{ github.ref_name }}" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Lo'ak ${{ needs.version.outputs.version }}" \
-              --notes-file release-notes.md \
-              --draft \
-              --verify-tag
-
       - name: Install Flatpak publishing tools
         shell: bash
         run: |
@@ -1003,12 +974,25 @@ jobs:
         with:
           subject-path: release-files/*
 
+      # Built as a draft, which nothing reads (Obtainium, the desktop updater and
+      # /releases/latest skip drafts): every asset lands first, then the release goes
+      # public in one step. On a re-run the release exists already, and every command
+      # repeats harmlessly (uploads use --clobber). The notes link the staged files.
       - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          .github/scripts/generate-release-notes.sh \
+            "Lo'ak ${{ needs.version.outputs.version }}" "${{ github.ref_name }}" > release-notes.md
+          gh release view "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "${{ github.ref_name }}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Lo'ak ${{ needs.version.outputs.version }}" \
+              --notes-file release-notes.md \
+              --draft \
+              --verify-tag
           gh release upload "${{ github.ref_name }}" release-files/* \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" \
-            --draft=false --latest
+            --notes-file release-notes.md --draft=false --latest
